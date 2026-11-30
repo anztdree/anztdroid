@@ -227,6 +227,49 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().putString(THEME_ACCENT, accent.name).commit()
     }
 
+    /** Identitas yang tampil di obrolan: nama & avatar asisten & pemilik. */
+    fun chatIdentity(): ChatIdentity = ChatIdentity(
+        assistantName = prefs.getString(CHAT_ASSISTANT_NAME, null).orEmpty(),
+        assistantAvatar = prefs.getString(CHAT_ASSISTANT_AVATAR, null).orEmpty(),
+        assistantAvatarFile = prefs.getString(CHAT_ASSISTANT_AVATAR_FILE, null),
+        ownerName = prefs.getString(CHAT_OWNER_NAME, null).orEmpty(),
+        ownerAvatar = prefs.getString(CHAT_OWNER_AVATAR, null).orEmpty(),
+        ownerAvatarFile = prefs.getString(CHAT_OWNER_AVATAR_FILE, null),
+    )
+
+    fun chatIdentityChanges(): Flow<ChatIdentity> = callbackFlow {
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key in CHAT_IDENTITY_KEYS) trySend(chatIdentity())
+        }
+        prefs.registerOnSharedPreferenceChangeListener(listener)
+        send(chatIdentity())
+        awaitClose { prefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }.distinctUntilChanged()
+
+    fun setChatAssistantName(name: String) {
+        prefs.edit().putString(CHAT_ASSISTANT_NAME, name.trim()).commit()
+    }
+
+    fun setChatAssistantAvatar(key: String) {
+        prefs.edit().putString(CHAT_ASSISTANT_AVATAR, key).commit()
+    }
+
+    fun setChatAssistantAvatarFile(path: String?) {
+        prefs.edit().also { e -> if (path == null) e.remove(CHAT_ASSISTANT_AVATAR_FILE) else e.putString(CHAT_ASSISTANT_AVATAR_FILE, path) }.commit()
+    }
+
+    fun setChatOwnerName(name: String) {
+        prefs.edit().putString(CHAT_OWNER_NAME, name.trim()).commit()
+    }
+
+    fun setChatOwnerAvatar(key: String) {
+        prefs.edit().putString(CHAT_OWNER_AVATAR, key).commit()
+    }
+
+    fun setChatOwnerAvatarFile(path: String?) {
+        prefs.edit().also { e -> if (path == null) e.remove(CHAT_OWNER_AVATAR_FILE) else e.putString(CHAT_OWNER_AVATAR_FILE, path) }.commit()
+    }
+
     fun skin(): SkinSpec = SkinSpec(
         version = prefs.getLong(SKIN_VERSION, 0L),
         scrim = prefs.getInt(SKIN_SCRIM, SkinSpec.DEFAULT_SCRIM).coerceIn(SkinSpec.MIN_SCRIM, SkinSpec.MAX_SCRIM),
@@ -481,6 +524,16 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         private const val SKIN_ACCENT_FOLLOW = "skin_accent_follow"
         private const val SKIN_HUE = "skin_hue"
         private val SKIN_KEYS = setOf(SKIN_VERSION, SKIN_SCRIM, SKIN_BLUR, SKIN_FOCUS, SKIN_ACCENT_FOLLOW, SKIN_HUE)
+        private const val CHAT_ASSISTANT_NAME = "chat_assistant_name"
+        private const val CHAT_ASSISTANT_AVATAR = "chat_assistant_avatar"
+        private const val CHAT_ASSISTANT_AVATAR_FILE = "chat_assistant_avatar_file"
+        private const val CHAT_OWNER_NAME = "chat_owner_name"
+        private const val CHAT_OWNER_AVATAR = "chat_owner_avatar"
+        private const val CHAT_OWNER_AVATAR_FILE = "chat_owner_avatar_file"
+        private val CHAT_IDENTITY_KEYS = setOf(
+            CHAT_ASSISTANT_NAME, CHAT_ASSISTANT_AVATAR, CHAT_ASSISTANT_AVATAR_FILE,
+            CHAT_OWNER_NAME, CHAT_OWNER_AVATAR, CHAT_OWNER_AVATAR_FILE,
+        )
         private const val CAPSULE_MODE = "capsule_mode"
         private const val CAPSULE_RESUME_MODE = "capsule_resume_mode"
         private const val CAPSULE_HIDE_AT_EDGE = "capsule_hide_at_edge"

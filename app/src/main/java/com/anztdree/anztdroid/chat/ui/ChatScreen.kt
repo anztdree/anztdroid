@@ -59,6 +59,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.anztdree.anztdroid.AnztdroidApp
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.core.frontdesk.DeskTaskPhase
@@ -83,7 +84,9 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidMotion
 import com.anztdree.anztdroid.ui.theme.AnztdroidSize
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
-import com.anztdree.anztdroid.ui.theme.WordmarkWeight
+import com.anztdree.anztdroid.settings.rememberChatIdentity
+import com.anztdree.anztdroid.ui.components.AssistantNameText
+import com.anztdree.anztdroid.ui.components.IdentityAvatar
 import com.anztdree.anztdroid.voice.HoldToTalk
 import com.anztdree.anztdroid.voice.VoiceSource
 import kotlinx.coroutines.Job
@@ -377,6 +380,8 @@ fun ChatScreen(
     val menuHost = remember(selecting) { MessageMenuHost(selecting) { menu = it } }
     val menuOpen = menu != null
     val emptyConversation = ui.exchanges.isEmpty() && ui.blocked == null && calls.isEmpty()
+    // Identitas yang tampil di obrolan: nama & avatar asisten (top bar) dan pemilik (bubble).
+    val identity = rememberChatIdentity()
     PageBackground {
         CompositionLocalProvider(LocalMessageMenu provides menuHost) {
             LazyColumn(
@@ -443,9 +448,11 @@ fun ChatScreen(
                     }
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.Center), shape = TopBarShape) {
                         Row(Modifier.clip(TopBarShape).clickable(role = Role.Button, onClickLabel = stringResource(R.string.chat_usage_title)) { showUsage = true }
-                            .testTag("chat-usage-title").height(AnztdroidSize.IconButton + 4.dp).padding(horizontal = 16.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(ChatCopy.APP_TITLE, style = AnztdroidType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
+                            .testTag("chat-usage-title").height(AnztdroidSize.IconButton + 4.dp).padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            // Header layar obrolan seperti aplikasi pesan: avatar + nama asisten.
+                            IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 26.dp)
+                            AssistantNameText(identity.assistantDisplayName, Modifier, fontSize = 17.sp)
                         }
                     }
                     GlassSurface(backdrop = backdrop, modifier = Modifier.align(Alignment.CenterEnd), shape = TopBarShape) {

@@ -7,7 +7,7 @@
     <string name="chat_greeting_afternoon">Selamat sore</string>
     <string name="chat_greeting_evening">Selamat malam</string>
     <string name="chat_greeting_night">Belum tidur?</string>
-    <string name="chat_empty_prompt">Apa yang harus dikerjakan anztdroid?</string>
+    <string name="chat_empty_prompt">Apa yang harus dikerjakan %1$s?</string>
     <string name="chat_example_github_star">Buka https://github.com/anztdree/anztdroid dan beri bintang pada proyek ini.</string>
     <string name="chat_example_follow">Buka X, cari anztdree (@anztdree), lalu ikuti akun tersebut.</string>
     <string name="chat_example_group_summary">Buka WhatsApp dan rangkum pesan yang belum dibaca hari ini, dengan menandai semua yang perlu saya balas.</string>
@@ -270,7 +270,7 @@
     <string name="chat_example_schedule_title">Atur pengingat harian</string>
     <string name="chat_example_pdf">Ringkas PDF yang saya kirim menjadi intisari singkat.</string>
     <string name="chat_example_schedule">Setiap pagi jam 8, ingatkan saya untuk memeriksa cuaca.</string>
-    <string name="chat_empty_value">Cukup satu kalimat, anztdroid yang menyelesaikannya</string>
+    <string name="chat_empty_value">Cukup satu kalimat, %1$s yang menyelesaikannya</string>
     <string name="saved_task_save">Simpan sebagai tugas</string>
     <string name="task_field_add">Tambah isian</string>
     <string name="task_field_name">Nama isian</string>

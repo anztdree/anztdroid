@@ -59,15 +59,15 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
-      - name: Perbarui Release v2.1.0 dengan APK terbaru
+      - name: Perbarui Release v2.2.0 dengan APK terbaru
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Tag v2.1.0 selalu digeser ke commit terbaru yang lulus build
+          # Tag v2.2.0 selalu digeser ke commit terbaru yang lulus build
           git config user.name "anztdroid-ci"
           git config user.email "anztdroid-ci@users.noreply.github.com"
-          git tag -f v2.1.0 "$GITHUB_SHA"
-          git push -f origin v2.1.0
+          git tag -f v2.2.0 "$GITHUB_SHA"
+          git push -f origin v2.2.0
 
           # === Nama file UNIK per build: versi + kode build + hash commit ===
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
@@ -77,22 +77,22 @@ jobs:
           echo "Nama APK build ini: $APK_NAME"
           cp "app/build/outputs/apk/release/app-release.apk" "/tmp/$APK_NAME"
 
-          gh release view v2.1.0 --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || {
-            gh release create v2.1.0 \
+          gh release view v2.2.0 --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || {
+            gh release create v2.2.0 \
               --repo "$GITHUB_REPOSITORY" \
-              --title "anztdroid v2.1.0" \
+              --title "anztdroid v2.2.0" \
               --notes "APK resmi anztdroid. Selalu unduh dari release ini untuk versi terbaru."
           }
 
           # Hapus semua APK lama di release — hanya tersisa satu build terbaru
-          for a in $(gh release view v2.1.0 --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true); do
+          for a in $(gh release view v2.2.0 --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true); do
             case "$a" in
               anztdroid-*.apk)
-                gh release delete-asset "v2.1.0" "$a" --repo "$GITHUB_REPOSITORY" --yes || true ;;
+                gh release delete-asset "v2.2.0" "$a" --repo "$GITHUB_REPOSITORY" --yes || true ;;
             esac
           done
 
-          gh release upload v2.1.0 "/tmp/$APK_NAME" \
+          gh release upload v2.2.0 "/tmp/$APK_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
 
@@ -122,12 +122,13 @@ jobs:
           - Suara: STT/TTS daring + suara luring (sherpa-onnx), voice interaction
           - KeyPool multi-kunci semua penyedia (rotasi otomatis, 429 = jeda, 401/403 = mati)
           - Kirim pesan lewat WhatsApp (tulis pesan, kirim via wa.me; nomor otomatis 0 -> 62)
-          - Tampilan: tema gelap HUD navy, aksen hijau neon & sian, ikon launcher dari logo repo
+          - Profil obrolan: nama & avatar asisten bisa diganti (logo, preset emoji, atau foto sendiri) dan nama pemilik ikut — keduanya tampil di layar obrolan
+          - Tampilan: mode Ikuti sistem/Terang/Gelap, 8 warna aksen, gambar latar, wordmark dua warna; ikon launcher dari logo repo
           - Semua teks app satu bahasa: Indonesia
           EOF
-          gh release edit v2.1.0 \
+          gh release edit v2.2.0 \
             --repo "$GITHUB_REPOSITORY" \
-            --title "anztdroid v2.1.0" \
+            --title "anztdroid v2.2.0" \
             --notes-file /tmp/notes-rilis.md
 
-          echo "Release v2.1.0 diperbarui: $APK_NAME (commit $GITHUB_SHA)"
+          echo "Release v2.2.0 diperbarui: $APK_NAME (commit $GITHUB_SHA)"

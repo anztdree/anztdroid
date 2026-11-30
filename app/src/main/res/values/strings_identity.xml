@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_chat_identity">Profil obrolan</string>
+    <string name="settings_chat_identity_sub">Nama &amp; avatar asisten dan pemilik di layar obrolan</string>
+    <string name="identity_title">Profil obrolan</string>
+    <string name="identity_preview">Pratinjau</string>
+    <string name="identity_preview_assistant">Selamat pagi! Sudah siap disiplin hari ini?</string>
+    <string name="identity_preview_owner">Rapikan jadwal saya jam 8 malam.</string>
+    <string name="identity_group_assistant">Asisten</string>
+    <string name="identity_group_owner">Pemilik (Anda)</string>
+    <string name="identity_assistant_name">Nama</string>
+    <string name="identity_assistant_name_sub">Nama yang tampil di bar atas dan pesan asisten. Untuk cara asisten menyebut dirinya, ubah di Persona.</string>
+    <string name="identity_owner_name">Nama</string>
+    <string name="identity_owner_name_sub">Nama yang tampil di atas pesan Anda.</string>
+    <string name="identity_assistant_name_hint">anztdroid</string>
+    <string name="identity_owner_name_hint">Anda</string>
+    <string name="identity_avatar_group">Avatar</string>
+    <string name="identity_avatar_custom">Foto sendiri</string>
+    <string name="identity_avatar_pick">Pilih foto</string>
+    <string name="identity_avatar_reset">Kembali ke bawaan</string>
+    <string name="identity_avatar_import_failed">Foto tidak bisa dipakai, coba yang lain.</string>
+    <string name="identity_avatar_custom_removed">Foto avatar dihapus.</string>
+</resources>

@@ -83,6 +83,8 @@ import com.anztdree.anztdroid.browser.ui.SentPage
 import com.anztdree.anztdroid.settings.ui.StatusCopy
 import com.anztdree.anztdroid.ui.MarkdownModel
 import com.anztdree.anztdroid.ui.MarkdownText
+import com.anztdree.anztdroid.settings.rememberChatIdentity
+import com.anztdree.anztdroid.ui.components.IdentityAvatar
 
 @Composable
 internal fun JumpHighlight(active: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
@@ -116,19 +118,31 @@ internal fun LazyListScope.exchange(
     val active = ex.status.isActive()
     val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
     val steers = ex.steers.filterNot { it.state == SteerState.Withdrawn }
+    // Baris asisten pertama pada giliran ini menerima avatar + nama, seperti sedang
+    // ngobrol dengan seseorang (gambar di kiri, nama di atas).
+    val leadKey = when {
+        active && !answering -> "s$index"
+        steers.isNotEmpty() -> "m$index-${steers.first().id}"
+        !ex.draft.isNullOrBlank() -> "d$index"
+        else -> "r$index"
+    }
     if (active && !answering) {
-        item("s$index") { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, vm::openConversation, openRun) }
+        item("s$index") { AssistantLead(leadKey == "s$index") { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, vm::openConversation, openRun) } }
     } else {
         steers.forEach { n ->
             item("m$index-${n.id}") {
-                JumpHighlight(highlightKey == "m$index-${n.id}", reduceMotion) { SteerSupplement(n.text) }
+                JumpHighlight(highlightKey == "m$index-${n.id}", reduceMotion) {
+                    AssistantLead(leadKey == "m$index-${n.id}") { SteerSupplement(n.text) }
+                }
             }
         }
     }
-    ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { DraftText(draft, ex.waitingForModel) } }
+    ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { AssistantLead(leadKey == "d$index") { DraftText(draft, ex.waitingForModel) } } }
     item("r$index") {
         JumpHighlight(highlightKey == "r$index", reduceMotion) {
-            StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
+            AssistantLead(leadKey == "r$index") {
+                StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
+            }
         }
     }
     keptPageRow(index, ex, kept, vm::closeKeptPage)
@@ -166,33 +180,40 @@ internal fun ExchangeStatus.isActive() =
 internal fun UserBubble(text: String, conversationId: String?, note: String? = null, key: String = "") {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val identity = rememberChatIdentity()
     val paged = remember(text) { AttachedPage.parse(text) }
     val quoted = remember(text) { QuoteMessage.parse(paged.words) }
     val attached = remember(text) { AttachmentMessage.parse(quoted.words) }
     BoxWithConstraints(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 14.dp), contentAlignment = Alignment.CenterEnd) {
         val max = maxWidth * 0.8f
-        Column(horizontalAlignment = Alignment.End) {
-            paged.page?.let { SentPage(it, max) }
-            quoted.quote?.let { SentQuote(it, max) }
-            if (attached.hasAttachments) {
-                SentAttachments(attached, conversationId, max) { item ->
-                    val id = conversationId ?: return@SentAttachments
-                    scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(horizontalAlignment = Alignment.End) {
+                // Nama pemilik tampil di atas pesannya, seperti aplikasi pesan pada umumnya.
+                Text(identity.ownerDisplayName, Modifier.padding(end = 2.dp), style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3, maxLines = 1)
+                Spacer(Modifier.height(3.dp))
+                paged.page?.let { SentPage(it, max) }
+                quoted.quote?.let { SentQuote(it, max) }
+                if (attached.hasAttachments) {
+                    SentAttachments(attached, conversationId, max) { item ->
+                        val id = conversationId ?: return@SentAttachments
+                        scope.launch { if (!AttachFiles.openSent(context, id, item.path)) Toast.makeText(context, AttachCopy.GONE, Toast.LENGTH_SHORT).show() }
+                    }
                 }
-            }
-            if (attached.hasAttachments && attached.words.isNotEmpty()) Spacer(Modifier.size(6.dp))
-            if ((!attached.hasAttachments || attached.words.isNotEmpty()) && (paged.page == null || quoted.words.isNotEmpty())) UserMessage(conversationId, attached.words.takeIf { attached.hasAttachments } ?: quoted.words, ChatThumbWidth) { words ->
-                val colors = AnztdroidTheme.colors
-                val bubble = colors.userBubble
-                CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f))) {
-                    MessageArea(
-                        key, QuoteMessage.From.You, words, "selectable-user",
-                        Modifier.widthIn(max = max).background(bubble, AnztdroidShapes.UserBubble),
-                        lifted = { LiftedMessage(AnztdroidShapes.UserBubble, bubble) { UserBubbleText(words) } },
-                    ) { UserBubbleText(words) }
+                if (attached.hasAttachments && attached.words.isNotEmpty()) Spacer(Modifier.size(6.dp))
+                if ((!attached.hasAttachments || attached.words.isNotEmpty()) && (paged.page == null || quoted.words.isNotEmpty())) UserMessage(conversationId, attached.words.takeIf { attached.hasAttachments } ?: quoted.words, ChatThumbWidth) { words ->
+                    val colors = AnztdroidTheme.colors
+                    val bubble = colors.userBubble
+                    CompositionLocalProvider(LocalTextSelectionColors provides TextSelectionColors(colors.accent, colors.accent.copy(alpha = 0.3f))) {
+                        MessageArea(
+                            key, QuoteMessage.From.You, words, "selectable-user",
+                            Modifier.widthIn(max = max).background(bubble, AnztdroidShapes.UserBubble),
+                            lifted = { LiftedMessage(AnztdroidShapes.UserBubble, bubble) { UserBubbleText(words) } },
+                        ) { UserBubbleText(words) }
+                    }
                 }
+                note?.let { Text(it, Modifier.padding(top = 3.dp, end = 4.dp), style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3) }
             }
-            note?.let { Text(it, Modifier.padding(top = 3.dp, end = 4.dp), style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3) }
+            IdentityAvatar(identity.ownerAvatar, identity.ownerAvatarFile, identity.ownerDisplayName, 26.dp, owner = true)
         }
     }
 }
@@ -258,6 +279,30 @@ internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content
 }
 
 internal val ReplyGap = 8.dp
+
+/**
+ * Baris pertama sisi asisten pada satu giliran: nama asisten di atas, avatar di kiri
+ * konten — supaya layar obrolan terasa seperti bertukar pesan dengan seseorang.
+ */
+@Composable
+internal fun AssistantLead(lead: Boolean, content: @Composable () -> Unit) {
+    val identity = rememberChatIdentity()
+    if (!lead) {
+        content()
+        return
+    }
+    Column(Modifier.padding(top = 4.dp)) {
+        Text(
+            identity.assistantDisplayName, Modifier.padding(start = 2.dp),
+            style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3, maxLines = 1,
+        )
+        Spacer(Modifier.height(3.dp))
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 26.dp)
+            Box(Modifier.weight(1f)) { content() }
+        }
+    }
+}
 
 /**
  */

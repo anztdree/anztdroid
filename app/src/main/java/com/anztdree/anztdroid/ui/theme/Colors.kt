@@ -61,7 +61,7 @@ class AnztdroidColors(
             bg = page, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
             accent = accent, accentSoft = accentSoft, onAccent = onAccent,
             ok = ok, okSoft = okSoft, warn = warn, warnSolid = warnSolid, warnSoft = warnSoft, bad = bad, badSoft = badSoft,
-            neutralSoft = neutralSoft, answer = if (isDark) Color(0xFF1B2941) else Color(0xFFF4F5F7), greySoft = greySoft,
+            neutralSoft = neutralSoft, answer = if (isDark) Color(0xFF23262D) else Color(0xFFF4F5F7), greySoft = greySoft,
             glass = if (isDark) glass else Color(0xF5FFFFFF), glassEdge = glassEdge,
             cardShadow = cardShadow, floatShadow = floatShadow, thumb = thumb, series = series, seriesOther = seriesOther,
             grid = grid, isDark = isDark,
@@ -71,8 +71,8 @@ class AnztdroidColors(
     /**
      */
     fun forPlainList(): AnztdroidColors = AnztdroidColors(
-        bg = if (isDark) Color(0xFF080D16) else Color(0xFFF2F2F4),
-        surface = if (isDark) Color(0xFF121B27) else Color(0xFFFFFFFF),
+        bg = if (isDark) Color(0xFF0C0E12) else Color(0xFFF2F2F4),
+        surface = if (isDark) Color(0xFF1A1D24) else Color(0xFFFFFFFF),
         fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair,
         edge = Color.Transparent,
         accent = accent, accentSoft = accentSoft, onAccent = onAccent,
@@ -121,8 +121,9 @@ val LightColors = AnztdroidColors(
 )
 
 val DarkColors = AnztdroidColors(
-    bg = Color(0xFF0B1119),
-    surface = Color(0xFF121B27),
+    // Charcoal hangat yang netral — bukan navy futuristik; tetap enak untuk malam hari.
+    bg = Color(0xFF101318),
+    surface = Color(0xFF1A1D24),
     fill = Color(0x12FFFFFF),
     ink = Color(0xFFF2F2F4),
     ink2 = Color(0xFFA4A5AD),
@@ -143,7 +144,7 @@ val DarkColors = AnztdroidColors(
     neutralSoft = Color(0x12FFFFFF),
     answer = Color(0x0DFFFFFF),
     greySoft = Color(0x38767680),
-    glass = Color(0xB8121B27),
+    glass = Color(0xB81A1D24),
     glassEdge = Color(0x14FFFFFF),
     cardShadow = Color.Transparent,
     floatShadow = Color(0xFF000000),

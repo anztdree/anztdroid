@@ -14,6 +14,10 @@ program Linux. Seluruh antarmuka, jawaban asisten, dan notifikasinya dalam Bahas
 
 ### Obrolan & suara
 - Chat bergaya pesan dengan AI (pilih penyedia & model sendiri di Pengaturan)
+- **Profil obrolan**: ganti nama & avatar asisten (logo bawaan, 8 preset emoji, atau unggah foto
+  sendiri) dan atur nama Anda — avatar & nama kedua pihak tampil di layar obrolan, seperti
+  sedang bertukar pesan dengan seseorang. Nama asisten juga mengganti sapaan di layar awal dan
+  petunjuk pengetikan
 - Suara: bicara langsung, voice call panggilan AI, plus **suara luring** (sherpa-onnx) yang tetap
   bekerja tanpa internet
 - Asisten bisa minta konfirmasi sebelum aksi penting, dan menjelaskan kalau ada yang tidak jadi
@@ -39,6 +43,14 @@ program Linux. Seluruh antarmuka, jawaban asisten, dan notifikasinya dalam Bahas
 - MCP: jadi server MCP untuk klien lain, dan klien ke server MCP lain
 - Perintah shell perangkat, dukungan root/Shizuku (opsional)
 
+### Tampilan
+- Mode **Ikuti sistem / Terang / Gelap** — bukan sekadar kulit gelap; tema terang dirancang
+  setara dengan tema gelapnya
+- 8 warna aksen (hijau brand, sian, biru, indigo, ungu, pink, teal, grafit) + aksen otomatis
+  dari gambar latar
+- Gambar latar (dari foto) dengan redup/buram/fokus, dan wordmark **anztdroid** dua warna
+  (hijau + biru baja) seperti di logo
+
 ---
 
 ## Pasang
@@ -60,7 +72,7 @@ Persyaratan: **Android 11 (API 29) atau lebih baru**. Suara luring & sandbox han
 ```
 
 Butuh JDK 17. Setiap push ke `main` dibangun otomatis oleh GitHub Actions dan APK-nya dipasang di
-Release `v2.1.0` (satu APK terbaru saja, nama file memuat versi + nomor build + hash commit).
+Release `v2.2.0` (satu APK terbaru saja, nama file memuat versi + nomor build + hash commit).
 
 ## Rilis
 

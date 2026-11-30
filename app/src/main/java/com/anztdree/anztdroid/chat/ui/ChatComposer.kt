@@ -122,6 +122,7 @@ internal fun Composer(
 ) {
     val c = AnztdroidTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
+    val identity = com.anztdree.anztdroid.settings.rememberChatIdentity()
     val fade = remember(c) { Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), 0.25f to c.bg, 1f to c.bg) }
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
@@ -206,7 +207,7 @@ internal fun Composer(
                         val converting = vState is HoldToTalk.State.Converting
                         if (text.isEmpty() && !converting) {
                             if (vh != null) VoicePlaceholder(mode)
-                            else Text(ChatCopy.placeholder(mode, hasHistory), style = AnztdroidType.Body, color = c.ink3, maxLines = 1)
+                            else Text(ChatCopy.placeholder(mode, hasHistory, identity.assistantDisplayName), style = AnztdroidType.Body, color = c.ink3, maxLines = 1)
                         }
                         BasicTextField(
                             shownValue,

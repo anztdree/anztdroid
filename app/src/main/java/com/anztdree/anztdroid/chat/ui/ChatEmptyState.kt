@@ -108,7 +108,7 @@ internal fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(ChatCopy.greeting(hour), style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
-            Text(ChatCopy.EMPTY_VALUE, Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3, textAlign = TextAlign.Center)
+            Text(ChatCopy.emptyValue(com.anztdree.anztdroid.settings.rememberChatIdentity().assistantDisplayName), Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3, textAlign = TextAlign.Center)
             Box(Modifier.padding(top = 16.dp).heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
                 LinkedIdea(linked, reduceMotion) { l ->
                     l.promo?.let { PromoSeen.mark(context, it.id) }

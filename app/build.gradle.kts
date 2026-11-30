@@ -19,8 +19,8 @@ android {
         applicationId = "com.anztdree.anztdroid"
         minSdk = 29
         targetSdk = 35
-        versionCode = 18
-        versionName = "2.1.0"
+        versionCode = 19
+        versionName = "2.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
         // Tanda Beta di nomor versi di halaman Tentang; ubah menjadi false saat rilis resmi

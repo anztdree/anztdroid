@@ -6,6 +6,7 @@ import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.i18n.tr
 import com.anztdree.anztdroid.i18n.uiLocale
 import com.anztdree.anztdroid.i18n.trPlural
+import com.anztdree.anztdroid.settings.ChatIdentity
 
 object ChatCopy {
     fun greeting(hour: Int): String = when (hour) {
@@ -16,8 +17,8 @@ object ChatCopy {
         else -> tr(R.string.chat_greeting_night)
     }
 
-    val EMPTY_PROMPT get() = tr(R.string.chat_empty_prompt)
-    val EMPTY_VALUE get() = tr(R.string.chat_empty_value)
+    fun emptyPrompt(name: String): String = tr(R.string.chat_empty_prompt, name)
+    fun emptyValue(name: String): String = tr(R.string.chat_empty_value, name)
 
     enum class ExampleKind { Web, Follow, GroupChat, Share, Alarm, Schedule }
     data class Example(val kind: ExampleKind, val title: String, val prompt: String, val blurb: String? = null)
@@ -141,10 +142,10 @@ object ChatCopy {
     fun actionLine(a: StepAction): String =
         listOfNotNull(a.label, a.target?.takeIf(String::isNotBlank), effectLabel(a.effect).takeIf(String::isNotBlank)).joinToString(" · ")
 
-    fun placeholder(mode: ComposerMode, hasHistory: Boolean): String = when (mode) {
+    fun placeholder(mode: ComposerMode, hasHistory: Boolean, assistant: String = ChatIdentity.DEFAULT_ASSISTANT): String = when (mode) {
         ComposerMode.Busy -> tr(R.string.chat_placeholder_busy)
         ComposerMode.Answer -> tr(R.string.chat_placeholder_answer)
-        ComposerMode.Idle -> if (hasHistory) tr(R.string.chat_placeholder_more) else EMPTY_PROMPT
+        ComposerMode.Idle -> if (hasHistory) tr(R.string.chat_placeholder_more) else emptyPrompt(assistant)
     }
 
     fun voicePlaceholder(mode: ComposerMode): String = when (mode) {

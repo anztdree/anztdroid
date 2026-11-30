@@ -45,11 +45,11 @@ import com.anztdree.anztdroid.chat.ConversationSearch
 import com.anztdree.anztdroid.settings.Prerequisites
 import androidx.compose.ui.geometry.Rect
 import com.anztdree.anztdroid.ui.components.AnztdroidLogo
+import com.anztdree.anztdroid.ui.components.AnztdroidWordmark
 import com.anztdree.anztdroid.ui.components.lazyListScrollbar
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
-import com.anztdree.anztdroid.ui.theme.WordmarkWeight
 
 /**
  */
@@ -122,7 +122,7 @@ fun ChatDrawer(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             AnztdroidLogo(32.dp, corner = 9.dp)
-            Text("anztdroid", Modifier.weight(1f), style = AnztdroidType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+            AnztdroidWordmark(Modifier.weight(1f))
             if (!searchActive && !selecting && !archivedView) NewConversationButton(onNew)
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
         }

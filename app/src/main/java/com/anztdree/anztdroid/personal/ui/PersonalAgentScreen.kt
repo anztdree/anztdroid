@@ -65,6 +65,8 @@ import com.anztdree.anztdroid.ui.components.ActivitySizedDialog
 import com.anztdree.anztdroid.ui.components.BarIconButton
 import com.anztdree.anztdroid.ui.components.AnztdroidButton
 import com.anztdree.anztdroid.ui.components.AnztdroidLogo
+import com.anztdree.anztdroid.ui.components.AnztdroidWordmark
+import com.anztdree.anztdroid.ui.components.IdentityAvatar
 import com.anztdree.anztdroid.ui.components.cardSurface
 import com.anztdree.anztdroid.ui.components.floatShadow
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
@@ -73,7 +75,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidSpace
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.ui.theme.AnztdroidRadius
-import com.anztdree.anztdroid.ui.theme.WordmarkWeight
 import com.anztdree.anztdroid.voice.HoldToTalk
 import com.anztdree.anztdroid.voice.VoiceSource
 import kotlinx.coroutines.launch
@@ -370,13 +371,13 @@ internal fun PersonalProfileDialog(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             AnztdroidLogo(36.dp, corner = 18.dp)
-                            Text("anztdroid", style = AnztdroidType.Title.copy(fontWeight = WordmarkWeight), color = c.ink, maxLines = 1)
+                            AnztdroidWordmark(maxLines = 1)
                         }
                     } else {
                         Column(Modifier.align(Alignment.TopCenter).padding(top = AnztdroidSpace.S4),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             AnztdroidLogo(52.dp, corner = 26.dp)
-                            Text("anztdroid", Modifier.padding(top = AnztdroidSpace.S8), style = AnztdroidType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+                            AnztdroidWordmark(Modifier.padding(top = AnztdroidSpace.S8))
                         }
                     }
                     Box(Modifier.align(Alignment.TopEnd)) {
@@ -504,9 +505,11 @@ internal fun PersonalHeader(
                             .clickable(onClickLabel = stringResource(R.string.personal_view_activity), role = Role.Button, onClick = onActivity),
                         contentAlignment = Alignment.Center,
                     ) {
-                        AnztdroidLogo(52.dp, corner = 26.dp)
+                        // Avatar asisten (bisa logo, preset, atau foto unggahan) di panel personal.
+                        val pid = com.anztdree.anztdroid.settings.rememberChatIdentity()
+                        IdentityAvatar(pid.assistantAvatar, pid.assistantAvatarFile, pid.assistantDisplayName, 52.dp)
                     }
-                    Text("anztdroid", Modifier.padding(top = 7.dp), style = AnztdroidType.Title.copy(fontWeight = WordmarkWeight), color = c.ink)
+                    AnztdroidWordmark(Modifier.padding(top = 7.dp))
                 }
                 if (frame != null) {
                     Image(

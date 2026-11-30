@@ -311,6 +311,7 @@ fun SettingsScreen(
             capsuleMode = capsuleMode, onOpenCapsule = { page = SettingsPage.Capsule },
             onOpenNotifications = { page = SettingsPage.Notifications },
             onOpenLanguage = { page = SettingsPage.Language },
+            onOpenIdentity = { page = SettingsPage.Identity },
             personalStart = personalStart,
             onPersonalStart = { flags.setPersonalStart(it); personalStart = it },
             splashSkip = splashSkip,
@@ -391,6 +392,7 @@ fun SettingsScreen(
         )
         SettingsPage.AppPace -> AppPaceScreen(operatingPace, flags, onBack = back)
         SettingsPage.Language -> LanguageScreen(onBack = back)
+        SettingsPage.Identity -> ChatIdentityScreen(onBack = back)
         SettingsPage.Recommendations -> RecommendedTasksScreen(recommendedTasks, onBack = back,
             onOpenChecklists = { page = SettingsPage.Checklists },
             onOpenWorkflows = { page = SettingsPage.Workflows })
@@ -537,6 +539,7 @@ internal fun SettingsContent(
     onOpenCapsule: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
     onOpenLanguage: () -> Unit = {},
+    onOpenIdentity: () -> Unit = {},
     onOpenMemory: (() -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null,
     onOpenPause: (() -> Unit)? = null,
@@ -622,6 +625,9 @@ internal fun SettingsContent(
                 RowChevron()
             }
             ListRow(AnztdroidIcons.Globe, stringResource(R.string.settings_language_appearance), onClick = onOpenLanguage) {
+                RowChevron()
+            }
+            ListRow(AnztdroidIcons.Message, stringResource(R.string.settings_chat_identity), stringResource(R.string.settings_chat_identity_sub), onClick = onOpenIdentity) {
                 RowChevron()
             }
             onOpenPersonas?.let { open ->

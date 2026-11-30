@@ -91,7 +91,8 @@ object CapsuleCards {
     val HINT_STEER: String get() = tr(R.string.chat_placeholder_busy)
     val HINT_ANSWER: String get() = tr(R.string.card_hint_answer)
     val HINT_CONTINUE: String get() = tr(R.string.card_hint_continue)
-    val HINT_START: String get() = tr(R.string.chat_empty_prompt)
+    // Petunjuk awal kapsul: teks umum tanpa nama asisten (nama bisa diganti pemilik).
+    val HINT_START: String get() = tr(R.string.capsule_start_hint)
 
     fun input(card: CardView): CardInput? = when (card) {
         is CardView.Chat -> card.content?.let(::inputFor) ?: CardInput(HINT_START, CardInputKind.Start).takeIf { card.run == null }

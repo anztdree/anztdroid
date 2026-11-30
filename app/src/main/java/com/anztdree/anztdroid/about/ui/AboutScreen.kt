@@ -52,6 +52,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.about.CheckStatus
 import com.anztdree.anztdroid.about.AnztdroidLinks
@@ -64,6 +65,7 @@ import com.anztdree.anztdroid.ui.components.ListRow
 import com.anztdree.anztdroid.ui.components.AnztdroidSwitch
 import com.anztdree.anztdroid.ui.components.AnztdroidButton
 import com.anztdree.anztdroid.ui.components.PageScaffold
+import com.anztdree.anztdroid.ui.components.AnztdroidWordmark
 import com.anztdree.anztdroid.ui.components.RowChevron
 import com.anztdree.anztdroid.ui.components.RowValue
 import com.anztdree.anztdroid.ui.components.ValueTone
@@ -217,7 +219,8 @@ private fun Hero(versionName: String, build: String, beta: Boolean) {
             painterResource(R.drawable.anztdroid_launcher_art), contentDescription = null,
             Modifier.size(72.dp).clip(RoundedCornerShape(AnztdroidRadius.Bubble)),
         )
-        Text("anztdroid", Modifier.padding(top = 12.dp), style = AnztdroidType.Title, fontWeight = FontWeight.Bold, color = c.ink)
+        // Wordmark dua warna seperti logo repo: "anzt" hijau + "droid" biru.
+        AnztdroidWordmark(Modifier.padding(top = 12.dp), fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(AboutCopy.TAGLINE, Modifier.padding(top = 4.dp), style = AnztdroidType.Caption, color = c.ink2, textAlign = TextAlign.Center)
         Row(Modifier.padding(top = 10.dp).testTag("about-version"), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(AboutCopy.version(versionName), style = AnztdroidType.Hint, color = c.ink3)

@@ -3,5 +3,5 @@
     <style name="Theme.anztdroid" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/anztdroid_bg</item>
     </style>
-    <color name="anztdroid_bg">#0B1119</color>
+    <color name="anztdroid_bg">#101318</color>
 </resources>
