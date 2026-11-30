@@ -41,8 +41,13 @@ internal fun LazyListScope.deskExchange(
     if (ex.goal.isNotEmpty()) item("u$index") {
         JumpHighlight(highlightKey == "u$index", reduceMotion) { UserBubble(ex.goal, conversationId, key = "u$index") }
     }
+    // Baris jawaban desk ikut memakai header nama + avatar asisten — pengirim jelas.
     item("r$index") {
-        JumpHighlight(highlightKey == "r$index", reduceMotion) { DeskReply(ex, "r$index", reduceMotion, joinedAbove, joinedBelow) }
+        JumpHighlight(highlightKey == "r$index", reduceMotion) {
+            AssistantLead {
+                DeskReply(ex, "r$index", reduceMotion, joinedAbove = false, joinedBelow = joinedBelow)
+            }
+        }
     }
 }
 

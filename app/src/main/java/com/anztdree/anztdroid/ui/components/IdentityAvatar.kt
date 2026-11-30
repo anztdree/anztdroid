@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -66,8 +67,34 @@ object AvatarPresets {
 }
 
 /**
+ * Avatar bawaan asisten yang BERWARNA: lingkaran gradien hijau->biru persis dua warna
+ * logo, dengan huruf "a" di tengah. Sengaja bukan gambar launcher — gambarnya latar gelap,
+ * di obrolan gelap jadi noda gelap yang tak terlihat.
+ */
+@Composable
+fun BrandMonogramAvatar(size: Dp) {
+    val isDark = AnztdroidTheme.colors.isDark
+    Box(
+        Modifier.size(size).clip(CircleShape)
+            .background(Brush.linearGradient(listOf(brandGreen(isDark), brandBlue(isDark)))),
+        contentAlignment = Alignment.Center,
+    ) {
+        BasicText(
+            "a",
+            Modifier.wrapContentSize(Alignment.Center),
+            style = TextStyle(
+                fontSize = (size.value * 0.58f).sp,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                textAlign = TextAlign.Center,
+            ),
+        )
+    }
+}
+
+/**
  * Avatar bulat untuk identitas obrolan.
- *  · preset "logo" / kosong (asisten) -> logo anztdroid
+ *  · preset "logo" / kosong (asisten) -> monogram dua warna logo (gradien hijau->biru, huruf a)
  *  · preset bawaan -> emoji pada lingkaran gradien
  *  · preset "custom" -> foto yang diunggah pemilik (files/avatars)
  *  · kosong (pemilik) -> huruf awal nama
@@ -98,7 +125,7 @@ fun IdentityAvatar(
             resolved == ChatIdentity.AVATAR_CUSTOM && bitmap != null ->
                 Image(bitmap!!, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             resolved == ChatIdentity.AVATAR_LOGO ->
-                AnztdroidLogo(size, corner = size / 2)
+                BrandMonogramAvatar(size)
             AvatarPresets.byId(resolved, owner) != null -> {
                 val def = AvatarPresets.byId(resolved, owner)!!
                 Box(
@@ -122,14 +149,14 @@ fun IdentityAvatar(
                             Modifier.wrapContentSize(Alignment.Center),
                             style = TextStyle(
                                 fontSize = (size.value * 0.42f).sp,
-                                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                                fontWeight = FontWeight.SemiBold,
                                 color = c.accent,
                                 textAlign = TextAlign.Center,
                             ),
                         )
                     }
                 } else {
-                    AnztdroidLogo(size, corner = size / 2)
+                    BrandMonogramAvatar(size)
                 }
             }
         }

@@ -74,7 +74,8 @@ Persyaratan: **Android 11 (API 29) atau lebih baru**. Suara luring & sandbox han
 ```
 
 Butuh JDK 17. Setiap push ke `main` dibangun otomatis oleh GitHub Actions dan APK-nya dipasang di
-Release `v1.0.0` (satu APK terbaru saja, nama file memuat versi + nomor build + hash commit).
+Release resmi (tag release selalu mengikuti versi APK, satu APK terbaru saja; nama file memuat
+versi + nomor build + hash commit).
 
 ## Rilis
 

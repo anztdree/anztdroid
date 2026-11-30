@@ -119,29 +119,23 @@ internal fun LazyListScope.exchange(
     val active = ex.status.isActive()
     val answering = ex.status == ExchangeStatus.Working && !ex.draft.isNullOrBlank()
     val steers = ex.steers.filterNot { it.state == SteerState.Withdrawn }
-    // Baris asisten pertama pada giliran ini menerima avatar + nama, seperti sedang
-    // ngobrol dengan seseorang (gambar di kiri, nama di atas).
-    val leadKey = when {
-        active && !answering -> "s$index"
-        steers.isNotEmpty() -> "m$index-${steers.first().id}"
-        !ex.draft.isNullOrBlank() -> "d$index"
-        else -> "r$index"
-    }
+    // SEMUA baris sisi asisten memakai header nama + avatar — supaya pengirim jelas
+    // di setiap pesan, seperti aplikasi pesan pada umumnya.
     if (active && !answering) {
-        item("s$index") { AssistantLead(leadKey == "s$index") { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, vm::openConversation, openRun) } }
+        item("s$index") { AssistantLead { WorkBlock(ex, steers.map { it.text }, reduceMotion, backgroundNote, vm::openConversation, openRun) } }
     } else {
         steers.forEach { n ->
             item("m$index-${n.id}") {
                 JumpHighlight(highlightKey == "m$index-${n.id}", reduceMotion) {
-                    AssistantLead(leadKey == "m$index-${n.id}") { SteerSupplement(n.text) }
+                    AssistantLead { SteerSupplement(n.text) }
                 }
             }
         }
     }
-    ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { AssistantLead(leadKey == "d$index") { DraftText(draft, ex.waitingForModel) } } }
+    ex.draft?.takeIf(String::isNotBlank)?.let { draft -> item("d$index") { AssistantLead { DraftText(draft, ex.waitingForModel) } } }
     item("r$index") {
         JumpHighlight(highlightKey == "r$index", reduceMotion) {
-            AssistantLead(leadKey == "r$index") {
+            AssistantLead {
                 StatusCard(ex.status, stage, vm, ex.recordedRun, "r$index", conversationId = conversationId, recover = recover)
             }
         }
@@ -190,7 +184,7 @@ internal fun UserBubble(text: String, conversationId: String?, note: String? = n
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(horizontalAlignment = Alignment.End) {
                 // Nama pemilik tampil di atas pesannya, seperti aplikasi pesan pada umumnya.
-                Text(identity.ownerDisplayName, Modifier.padding(end = 2.dp), style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3, maxLines = 1)
+                Text(identity.ownerDisplayName, Modifier.padding(end = 2.dp), style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink2, maxLines = 1)
                 Spacer(Modifier.height(3.dp))
                 paged.page?.let { SentPage(it, max) }
                 quoted.quote?.let { SentQuote(it, max) }
@@ -282,18 +276,13 @@ internal fun AnswerArea(key: String, answer: String, modifier: Modifier, content
 internal val ReplyGap = 8.dp
 
 /**
- * Baris pertama sisi asisten pada satu giliran: nama asisten di atas, avatar di kiri
- * konten — supaya layar obrolan terasa seperti bertukar pesan dengan seseorang.
+ * Baris sisi asisten: NAMA + AVATAR selalu tampil di setiap baris (nama di atas,
+ * avatar di kiri konten) — pengirim selalu jelas, seperti bertukar pesan dengan orang.
  */
 @Composable
-internal fun AssistantLead(lead: Boolean, content: @Composable () -> Unit) {
+internal fun AssistantLead(content: @Composable () -> Unit) {
     val identity = rememberChatIdentity()
-    if (!lead) {
-        content()
-        return
-    }
     Column(Modifier.padding(top = 4.dp)) {
-        // Nama asisten di atas gelembung: bawaan "anztdroid" tampil sebagai wordmark dua warna.
         AssistantNameLabel(
             identity.assistantDisplayName, Modifier.padding(start = 2.dp),
         )

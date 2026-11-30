@@ -59,45 +59,46 @@ jobs:
           path: app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
 
-      - name: Perbarui Release v1.0.0 dengan APK terbaru
+      - name: Perbarui Release dengan APK terbaru (tag mengikuti versi APK)
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          # Tag v1.0.0 selalu digeser ke commit terbaru yang lulus build
-          git config user.name "anztdroid-ci"
-          git config user.email "anztdroid-ci@users.noreply.github.com"
-          git tag -f v1.0.0 "$GITHUB_SHA"
-          git push -f origin v1.0.0
-
-          # === Nama file UNIK per build: versi + kode build + hash commit ===
           VERSION=$(grep -oP 'versionName\s*=\s*"\K[^"]+' app/build.gradle.kts | head -1)
           CODE=$(grep -oP 'versionCode\s*=\s*\K[0-9]+' app/build.gradle.kts | head -1)
+          TAG="v${VERSION}"
           SHORT="${GITHUB_SHA::7}"
           APK_NAME="anztdroid-v${VERSION}-${CODE}-${SHORT}.apk"
-          echo "Nama APK build ini: $APK_NAME"
+          echo "Tag release: $TAG - Nama APK build ini: $APK_NAME"
+
+          # Tag selalu digeser ke commit terbaru yang lulus build
+          git config user.name "anztdroid-ci"
+          git config user.email "anztdroid-ci@users.noreply.github.com"
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "$TAG"
+
           cp "app/build/outputs/apk/release/app-release.apk" "/tmp/$APK_NAME"
 
-          gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || {
-            gh release create v1.0.0 \
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1 || {
+            gh release create "$TAG" \
               --repo "$GITHUB_REPOSITORY" \
-              --title "anztdroid v1.0.0" \
+              --title "anztdroid $TAG" \
               --notes "APK resmi anztdroid. Selalu unduh dari release ini untuk versi terbaru."
           }
 
-          # Hapus semua APK lama di release — hanya tersisa satu build terbaru
-          for a in $(gh release view v1.0.0 --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true); do
+          # Hapus semua APK lama di release - hanya tersisa satu build terbaru
+          for a in $(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets -q '.assets[].name' 2>/dev/null || true); do
             case "$a" in
               anztdroid-*.apk)
-                gh release delete-asset "v1.0.0" "$a" --repo "$GITHUB_REPOSITORY" --yes || true ;;
+                gh release delete-asset "$TAG" "$a" --repo "$GITHUB_REPOSITORY" --yes || true ;;
             esac
           done
 
-          gh release upload v1.0.0 "/tmp/$APK_NAME" \
+          gh release upload "$TAG" "/tmp/$APK_NAME" \
             --repo "$GITHUB_REPOSITORY" \
             --clobber
 
           # === Catatan rilis otomatis: cap waktu WIB + versi + commit ===
-          BUILD_TIME=$(TZ=Asia/Jakarta date '+%d %b %Y — %H:%M WIB')
+          BUILD_TIME=$(TZ=Asia/Jakarta date '+%d %b %Y - %H:%M WIB')
           SIZE_MB=$(du -m "/tmp/$APK_NAME" | cut -f1)
           cat > /tmp/notes-rilis.md <<EOF
           ## Build Terbaru
@@ -122,14 +123,22 @@ jobs:
           - Suara: STT/TTS daring + suara luring (sherpa-onnx), voice interaction
           - KeyPool multi-kunci semua penyedia (rotasi otomatis, 429 = jeda, 401/403 = mati)
           - Kirim pesan lewat WhatsApp (tulis pesan, kirim via wa.me; nomor otomatis 0 -> 62)
-          - Profil obrolan: nama & avatar asisten bisa diganti (logo, preset emoji, atau foto sendiri dengan tombol "Simpan foto profil") dan nama pemilik ikut — avatar & nama keduanya tampil di layar obrolan, foto tersimpan permanen
-          - Wordmark "anztdroid" dua warna di SEMUA tempat: sambutan pertama, bar atas obrolan, drawer, panel asisten, Tentang, dan semua kalimat yang menyebut namanya — persis seperti logo repo
+          - Percakapan: SETIAP pesan asisten memakai header nama + avatar berwarna (monogram gradien hijau-biru / foto / preset), nama pemilik & avatar di samping pesan Anda - seperti ngobrol dengan orang
+          - Profil obrolan: nama & avatar asisten bisa diganti (logo, preset emoji, atau foto sendiri dengan tombol "Simpan foto profil") dan nama pemilik ikut - foto tersimpan permanen
+          - Wordmark "anztdroid" dua warna di SEMUA tempat: sambutan pertama, bar atas obrolan, drawer, panel asisten, Tentang, dan semua kalimat yang menyebut namanya - persis seperti logo repo
           - Tampilan: mode Ikuti sistem/Terang/Gelap, 8 warna aksen, gambar latar; ikon launcher dari logo repo
           - Semua teks app satu bahasa: Indonesia
           EOF
-          gh release edit v1.0.0 \
+          gh release edit "$TAG" \
             --repo "$GITHUB_REPOSITORY" \
-            --title "anztdroid v1.0.0" \
+            --title "anztdroid $TAG" \
             --notes-file /tmp/notes-rilis.md
 
-          echo "Release v1.0.0 diperbarui: $APK_NAME (commit $GITHUB_SHA)"
+          # Hapus release LAMA lainnya - tinggal satu release dengan versi yang sama dengan APK
+          for r in $(gh release list --repo "$GITHUB_REPOSITORY" --json tagName -q '.[].tagName' 2>/dev/null || true); do
+            if [ "$r" != "$TAG" ]; then
+              gh release delete "$r" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+            fi
+          done
+
+          echo "Release $TAG diperbarui: $APK_NAME (commit $GITHUB_SHA)"

@@ -105,7 +105,7 @@ fun AnztdroidWordmark(
 
 /**
  * Nama asisten di bar atas obrolan: bila nama masih "anztdroid" tampil sebagai
- * wordmark dua warna; bila diganti pemilik, tampil sebagai teks polos.
+ * wordmark dua warna; bila diganti pemilik, tampil berwarna aksen.
  */
 @Composable
 fun AssistantNameText(
@@ -119,14 +119,16 @@ fun AssistantNameText(
         Text(
             name, modifier,
             style = AnztdroidType.Title.copy(fontSize = fontSize, fontWeight = WordmarkWeight),
-            color = AnztdroidTheme.colors.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            color = AnztdroidTheme.colors.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
 
 /**
- * Nama asisten ukuran kecil di atas gelembung jawaban & pratinjau profil:
- * nama bawaan "anztdroid" tetap tampil sebagai wordmark dua warna.
+ * Nama asisten di atas gelembung jawaban & pratinjau profil — BERWARNA dan mudah dibaca:
+ *  · nama bawaan "anztdroid" -> wordmark dua warna (hijau + biru, persis logo);
+ *  · nama yang diganti pemilik -> warna aksen tema;
+ *  · keduanya SemiBold, bukan abu-abu redup.
  */
 @Composable
 fun AssistantNameLabel(
@@ -134,15 +136,16 @@ fun AssistantNameLabel(
     modifier: Modifier = Modifier,
 ) {
     val c = AnztdroidTheme.colors
+    val style = AnztdroidType.Caption.copy(fontWeight = WordmarkWeight)
     if (name.equals(ChatIdentity.DEFAULT_ASSISTANT, ignoreCase = true)) {
         Text(
-            brandAnnotated(name, c.isDark), modifier,
-            style = AnztdroidType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            brandAnnotated(name, c.isDark, headFont = true), modifier,
+            style = style, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     } else {
         Text(
             name, modifier,
-            style = AnztdroidType.Hint, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = style, color = c.accent, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
     }
 }
