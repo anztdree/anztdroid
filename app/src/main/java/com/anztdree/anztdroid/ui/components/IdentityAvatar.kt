@@ -61,8 +61,8 @@ object AvatarPresets {
         AvatarPreset("tiger", "🐯", Color(0xFFFFB14E), Color(0xFFD9761A)),
     )
 
-    fun byId(key: String, owner: Boolean): AvatarPreset? =
-        (if (owner) owner else assistant).firstOrNull { it.key == key }
+    fun byId(key: String, forOwner: Boolean): AvatarPreset? =
+        (if (forOwner) owner else assistant).firstOrNull { it.key == key }
 }
 
 /**
