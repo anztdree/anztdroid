@@ -31,8 +31,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
- * App 内统一的输入框:浅灰底、圆角、不描边;标签在框上方,说明和出错提示在框下方。
- * 参数和顺序照 Material 的 OutlinedTextField,调用方直接换名字即可。
  */
 @Composable
 fun AnztdroidTextField(
@@ -64,7 +62,6 @@ fun AnztdroidTextField(
         singleLine, maxLines, minLines)
 }
 
-/** 带光标位置的版本(需要自己控制选区时用)。 */
 @Composable
 fun AnztdroidTextField(
     value: TextFieldValue,

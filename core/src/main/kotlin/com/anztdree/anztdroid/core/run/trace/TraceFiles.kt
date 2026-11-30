@@ -114,8 +114,8 @@ class TraceArchive internal constructor(internal val dir: File, private val disk
 
     fun rows(): List<TraceRow> = spans().map { span ->
         val a = span.attributesList.associate { it.key to it.value }
-        TraceRow(span.id(), span.name, a["mika.step.index"]?.intValue, a["mika.attempt"]?.intValue,
-            a["mika.status"]?.stringValue ?: "partial",
+        TraceRow(span.id(), span.name, a["mika.step.index"]?.intValue, a["anztdroid.attempt"]?.intValue,
+            a["anztdroid.status"]?.stringValue ?: "partial",
             a["gen_ai.usage.input_tokens"]?.intValue, a["gen_ai.usage.cache_read.input_tokens"]?.intValue,
             a["gen_ai.usage.output_tokens"]?.intValue,
             TimeUnit.NANOSECONDS.toMillis(span.endTimeUnixNano - span.startTimeUnixNano),
@@ -128,11 +128,11 @@ class TraceArchive internal constructor(internal val dir: File, private val disk
         val recorded = spans()
         val root = recorded.first()
         val legacy = root.attributesList.none { it.key == "mika.trace.format_version" }
-        if (!legacy && root.attribute("mika.status") != "partial") return recorded
+        if (!legacy && root.attribute("anztdroid.status") != "partial") return recorded
         val reasons = linkedSetOf<String>()
         root.attribute("mika.trace.stop_reason")?.let(reasons::add)
         val children = recorded.drop(1).map { span ->
-            if (span.attributesList.none { it.key == "mika.attempt" }) return@map span
+            if (span.attributesList.none { it.key == "anztdroid.attempt" }) return@map span
             val builder = span.toBuilder()
             fun truncated(path: String, reason: String, time: Long) {
                 reasons += reason
@@ -163,7 +163,7 @@ class TraceArchive internal constructor(internal val dir: File, private val disk
             reply?.let { truncated("response", it, span.endTimeUnixNano) }
             builder.build()
         }
-        if (root.attribute("mika.status") == "partial") {
+        if (root.attribute("anztdroid.status") == "partial") {
             if (root.startTimeUnixNano == root.endTimeUnixNano) reasons += "not_finalized"
             if (legacy && root.attribute("mika.run.outcome") == "cancelled") reasons += "run_cancelled"
             if (reasons.isEmpty()) reasons += "unknown"
@@ -173,8 +173,8 @@ class TraceArchive internal constructor(internal val dir: File, private val disk
         val updated = root.toBuilder().addAttributes(KeyValue.newBuilder().setKey("mika.trace.partial_reasons")
             .setValue(AnyValue.newBuilder().setArrayValue(summary)))
         // Older writers did not mark the root when only a reply was clipped.
-        if (root.attribute("mika.status") != "partial") {
-            updated.setAttributes(root.attributesList.indexOfFirst { it.key == "mika.status" }, textAttribute("mika.status", "partial"))
+        if (root.attribute("anztdroid.status") != "partial") {
+            updated.setAttributes(root.attributesList.indexOfFirst { it.key == "anztdroid.status" }, textAttribute("anztdroid.status", "partial"))
         }
         return listOf(updated.build()) + children
     }

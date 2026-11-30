@@ -129,7 +129,6 @@ internal fun CallChecklistPage(
                     CallSetupStep.Audio -> stringResource(R.string.calls_step_audio_sub)
                     CallSetupStep.Standby -> stringResource(R.string.calls_step_standby_sub)
                 }
-                // 每一步自己的「去做」:权限缺哪个开哪个;都给了还没启用就走准备流程
                 val action: (() -> Unit)? = when (step) {
                     CallSetupStep.Voice -> onVoice
                     CallSetupStep.Phone -> when {

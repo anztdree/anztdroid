@@ -49,12 +49,9 @@ import com.anztdree.anztdroid.settings.ui.models.ModelIdStyle
 import com.anztdree.anztdroid.settings.ui.models.Page
 import com.anztdree.anztdroid.settings.ui.models.listed
 
-/** 设置页试连的状态:[testing] 时按钮转圈不可点,[error] 是没通的原因。 */
 data class LiveProbeUi(val testing: Boolean = false, val error: String? = null)
 
 /**
- * 「边说边转的语音服务」里的一行:没设置过时点它进设置页;设置过以后点圆圈就用它,右边「设置」进去改。
- * 豆包、自建 Fun-ASR、百炼都长这样。
  */
 @Composable
 internal fun LiveServiceRow(
@@ -83,12 +80,10 @@ internal fun LiveServiceRow(
     )
 }
 
-/** 「千问实时语音识别」设置页上的三个分页:自建服务,百炼北京,百炼新加坡。 */
 enum class FunAsrTab { Local, Beijing, Singapore;
     val region: BailianRegion? get() = when (this) { Local -> null; Beijing -> BailianRegion.Beijing; Singapore -> BailianRegion.Singapore }
 
     companion object {
-        /** 打开时先停在正在用(或上次用)的那种。 */
         fun of(choice: SpeechChoice?): FunAsrTab = when (choice) {
             is SpeechChoice.Bailian -> if (choice.region == BailianRegion.Singapore) Singapore else Beijing
             else -> Local
@@ -96,14 +91,12 @@ enum class FunAsrTab { Local, Beijing, Singapore;
     }
 }
 
-/** 分页标签和行上的说法:「自建」「百炼·北京」「百炼·新加坡」。 */
 internal fun funAsrTabName(tab: FunAsrTab): String = when (tab) {
     FunAsrTab.Local -> tr(R.string.speech_funasr_tab_local)
     FunAsrTab.Beijing -> tr(R.string.speech_bailian_tab, tr(R.string.speech_bailian_beijing))
     FunAsrTab.Singapore -> tr(R.string.speech_bailian_tab, tr(R.string.speech_bailian_singapore))
 }
 
-/** 设置页每个分页的已存内容:自建服务的地址,各地域有没有存 Key、上次的模型和业务空间 ID。 */
 data class FunAsrSaved(
     val url: String? = null,
     val keys: Set<BailianRegion> = emptySet(),
@@ -113,10 +106,8 @@ data class FunAsrSaved(
     val languages: Map<BailianRegion, AsrLanguage> = emptyMap(),
 )
 
-/** 百炼分页「连接并使用」交上来的:Key 为空表示沿用已存的;[workspace] 已规范,空串用通用接入点。 */
 data class BailianInput(val key: String, val model: String, val region: BailianRegion, val workspace: String, val language: AsrLanguage = AsrLanguage.Auto)
 
-/** 识别语言的说法。 */
 internal fun asrLanguageName(language: AsrLanguage): String = tr(
     when (language) {
         AsrLanguage.Auto -> R.string.speech_asr_language_auto
@@ -128,7 +119,6 @@ internal fun asrLanguageName(language: AsrLanguage): String = tr(
     },
 )
 
-/** 「识别语言」一组:一排可选的胶囊,默认自动。 */
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
@@ -143,8 +133,6 @@ private fun LanguagePicker(selected: AsrLanguage, onSelect: (AsrLanguage) -> Uni
 }
 
 /**
- * 「识别语言」一行:点开单选,和设置里别的「只认几档」的项同一种做法。放在卡片里输入行的下面,
- * 现在选的值和上面输入框里的字对齐(见 [PickRow])。
  */
 @Composable
 internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Unit) {
@@ -166,9 +154,6 @@ internal fun AsrLanguageRow(selected: AsrLanguage, onSelect: (AsrLanguage) -> Un
 }
 
 /**
- * 「千问实时语音识别」的设置页:顶上三个分页并排——自建、百炼·北京、百炼·新加坡,各管各的设置。
- * 自建:填服务地址(只写「主机:端口」时按 ws、默认端口补全)。百炼:API Key(各地域一份,已存的不回填,留空沿用)和模型。
- * 「连接并使用」先连一次走一遍开场(不送音频),通了才存下并选用。
  */
 @Composable
 fun FunAsrSetupPage(
@@ -188,7 +173,6 @@ fun FunAsrSetupPage(
         )
         when (val region = tab.region) {
             null -> LocalFunAsr(saved.url, saved.localLanguage, probe, onSaveLocal)
-            // 换地域时整块重建,输入框不把一个地域的字带到另一个
             else -> androidx.compose.runtime.key(region) {
                 BailianFunAsr(
                     region, region in saved.keys, saved.models[region] ?: BailianProtocol.DEFAULT_MODEL, saved.workspaces[region].orEmpty(),
@@ -207,7 +191,6 @@ private fun LocalFunAsr(savedUrl: String?, savedLanguage: AsrLanguage, probe: Li
     var language by remember { mutableStateOf(savedLanguage) }
     val url = FunAsrProtocol.normalize(address)
     Text(tr(R.string.speech_funasr_setup_hint), Modifier.padding(top = 4.dp, bottom = 4.dp), style = AnztdroidType.Body, color = c.ink2)
-    // 两种模型各怎么部署写在仓库文档里;没有能打开网页的应用时 openUri 会抛错,这时什么都不做
     val context = androidx.compose.ui.platform.LocalContext.current
     Text(
         tr(R.string.speech_funasr_deploy_guide),

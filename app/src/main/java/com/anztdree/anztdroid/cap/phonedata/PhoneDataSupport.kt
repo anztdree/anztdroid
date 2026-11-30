@@ -22,7 +22,6 @@ import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** 一组数据要的运行时权限和权限操作(appops);内置助手(shell)替 anztdroid 授。 */
 internal enum class Access(val permissions: List<String>, val appOps: List<String> = emptyList()) {
     Sms(listOf(Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.RECEIVE_SMS), listOf("WRITE_SMS")),
     CallLog(listOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)),
@@ -42,20 +41,16 @@ internal enum class Access(val permissions: List<String>, val appOps: List<Strin
 }
 
 /**
- * 经内置助手(shell)跑命令、替 anztdroid 授权限。助手不在、命令失败时什么也不改,调用方照常往下走:
- * 拿不到权限的读写会抛 SecurityException,工具如实报 permission_missing,原来经界面的路照样能用。
  */
 internal class ShellBroker(
     private val context: Context,
     private val runnerOf: () -> ShellCommandRunner?,
-    /** 内置助手的 Binder(连着时);录系统声音、读剪贴板用。 */
     val helper: () -> IAnztdroidShell?,
 ) {
     private val pkg = context.packageName
     val user = Process.myUid() / 100_000
     private val runner get() = runCatching { runnerOf() }.getOrNull()
 
-    /** 跑一条 shell 命令;返回 (退出码, 输出)。没有能用的助手为 null。 */
     suspend fun run(command: String): Pair<Int?, String>? {
         val r = runner ?: return null
         val out = runCatching { r.exec(PermissionCommands.checked(command)) }.getOrNull() ?: return null
@@ -66,7 +61,6 @@ internal class ShellBroker(
 
     fun has(permission: String) = context.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
 
-    /** 缺哪项补哪项;都有了就不碰助手。返回此刻是否都有了(权限操作不核对,只尽力设一次)。 */
     suspend fun ensure(access: Access): Boolean {
         val missing = access.permissions.filterNot(::has)
         val opsDone = access.appOps.isEmpty() || access in opsApplied
@@ -79,7 +73,6 @@ internal class ShellBroker(
         return access.permissions.all(::has)
     }
 
-    /** 设置页「一键全部授权」:每一组都试一次,返回没授上的权限。 */
     suspend fun ensureAll(): List<String> {
         opsApplied.clear()
         Access.entries.forEach { ensure(it) }
@@ -96,7 +89,6 @@ internal fun JsonObject.i(key: String): Int? = (this[key] as? JsonPrimitive)?.in
 internal fun JsonObject.obj(key: String): JsonObject = this[key] as? JsonObject ?: JsonObject(emptyMap())
 internal fun JsonObject.limit(default: Int = 50) = (i("limit") ?: default).coerceIn(1, 500)
 
-/** ISO 日期、日期时间(本地时区)或毫秒时间戳;认不出为 null。 */
 internal fun parseTime(raw: String?): Long? {
     val v = raw?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     v.toLongOrNull()?.let { return if (it < 100_000_000_000L) it * 1000 else it }
@@ -114,8 +106,6 @@ internal fun okResult(b: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit
 internal fun failResult(code: String, message: String) = buildJsonObject { put("ok", false); put("error", code); put("message", message) }
 
 /**
- * 写完读回:before、after 照实给;changed 看前后是否不同;verified 看读回是否等于 [expected](没给时同 changed)。
- * 核对不上时另标 state_change_unconfirmed,模型要先读一次再下结论。
  */
 internal fun readback(before: JsonElement?, after: JsonElement?, expected: JsonElement? = null, extra: kotlinx.serialization.json.JsonObjectBuilder.() -> Unit = {}) = buildJsonObject {
     put("ok", true)

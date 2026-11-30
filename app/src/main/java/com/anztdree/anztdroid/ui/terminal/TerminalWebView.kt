@@ -29,18 +29,17 @@ import java.util.concurrent.Executors
 
 private const val TERMINAL_URL = "https://appassets.androidplatform.net/assets/terminal/index.html"
 
-/** 终端 WebView 的句柄:给外面的按键行发焦点/复制请求。 */
 internal class TerminalWebViewHandle internal constructor(
     val view: WebView,
     private val bridge: TerminalBridge,
 ) {
     fun focus() {
         view.requestFocus()
-        view.evaluateJavascript("mikaFocus()", null)
+        view.evaluateJavascript("anztdroidFocus()", null)
     }
 
     fun copyAll() {
-        view.evaluateJavascript("mikaCopyAll()", null)
+        view.evaluateJavascript("anztdroidCopyAll()", null)
     }
 
     internal fun close() {
@@ -83,7 +82,7 @@ internal fun createTerminalWebView(context: Context, session: TerminalSession): 
         setOnTouchListener { v, event ->
             if (event.actionMasked == MotionEvent.ACTION_DOWN) {
                 v.requestFocus()
-                post { evaluateJavascript("mikaFocus()", null) }
+                post { evaluateJavascript("anztdroidFocus()", null) }
             }
             false
         }
@@ -95,8 +94,6 @@ internal fun createTerminalWebView(context: Context, session: TerminalSession): 
 }
 
 /**
- * JS 与 Kotlin 之间的桥:输入按字节进 pty,输出按块写回 xterm.js。
- * 输出只在主线程喂给 WebView;输入在一个单线程上按顺序写,避免阻塞 JS 线程。
  */
 internal class TerminalBridge(    private val context: Context,
     private val view: WebView,
@@ -104,7 +101,7 @@ internal class TerminalBridge(    private val context: Context,
 ) {
     private val main = Handler(Looper.getMainLooper())
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val writes = Executors.newSingleThreadExecutor { r -> Thread(r, "mika-terminal-input") }
+    private val writes = Executors.newSingleThreadExecutor { r -> Thread(r, "anztdroid-terminal-input") }
 
     @Volatile
     private var ready = false
@@ -162,6 +159,6 @@ internal class TerminalBridge(    private val context: Context,
     private fun feed(bytes: ByteArray) {
         if (closed || bytes.isEmpty()) return
         val base64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
-        view.evaluateJavascript("mikaWrite('$base64')", null)
+        view.evaluateJavascript("anztdroidWrite('$base64')", null)
     }
 }

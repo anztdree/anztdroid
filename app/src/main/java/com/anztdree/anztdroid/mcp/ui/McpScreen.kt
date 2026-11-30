@@ -67,7 +67,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
-/** 展示现有连接状态,不把启用开关或监听端口当作电脑已连接。刷新仍只在本页,沿用两秒间隔。 */
 @Composable
 fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> Unit)? = null) {
     val context = LocalContext.current
@@ -112,7 +111,6 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
                 ) {
                     AnztdroidSwitch(historyEnabled, runtime.settings::setHistoryEnabled, Modifier.testTag("computer-history"))
                 }
-                // 常驻通知的显示交给系统的频道开关:关掉只是不显示,电脑连接照常可用(#957)
                 ListRow(
                     AnztdroidIcons.Bell, stringResource(R.string.mcp_notif_setting_title), note = stringResource(R.string.mcp_notif_setting_detail),
                     onClick = {
@@ -140,7 +138,6 @@ fun McpScreen(runtime: McpRuntime, onBack: () -> Unit, onOpenRun: ((String) -> U
     )
 }
 
-/** 一份只读页面快照。引导选择和折叠状态不写入连接设置。 */
 internal data class ComputerAccessUi(
     val server: McpServerState,
     val networkEnabled: Boolean,
@@ -197,7 +194,7 @@ internal fun ComputerAccessPage(
             transport == 2 -> relayGuide?.invoke(client == 1)
             transport == 1 -> NetworkGuide(ui, mcp = client == 1, onNetworkEnabled, onCopy)
             client == 0 -> GuideStep(stringResource(R.string.mcp_cli_connect), stringResource(R.string.mcp_cli_connect_sub),
-                stringResource(R.string.mcp_copy_command), { onCopy("mika connect") }, command = "mika connect")
+                stringResource(R.string.mcp_copy_command), { onCopy("anztdroid connect") }, command = "anztdroid connect")
             else -> McpUsbGuide(ui, onCopy)
         }
 
@@ -217,7 +214,6 @@ internal fun ComputerAccessPage(
                 }
                 ListRow(
                     AnztdroidIcons.Link, stringResource(R.string.mcp_port_title), ui.port.toString(),
-                    // 端口被占时换一个;改动即重绑并按新端口重写电脑上的连接脚本
                     onClick = { editingPort = true },
                 )
             }
@@ -238,7 +234,6 @@ internal fun ComputerAccessPage(
     }
 }
 
-/** 监听端口的编辑:默认 8765 一个快捷项,别的口在输入框里填(1024–65535)。 */
 @Composable
 private fun PortDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     var custom by remember { mutableStateOf(if (current != McpSettings.DEFAULT_PORT) current.toString() else "") }
@@ -337,7 +332,7 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
     }
     FooterNote(stringResource(R.string.mcp_address_foot))
     if (!mcp) {
-        val command = address?.let { "mika connect --url http://$it:${ui.port} --token-file /path/to/token" }
+        val command = address?.let { "anztdroid connect --url http://$it:${ui.port} --token-file /path/to/token" }
         GroupCard {
             ListRow(AnztdroidIcons.Code, stringResource(R.string.mcp_cli_connect), note = stringResource(R.string.mcp_cli_network_sub), first = true)
             command?.let { CommandText(it) }
@@ -363,7 +358,6 @@ private fun NetworkGuide(ui: ComputerAccessUi, mcp: Boolean, onNetworkEnabled: (
                 kind = ButtonKind.Text, size = ButtonSize.Small)
         }
         if (preview) {
-            // 预览只用占位符;真实令牌只在用户点击复制时进入剪贴板。
             val config = McpRuntime.clientConfig(address?.let { McpRuntime.url(it, ui.port) } ?: "<address>", "<token>")
             CommandText(config, Modifier.testTag("computer-config-preview"))
         }

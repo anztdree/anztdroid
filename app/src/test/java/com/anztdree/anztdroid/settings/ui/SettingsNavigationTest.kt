@@ -5,8 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 设置子页的上一层:顶栏返回按钮和系统返回键共用 [parent] 这一张表。
- * 以前两处各写一套,插件、清单和工作流在返回时跳过了上一层,直接回到设置首页。
  */
 class SettingsNavigationTest {
     @Test
@@ -34,7 +32,6 @@ class SettingsNavigationTest {
         assertEquals(SettingsPage.Developer, SettingsPage.RunStats.parent())
     }
 
-    /** 每一页都能顺着上一层回到设置首页,没有环,也不会卡在中间。 */
     @Test
     fun everyPageReachesHomeWithoutCycles() {
         for (page in SettingsPage.entries) {

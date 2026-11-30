@@ -41,12 +41,10 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlin.coroutines.resume
 
-/** 媒体与文件索引、设备状态、位置、使用时长、App、系统设置与开关、屏幕、剪贴板。 */
 internal class DeviceData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
     private val pm = context.packageManager
 
-    // ---- 媒体 ----
 
     fun media(args: JsonObject): JsonObject {
         val uri = MediaStore.Files.getContentUri("external")
@@ -76,7 +74,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("count", items.size); put("files", JsonArray(items)) }
     }
 
-    // ---- 设备状态 ----
 
     @SuppressLint("MissingPermission")
     fun status(): JsonObject = okResult {
@@ -121,7 +118,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         put("model", "${Build.MANUFACTURER} ${Build.MODEL}"); put("android", Build.VERSION.RELEASE)
     }
 
-    // ---- 位置 ----
 
     @SuppressLint("MissingPermission")
     suspend fun location(): JsonObject {
@@ -147,7 +143,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    // ---- 使用时长、App ----
 
     fun usage(args: JsonObject): JsonObject {
         val usm = context.getSystemService(UsageStatsManager::class.java)
@@ -192,7 +187,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return okResult { put("count", items.size); put("apps", JsonArray(items)) }
     }
 
-    // ---- 系统设置 ----
 
     private fun namespace(args: JsonObject) = (args.s("type") ?: "system").also {
         if (it !in setOf("system", "secure", "global")) throw IllegalArgumentException("type must be system, secure or global")
@@ -231,7 +225,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return readback(prim(before), prim(setting(ns, key)), prim(value)) { put("type", ns); put("key", key) }
     }
 
-    // ---- 开关 ----
 
     @SuppressLint("MissingPermission")
     private fun toggleState(t: String): Boolean? = runCatching {
@@ -276,7 +269,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return check()
     }
 
-    // ---- App 管理 ----
 
     private fun appState(pkg: String): JsonElement {
         val ai = runCatching { pm.getApplicationInfo(pkg, 0) }.getOrNull() ?: return JsonPrimitive("not_installed")
@@ -312,7 +304,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         return readback(before, appState(pkg), JsonPrimitive(expect)) { put("package", pkg); put("output", r.second.take(200)) }
     }
 
-    // ---- 屏幕 ----
 
     suspend fun screen(args: JsonObject): JsonObject {
         val power = context.getSystemService(PowerManager::class.java)
@@ -334,7 +325,6 @@ internal class DeviceData(private val context: Context, private val shell: Shell
         }
     }
 
-    // ---- 剪贴板 ----
 
     private suspend fun clipNow(): String? {
         shell.helper()?.let { sh -> runCatching { sh.readClipText() }.getOrNull()?.let { return it } }

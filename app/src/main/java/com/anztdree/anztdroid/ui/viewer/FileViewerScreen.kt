@@ -125,21 +125,16 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.roundToInt
 
-/** 文本类和 Markdown 最多读这么多字节,再多只显示前面一部分。 */
 private const val TEXT_CAP = 1 shl 20
 
-/** 图片解码的最长边,超过就按比例缩小,免得大图占满内存。 */
 private const val IMAGE_MAX_SIDE = 4096
 
-/** 每段文本的行数:长文本分段放进懒加载列表,只排看得见的几段。 */
 private const val LINES_PER_CHUNK = 200
 
-/** 跳到命中处时上面留一点空,好看见上下文。 */
 private val FindTopMargin = 8.dp
 
 private val MonoText = AnztdroidType.Hint.copy(fontFamily = FontFamily.Monospace)
 
-/** 读进来的内容;PDF 不在这里,它按页现读现画。 */
 private sealed interface Loaded {
     data class Text(val text: String, val truncated: Boolean) : Loaded
     data class Html(val html: String) : Loaded
@@ -147,9 +142,6 @@ private sealed interface Loaded {
 }
 
 /**
- * 文件查看页:顶栏是返回、文件名和「分享」「用其他应用打开」;下面按 [kind] 显示内容。
- * 文本和 Markdown 还能在页内查找、一键复制全文,入口在顶栏。
- * [kind] 为 null(这里不认识的类型)时只说一句,并给「用其他应用打开」。
  */
 @Composable
 fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Unit) {
@@ -161,10 +153,8 @@ fun FileViewerScreen(uri: Uri, name: String, kind: ViewerKind?, onBack: () -> Un
         find.close()
         focus.clearFocus()
     }
-    // 查找开着时,返回键先收起查找条,而不是退出查看页
     BackHandler(enabled = find.active, onBack = closeFind)
 
-    // PDF 走自己的加载器;其余类型在这里读好,顶栏的搜索、复制才知道有没有内容可用
     val loaded by produceState<Result<Loaded>?>(null, uri, kind) {
         if (kind == null || kind == ViewerKind.Pdf) return@produceState
         value = withContext(Dispatchers.IO) { runCatching { load(context, uri, kind) } }
@@ -220,7 +210,6 @@ private fun load(context: Context, uri: Uri, kind: ViewerKind): Loaded = when (k
         },
     )
     else -> {
-        // 多读一个字节,用来判断是不是被截断了;截在多字节字符中间时解码会换成替代符,不影响前面的内容
         val bytes = open(context, uri).use { input ->
             val buf = ByteArray(TEXT_CAP + 1)
             var n = 0
@@ -240,7 +229,6 @@ private fun load(context: Context, uri: Uri, kind: ViewerKind): Loaded = when (k
 private fun open(context: Context, uri: Uri) =
     context.contentResolver.openInputStream(uri) ?: error("打不开 $uri")
 
-/** 把文本放进剪贴板;太长放不下时说一声,别假装复制成功;文件只读到一部分时也照实说。 */
 private fun copyText(context: Context, name: String, text: String, truncated: Boolean) {
     val copied = runCatching {
         context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(name, text))
@@ -253,9 +241,7 @@ private fun copyText(context: Context, name: String, text: String, truncated: Bo
     Toast.makeText(context, context.getString(message), Toast.LENGTH_SHORT).show()
 }
 
-// ---------- 查找条 ----------
 
-/** 页内查找条:输入后自动搜,显示第几处/共几处,上一个、下一个、关闭。 */
 @Composable
 private fun ViewerFindBar(find: FindState, onQuery: (String) -> Unit, onClose: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -318,15 +304,11 @@ private fun FindAction(icon: ImageVector, label: String, tag: String, onClick: (
     ) { Icon(icon, label, Modifier.size(17.dp), tint = AnztdroidTheme.colors.ink3) }
 }
 
-/** 命中处的底色:当前那一处用实色,其余淡一点。 */
 private fun findColors(c: AnztdroidColors): Pair<Color, Color> =
     c.warnSolid.copy(alpha = if (c.isDark) 0.45f else 0.32f) to c.warnSolid
 
-// ---------- 各类内容 ----------
 
 /**
- * Markdown:按块懒加载(大文件不再一次排完),用和对话里同一个解析器和块样式。
- * 查找时命中处标色,「下一处」滚到命中所在的块。
  */
 @Composable
 private fun MarkdownView(l: Loaded.Text, find: FindState) {
@@ -360,8 +342,6 @@ private fun MarkdownView(l: Loaded.Text, find: FindState) {
 }
 
 /**
- * 等宽、可选中;按行分段放进懒加载列表,长文件也只排看得见的部分。长行自动折行。
- * 查找命中处标色;跳到某一处时先滚到它所在的段,再按文字排版的结果挪到那一行。
  */
 @Composable
 private fun PlainTextView(l: Loaded.Text, find: FindState) {
@@ -372,7 +352,6 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
     val current = finds.hits.getOrNull(find.index)
     val list = rememberLazyListState()
     val layouts = remember { mutableStateMapOf<Int, TextLayoutResult>() }
-    // 排版结果只在查找时用来对准命中的那一行,查完就放掉,别让整份文件的排版一直留在内存里
     LaunchedEffect(find.active) { if (!find.active) layouts.clear() }
     val density = LocalDensity.current
     val (soft, strong) = findColors(c)
@@ -380,7 +359,6 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
         val hit = current ?: return@LaunchedEffect
         val item = hit.chunk + if (l.truncated) 1 else 0
         list.scrollToItem(item)
-        // 段可能比屏幕高(也可能在文件末尾,滚不到顶):等这一段排好版,再按它在视口里的位置挪到命中的那一行
         val layout = withTimeoutOrNull(1_000) { snapshotFlow { layouts[hit.chunk] }.filterNotNull().first() } ?: return@LaunchedEffect
         val box = runCatching { layout.getBoundingBox(hit.range.first) }.getOrNull() ?: return@LaunchedEffect
         val itemTop = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == item }?.offset ?: 0
@@ -404,14 +382,12 @@ private fun PlainTextView(l: Loaded.Text, find: FindState) {
     }
 }
 
-/** 给 [ranges] 标上底色;[focused] 那一处用深色,好看出当前停在哪儿。 */
 private fun String.withFind(ranges: List<IntRange>, focused: IntRange?, soft: Color, strong: Color): AnnotatedString =
     if (ranges.isEmpty()) AnnotatedString(this) else buildAnnotatedString {
         append(this@withFind)
         ranges.forEach { addStyle(SpanStyle(background = if (it == focused) strong else soft), it.first, it.last + 1) }
     }
 
-/** 网页:一个新的 WebView,脚本打开、可双指缩放、按宽视口排版;点链接交给系统处理。 */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun HtmlView(html: String) {
@@ -433,7 +409,6 @@ private fun HtmlView(html: String) {
     )
 }
 
-/** 图片:铺满可见区域(按比例),双指缩放,放大后单指拖动,双击放大或还原。 */
 @Composable
 private fun PictureView(bitmap: Bitmap) {
     val zoom = remember { Zoom() }
@@ -449,7 +424,6 @@ private fun PictureView(bitmap: Bitmap) {
 
 // ---------- PDF ----------
 
-/** 打开的 PDF:各页的原始尺寸先读好(排版占位用),画页时一页一页来(渲染器同时只能开一页)。 */
 private class PdfDoc(private val fd: ParcelFileDescriptor) {
     private val renderer = PdfRenderer(fd)
     private val lock = Mutex()
@@ -467,7 +441,6 @@ private class PdfDoc(private val fd: ParcelFileDescriptor) {
         }
     }
 
-    /** 等手上这一页画完再关。 */
     fun close() {
         CoroutineScope(Dispatchers.IO).launch {
             lock.withLock {
@@ -478,7 +451,6 @@ private class PdfDoc(private val fd: ParcelFileDescriptor) {
     }
 }
 
-/** PDF:页按屏宽一列排开,只画看得见的页(滑走的页回收位图);双指缩放整列;底部「3 / 12」。 */
 @Composable
 private fun PdfView(uri: Uri, openElsewhere: () -> Unit) {
     val context = LocalContext.current
@@ -523,7 +495,6 @@ private fun PdfPages(doc: PdfDoc) {
     }
 }
 
-/** 视口中线所在的那一页。 */
 private fun currentPage(list: LazyListState): Int {
     val info = list.layoutInfo
     val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
@@ -542,7 +513,6 @@ private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
             if (widthPx <= 0) return@produceState
             val b = runCatching { doc.render(index, widthPx) }.getOrNull() ?: return@produceState
             value = b
-            // 滑出列表或尺寸变了:先撤下再回收,别让界面画到已回收的位图
             try { awaitCancellation() } finally { value = null; b.recycle() }
         }
         bitmap?.let { b ->
@@ -552,9 +522,7 @@ private fun PdfPage(doc: PdfDoc, index: Int, size: IntSize) {
     }
 }
 
-// ---------- 缩放 ----------
 
-/** 缩放和平移的状态:1 到 5 倍,平移不超出放大后的边。 */
 private class Zoom {
     var scale by mutableFloatStateOf(1f)
     var offset by mutableStateOf(Offset.Zero)
@@ -573,8 +541,6 @@ private class Zoom {
 }
 
 /**
- * 双指缩放、平移;[panWithOneFinger] 为真时放大后单指也能拖。
- * 在事件的第一轮里先拿到,两指时滚动列表就收不到,单指照常滚。
  */
 private fun Modifier.zoomable(zoom: Zoom, panWithOneFinger: Boolean): Modifier = this
     .pointerInput(zoom) {
@@ -597,7 +563,6 @@ private fun Modifier.zoomable(zoom: Zoom, panWithOneFinger: Boolean): Modifier =
         translationY = zoom.offset.y
     }
 
-// ---------- 状态 ----------
 
 @Composable
 private fun Loading() {

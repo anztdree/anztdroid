@@ -70,8 +70,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 通话页冒烟:假音频 + 假实时会话注入(参照 VoiceHoldTest 的手写 fake 模式),不用真麦克风、真服务。
- * 链:连接 → 听(电波形) → 播音动画 → 打断 → 挂断 → 重试 → 上限;权限拒绝 → 去设置;缺凭据 → 去配置。
  */
 @RunWith(AndroidJUnit4::class)
 class VoiceCallPageTest {
@@ -90,7 +88,6 @@ class VoiceCallPageTest {
         scope.cancel()
     }
 
-    /** 假音频设备:全绿通道,采集块由测试喂,记下打断/起停次数。 */
     private class FakeAudio : VoiceCallAudio {
         override val micSilenced = MutableStateFlow(false)
         private val capture = Channel<ShortArray>(Channel.UNLIMITED)
@@ -114,7 +111,6 @@ class VoiceCallPageTest {
         override fun stopPlayback() {}
     }
 
-    /** 假实时会话:事件由测试喂;记下工具结果。 */
     private class FakeRealtime : CallRealtimeSession {
         private val incoming = Channel<VolcRealtimeEvent>(Channel.UNLIMITED)
         override val events: Flow<VolcRealtimeEvent> = flow { for (event in incoming) emit(event) }
@@ -131,7 +127,6 @@ class VoiceCallPageTest {
         override fun close() {}
     }
 
-    /** 假后台:第 N 次派单开 tN,状态取 [flows] 里同名的流;记下取消。 */
     private class FakePort(private val flows: Map<String, MutableStateFlow<TaskState>>) : DeskTaskPort {
         private var count = 0
         val cancelled = mutableListOf<String>()
@@ -146,9 +141,6 @@ class VoiceCallPageTest {
     }
 
     /**
-     * 一通假通话:真 session 接假设备;[connect] 决定连接成败(可多次,配合重试)。
-     * 前台、桥、对话流按生产装配同样接(后台换成 [FakePort])。
-     * 会话一造好就开始连,这时测试里的变量还没赋上:[connect] 以这通电话为接收者,连自己的 [rt] 不经外面的变量。
      */
     private inner class Call(
         flows: Map<String, MutableStateFlow<TaskState>> = emptyMap(),
@@ -213,8 +205,6 @@ class VoiceCallPageTest {
     }
 
     /**
-     * 关掉动效再画:点阵球开着动效时每一帧都要下一帧,界面测试永远等不到空闲(ComposeNotIdle);
-     * 关掉后球按形态和电平静止地画,形态的 testTag 不变。
      */
     @androidx.compose.runtime.Composable
     private fun StillTheme(content: @androidx.compose.runtime.Composable () -> Unit) = AnztdroidTheme(reduceMotion = true, content = content)
@@ -249,12 +239,10 @@ class VoiceCallPageTest {
         assertTrue(pred())
     }
 
-    /** 等一个文本节点出现(对话流经前台→feed 异步更新,直接断言可能踩空)。 */
     private fun awaitText(text: String, timeoutMs: Long = 5_000) {
         compose.waitUntil(timeoutMs) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
     }
 
-    /** 球的形态从 testTag 读(点阵球不再把英文枚举名读给 TalkBack)。 */
     private fun ballMode(): String? {
         for (mode in listOf("Web", "Globe", "Wave", "Orbits")) {
             if (compose.onAllNodesWithTag("voicecall-ball-" + mode).fetchSemanticsNodes().isNotEmpty()) return mode
@@ -267,7 +255,6 @@ class VoiceCallPageTest {
         assertEquals(mode, ballMode())
     }
 
-    /** 接通:喂一块安静的首块,等到 Active。 */
     private fun reachActive(call: Call) {
         call.audio.offerChunk(amplitude = 100)
         awaitState(call.session) { it is VoiceCallState.Active }
@@ -282,21 +269,17 @@ class VoiceCallPageTest {
         return out
     }
 
-    // ---------- 连接 → 听 → 播音动画 → 打断 → 挂断 → 重试 → 上限 ----------
 
     @Test fun connectingShowsStatusAndWebBallThenActiveShowsClockAndGlobe() {
         val gate = kotlinx.coroutines.CompletableDeferred<CallRealtimeSession>()
         val call = Call(connect = { gate.await() })
         show(call)
-        // 连接中:状态词 + Web 形态球;计时还没开始
         compose.onNodeWithText("正在连接…").assertIsDisplayed()
         awaitBall("Web")
 
-        // 服务接上了:检查麦克风 → 接通
         gate.complete(call.rt)
         reachActive(call)
         compose.onNodeWithText("在听你说").assertIsDisplayed()
-        // 计时在挂断钮里,并进了按钮的语义,按未合并的树找
         compose.onNodeWithTag("voicecall-clock", useUnmergedTree = true).assertTextEquals("0:00")
         awaitBall("Globe")
         call.session.end(EndReason.Hangup)
@@ -307,7 +290,6 @@ class VoiceCallPageTest {
         show(call)
         reachActive(call)
         awaitBall("Globe")
-        // 用户开口:响亮采集块进来,球换成 Wave
         repeat(3) { call.audio.offerChunk(amplitude = 4_000) }
         awaitBall("Wave")
         call.session.end(EndReason.Hangup)
@@ -318,24 +300,20 @@ class VoiceCallPageTest {
         show(call)
         reachActive(call)
         awaitBall("Globe")
-        // 助手播音:云端音频进播放队列,电平起来,球换成 Wave
         call.rt.emit(VolcRealtimeEvent.Audio(pcm(4_000, 4_800)))
         awaitBall("Wave")
         call.session.end(EndReason.Hangup)
     }
 
     @Test fun workingTaskShowsTaskCardAndStatusLines() {
-        // 任务卡上的进度取任务给人看的那句(narration),不取步骤备注
         val flow = MutableStateFlow<TaskState>(TaskState.Running(1, "open_app", narration = "正在打开设置"))
         val call = Call(mapOf("t1" to flow), connect = { rt })
         show(call)
         reachActive(call)
-        // 打字办事:先点键盘展开输入行,发出去后直接派单,任务卡上来
         compose.onNodeWithTag("voicecall-keyboard").performClick()
         compose.onNodeWithTag("voicecall-input").performTextInput("帮我开深色模式")
         compose.onNodeWithTag("voicecall-send").performClick()
         awaitText("正在打开设置")
-        // 办完:卡片收尾标「已完成」
         flow.value = TaskState.Succeeded("开好了")
         awaitText("已完成")
         compose.onNodeWithTag("voicecall-input").assertTextEquals("")
@@ -354,21 +332,17 @@ class VoiceCallPageTest {
         compose.onNodeWithTag("voicecall-input").performTextInput("帮我开深色模式")
         compose.onNodeWithTag("voicecall-send").performClick()
         awaitText("正在打开设置")
-        // 还没建屏:没有「看画面」;建了屏就出来
         compose.onAllNodesWithTag("voicecall-task-screen").assertCountEquals(0)
         val taskId = call.feed.items.value.filterIsInstance<com.anztdree.anztdroid.voicecall.VoiceCallFeedItem.Task>().single().taskId
         screens.value = setOf(taskId)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("voicecall-task-screen").fetchSemanticsNodes().isNotEmpty() }
-        // 点「看画面」:画面出现在通话页上,不离开通话;× 关掉
         compose.onNodeWithTag("voicecall-task-screen").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("voicecall-screen-panel").fetchSemanticsNodes().isNotEmpty() }
         assertTrue(opened.isEmpty())
         compose.onNodeWithTag("voicecall-screen-close").performClick()
         compose.onAllNodesWithTag("voicecall-screen-panel").assertCountEquals(0)
-        // 点卡片:交给宿主打开那件任务
         compose.onNodeWithTag("voicecall-task").performClick()
         assertEquals(listOf(taskId), opened)
-        // 办完了就不再显示「看画面」
         flow.value = TaskState.Succeeded("开好了")
         awaitText("已完成")
         compose.onAllNodesWithTag("voicecall-task-screen").assertCountEquals(0)
@@ -376,7 +350,6 @@ class VoiceCallPageTest {
     }
 
     @Test fun bargeInInterruptsPlaybackButNeverCancelsTheRunningTask() {
-        // 任务卡上的进度取任务给人看的那句(narration),不取步骤备注
         val flow = MutableStateFlow<TaskState>(TaskState.Running(1, "open_app", narration = "正在打开设置"))
         val call = Call(mapOf("t1" to flow), connect = { rt })
         show(call)
@@ -385,7 +358,6 @@ class VoiceCallPageTest {
         compose.onNodeWithTag("voicecall-input").performTextInput("帮我开深色模式")
         compose.onNodeWithTag("voicecall-send").performClick()
         awaitText("正在打开设置")
-        // 用户开口打断:只停播放,后台任务照常跑
         call.rt.emit(VolcRealtimeEvent.UserSpeaking)
         awaitValue { call.audio.interruptCount == 1 }
         assertTrue(call.port.cancelled.isEmpty())
@@ -410,7 +382,6 @@ class VoiceCallPageTest {
             if (attempts.incrementAndGet() == 1) throw VolcRealtimeException(VolcRealtimeException.Kind.TIMEOUT) else rt
         })
         show(call)
-        // 第一次失败:错误文案(顶栏状态 + 错误卡各一条) + 就地重试
         awaitText("连接超时，再试一次")
         compose.onNodeWithTag("voicecall-retry").performClick()
         reachActive(call)
@@ -445,12 +416,10 @@ class VoiceCallPageTest {
         reachActive(call)
         compose.onNodeWithTag("voicecall-last-call").performClick()
         assertEquals(listOf("old"), picked)
-        // 通话记录和通话设置从聊天页右上角的 ⋯ 进,通话页不再放 ⋯
         compose.onNodeWithTag("voicecall-more").assertDoesNotExist()
         call.session.end(EndReason.Hangup)
     }
 
-    // ---------- 权限 / 凭据的门 ----------
 
     @Test fun permissionGateRequestsThenPointsToSettings() {
         val requests = AtomicInteger(0)
@@ -470,7 +439,6 @@ class VoiceCallPageTest {
         compose.onNodeWithText("语音通话要用麦克风").assertIsDisplayed()
         compose.onNodeWithText("允许麦克风").performClick()
         assertEquals(1, requests.get())
-        // 用户拒绝过:改指到系统设置
         stage = VoiceCallGateStage.PermissionDenied
         compose.onNodeWithText("去设置").performClick()
         assertEquals(1, settings.get())

@@ -67,8 +67,6 @@ import com.anztdree.anztdroid.chat.ui.draft
 import com.anztdree.anztdroid.settings.ui.models.refresh
 
 /**
- * 已保存的定时任务:分「进行中」「已停用」两段,每条三行(做什么、什么时候与下次、上次结果),右边开关。
- * 点一行升起操作面板，可查看执行记录。右上角可手动新建；保存后让调度器重新布置系统闹钟。
  */
 @Composable
 fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (String) -> Unit) {
@@ -85,7 +83,6 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
     val deviceAccess = remember(context) {
         (context.applicationContext as? com.anztdree.anztdroid.AnztdroidApp)?.deviceAccess?.settings
     }
-    // 从系统设置回来时重读:刚开了权限,提示就该消失
     var exact by remember { mutableStateOf(TriggerRuntime.canScheduleExactly(context)) }
     LifecycleResumeEffect(Unit) {
         exact = TriggerRuntime.canScheduleExactly(context)
@@ -98,8 +95,6 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             .onFailure { error = it.message ?: tr(R.string.op_failed) }
             .isSuccess
 
-    // 运行中:开着的。已完成:单次计划(没有间隔、没有日历时间)关着且时刻已过——到点跑完后调度器会把它关掉。
-    // 已停止:其余关着的,包括用户手动暂停、还没到点的单次计划(它还能再打开)。
     val nowMs = System.currentTimeMillis()
     val sorted = snapshot.triggers.sortedBy { it.nextAtMs }
     val running = sorted.filter { it.enabled }
@@ -160,7 +155,6 @@ fun PlansScreen(context: Context, onBack: () -> Unit, onOpenConversation: (Strin
             }
         }
         FooterNote(tr(R.string.plans_footer))
-        // 精确闹钟没开时顶上已有提示卡,这里只列电池和解锁
         if (deviceAccess != null) ScreenOffSetupCard(deviceAccess, showAlarm = false)
     }
 
@@ -308,20 +302,17 @@ private fun PlanRow(plan: TriggerDefinition, last: TriggerWindow?, first: Boolea
     ) { AnztdroidSwitch(plan.enabled, onToggle, enabled = canToggle) }
 }
 
-/** 列表里的时间:日期用界面语言的中等格式,钟点跟系统的 12/24 小时制。 */
 internal fun formatPlanTime(ms: Long, use24Hour: Boolean): String {
     val zdt = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault())
     val date = DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(uiLocale()).format(zdt)
     return "$date ${PlanTimeFormat.formatTime(zdt.toLocalTime(), use24Hour, uiLocale())}"
 }
 
-/** 计划是谁建的,列表里标出来源好追溯。 */
 private fun planSourceLabel(source: TriggerSource): String = when (source) {
     TriggerSource.User -> tr(R.string.plans_source_user)
     TriggerSource.Model -> tr(R.string.plans_source_model)
     TriggerSource.External -> tr(R.string.plans_source_external)
 }
-/** 上次结果:时间、结果;那次检查记下了值时一起显示(检查失败、结果未知的那一次没有值,不拿更早的充数)。 */
 private fun lastResult(plan: TriggerDefinition, w: TriggerWindow, use24Hour: Boolean): String {
     val value = plan.lastValue?.takeIf { w.state in setOf(TriggerWindowState.Skipped, TriggerWindowState.ActionDispatched, TriggerWindowState.Delivered) }
     return if (value != null) tr(R.string.plans_last_value, formatPlanTime(w.dueAtMs, use24Hour), windowLabel(w), value)

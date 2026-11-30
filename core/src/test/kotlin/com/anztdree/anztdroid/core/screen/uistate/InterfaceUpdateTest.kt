@@ -14,7 +14,6 @@ import org.junit.Test
 
 class InterfaceUpdateTest {
     private var port = 0
-    /** 同名元素位置不变。 */
     private fun shot(names: List<String>, pkg: String = "com.x") = ScreenSnapshot("p${++port}", pkg,
         names.mapIndexed { i, n -> UiElement("@e${i + 1}", "button", n, 500, 100 + 80 * n.hashCode().mod(20), listOf(0, 0, 10, 10), null, true, false, false) }, 1000, 2000)
     private fun JsonObject.full() = this["full"]!!.jsonPrimitive.boolean
@@ -23,7 +22,6 @@ class InterfaceUpdateTest {
     @Test fun addedRemovedChangedCounted() {
         val st = RefStabilizer()
         val a = st.next(shot(names(10)))
-        // 去掉项2,加一个新的;项1 的 bounds 变了(位置不变,编号沿用)
         val els = shot(names(10).filter { it != "项2" } + "新的").let { s ->
             s.copy(elements = s.elements.map { if (it.name == "项1") it.copy(bounds = listOf(0, 0, 20, 20)) else it })
         }
@@ -78,7 +76,6 @@ class InterfaceUpdateTest {
     @Test fun diffUsesFullListsThenTruncates() {
         val st = RefStabilizer()
         val a = st.next(shot(names(10)))
-        // 只有第 10 个变了:按前 2 个比较会漏掉它
         val b = st.next(shot(names(10)).let { s -> s.copy(elements = s.elements.map { if (it.name == "项10") it.copy(bounds = listOf(0, 0, 30, 30)) else it }) })
         val d = InterfaceUpdate.between(a, b, baseVisible = true, maxElements = 2)
         assertFalse(d.full())

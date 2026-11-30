@@ -17,14 +17,11 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /**
- * 一次人工示范。只在 [TeachPhase.Recording] 收下事件。
- * [Ready] 是用户已看过说明、还没点「开始示范」。
  */
 @Serializable
 enum class TeachPhase {
     Idle, Ready, Recording, Paused, Reviewing, Drafting, Interrupted, Saved;
 
-    /** 正在看用户操作，或暂停后还会继续看。这时不要另开任务。 */
     fun blocksTasks(): Boolean = this == Recording || this == Paused
 
     fun collects(): Boolean = this == Recording
@@ -36,8 +33,6 @@ enum class TeachEventKind { Click, LongClick, Text, Scroll, Window }
 enum class TeachKind { Click, LongClick, Type, Scroll, Window }
 
 /**
- * 无障碍回调当场抄下来的一份。 [text] 只在内存里用来判断敏不敏感，步骤里不保存。
- * [displayId] 0 是用户主屏。
  */
 data class TeachObservation(
     val atMs: Long,
@@ -77,15 +72,12 @@ data class TeachSession(
     val truncated: Boolean = false,
     val draftId: String? = null,
     val updatedAt: Long = 0L,
-    /** 收下后展示给用户的技能名。旧会话没有这个字段。 */
     val acceptedName: String? = null,
-    /** 整理时正文是模型写的（false 是按本机规则整理）；旧会话没有这个字段。 */
     val byModel: Boolean? = null,
 ) {
     fun step(id: Int): TeachStep? = steps.find { it.id == id }
 }
 
-/** 用户主屏。别的屏（虚拟屏上的任务）不记。 */
 const val TEACH_MAIN_DISPLAY = 0
 
 private const val MAX_STEPS = 24
@@ -97,7 +89,6 @@ private val GENERIC_CLASS = setOf(
     "FrameLayout", "LinearLayout", "RelativeLayout", "View", "ViewGroup", "DecorView", "PopupDecorView",
 )
 
-/** 目标能不能当作示范的题目。敏感内容直接拒绝，不落盘。 */
 fun teachGoalAccepted(goal: String): Boolean {
     val t = goal.trim()
     return t.isNotEmpty() && t.length <= 200 && SensitiveFilter.hit(t) == null
@@ -105,7 +96,6 @@ fun teachGoalAccepted(goal: String): Boolean {
 
 object TeachTrace {
     /**
-     * 不在采集中、不是主屏、是 anztdroid 自己的界面、或没有包名：原样返回，不新增步骤。
      */
     fun reduce(session: TeachSession, event: TeachObservation, ownPackage: String): TeachSession {
         if (!session.phase.collects()) return session
@@ -136,7 +126,6 @@ object TeachTrace {
     fun remove(session: TeachSession, id: Int): TeachSession =
         session.copy(steps = session.steps.filterNot { it.id == id })
 
-    /** 旧版可能把已标记为敏感的事件内容存成节点标签或窗口。 */
     fun redactStored(session: TeachSession): TeachSession = session.copy(steps = session.steps.map { step ->
         if (!step.sensitiveOmitted) step else {
             val insufficient = step.kind != TeachKind.Scroll
@@ -145,7 +134,6 @@ object TeachTrace {
         }
     })
 
-    /** 订正或说明里有敏感内容则不改、不落盘。空白表示去掉。 */
     fun annotate(session: TeachSession, id: Int, correction: String?, explanation: String?): TeachEdit {
         val step = session.step(id) ?: return TeachEdit.Missing
         val nextCorrection = cleanNote(correction)
@@ -244,7 +232,6 @@ private fun specificClass(className: String?): String? {
     return simple
 }
 
-/** 给模型和草稿用的一句中文，不含输入的原文，也不含坐标。 */
 fun teachLine(step: TeachStep): String {
     val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "未知界面" }
     val target = step.nodeName ?: step.viewId
@@ -276,7 +263,6 @@ object TeachSkill {
     const val NOT_TRIAL_RUN = "anztdroid 还没有试跑成功。"
     const val NOT_ABSENT = "这次示范没走到的入口，不能据此认为那个入口不存在。"
     const val STOP_IF_UNMATCHED = "当前界面看不出上面写的入口或前置条件时，停止套用这份技能，改用平常的查看和询问。"
-    /** 模型读到试用中的示范技能时加在正文前。 */
     const val USE_NOTE =
         "[Demonstrated, not trial-run. anztdroid has not successfully replayed this. " +
             "Apply it only when the current screen matches the entrance and preconditions written below. " +
@@ -292,7 +278,6 @@ object TeachSkill {
         return FrontMatter.parse(skill.markdown).first["source"] == SOURCE
     }
 
-    /** 只有来源是示范、并且轨迹编号对得上，审核结束才删那份轨迹。别的技能不动它。 */
     fun retiresTrace(skill: PersonalSkill, traceId: String): Boolean =
         isDemonstrated(skill) && sessionId(skill.learnedFrom) == traceId
 
@@ -300,8 +285,6 @@ object TeachSkill {
 }
 
 /**
- * 采集或暂停时必须有一个不靠通知权限的可见控件，上面能暂停或结束。
- * 控件加不上就不能开始；控件中途消失就停止采集。
  */
 object TeachWatch {
     fun allowsCollecting(controlVisible: Boolean): Boolean = controlVisible
@@ -312,9 +295,7 @@ object TeachWatch {
     }
 }
 
-/** 发给模型的脱敏摘要，或本机直接整理出的草稿。 */
 object TeachDraft {
-    /** 整理出来的技能，以及它是不是模型写的（不是就按本机规则整理）。 */
     data class Result(val skill: PersonalSkill, val byModel: Boolean)
 
     fun request(session: TeachSession, route: TeachRoute): String = buildString {
@@ -381,7 +362,6 @@ object TeachDraft {
         return ensureCaveats(md)
     }
 
-    /** 模型稿也补上这三句，并强制出处，避免把没走到的入口写成不存在或声称试跑成功。 */
     fun ensureCaveats(md: String): String {
         var text = md
         if (TeachSkill.NOT_ABSENT !in text) text = insertBefore(text, "怎样算办成", TeachSkill.NOT_ABSENT)
@@ -397,8 +377,6 @@ object TeachDraft {
     }
 
     /**
-     * 有模型就先把脱敏摘要交给它；稿不可用或没有模型时，用本机整理的那份。
-     * 返回的技能始终是待确认，且标明来自示范；[Result.byModel] 说明这次正文是不是模型写的。
      */
     suspend fun draft(
         session: TeachSession,
@@ -413,7 +391,6 @@ object TeachDraft {
         if (route.steps.none { it.kind != null } || !teachGoalAccepted(session.goal)) return null
         val fromModel = model?.let { ask(it, session, route) }?.let { raw ->
             val body = PersonalSkills.withoutField(SkillDrafter.stripFence(raw), "updates")
-            // 「试跑成功」要查模型原稿:先补上出处提示再查,那句话就被盖过去了,永远查不出来。
             if (!acceptsModel(body)) return@let null
             val caveated = ensureCaveats(body)
             caveated.takeIf { SkillDrafter.validate(caveated, toolNames, scriptTool, runnableScripts) == null }
@@ -483,7 +460,6 @@ object TeachCodec {
     fun decode(text: String): TeachSession = json.decodeFromString(TeachSession.serializer(), text)
 }
 
-/** 只允许放进待确认，不允许直接启用。 */
 object TeachPublish {
     fun toPending(store: PersonalSkills, id: String, skill: PersonalSkill) {
         require(skill.status == SkillStatus.pending) { "demonstrated skill must stay pending" }

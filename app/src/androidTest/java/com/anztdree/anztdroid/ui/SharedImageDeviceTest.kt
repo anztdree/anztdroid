@@ -28,7 +28,6 @@ import com.anztdree.anztdroid.settings.ui.models.use
 
 @RunWith(AndroidJUnit4::class)
 class SharedImageDeviceTest {
-    /** 走真实 ACTION_SEND、系统内容 URI 和生产 Activity,确认图片只进私有草稿,不自动启动任务。 */
     @Test
     fun imageShareBecomesPrivateDraftWithoutStartingTask() {
         val encoded = ByteArrayOutputStream()
@@ -186,7 +185,6 @@ class SharedImageDeviceTest {
         }
     }
 
-    /** 界面已在后台存活时收到分享:空输入框直接填入当前会话,已有草稿时等待用户确认替换或取消。 */
     @Test
     fun shareWhileActivityAliveTargetsCurrentConversationAndPromptsWhenDraftExists() {
         val instrumentation = InstrumentationRegistry.getInstrumentation()

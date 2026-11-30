@@ -50,7 +50,6 @@ class ConversationSettingsTest {
         assertTrue(s.setSettings(id, ConversationSettings(ModelChoice.Model("cfg-1"), effort = "high")))
         assertEquals(ConversationSettings(ModelChoice.Model("cfg-1"), "high"), ConversationStore(dir).settings(id))
         assertEquals("high", ConversationStore(dir).runReasoningEffort(id))
-        // 还没写进旁文件的选择也给本次运行
         s.setPendingSettings("draft", ConversationSettings(effort = "low"))
         assertEquals("low", s.runReasoningEffort("draft"))
         assertTrue(s.setSettings(id, ConversationSettings(ModelChoice.Model("cfg-1"))))

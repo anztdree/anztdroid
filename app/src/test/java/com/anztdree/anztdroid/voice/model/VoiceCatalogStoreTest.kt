@@ -307,7 +307,6 @@ class VoiceCatalogStoreTest {
         assertEquals(VoiceModelOrigin.Builtin, model.origin)
         assertTrue(OnDeviceCatalog.isOnDevice(OnDeviceCatalog.ref("sense")))
         assertFalse(OnDeviceCatalog.isOnDevice(sttRef))
-        // 再装一个包:同一个服务,不重复
         store.installVoicePack(testPackEntry("whisper"))
         assertEquals(1, store.state.value.services.size)
         assertEquals(2, store.state.value.models.size)
@@ -366,7 +365,6 @@ class VoiceCatalogStoreTest {
                 setSttSelection(SttSelection.Model(OnDeviceCatalog.ref("sense")))
                 assertTrue(setFallback(VoiceCapability.STT, 0, sttRef))
             }
-            // 从备份恢复:目录快照在,voice-models/ 不在
             val restored = VoiceCatalogStore(backend)
             val adapter = testOnDeviceAdapter(root, FakeOnDeviceBackend(), entry)
             val env = voiceTestEnvironment(
@@ -376,7 +374,6 @@ class VoiceCatalogStoreTest {
             assertEquals(listOf(sttRef), restored.state.value.selections.sttFallbacks)
             assertThrows(VoiceModelError.PackMissing::class.java) { env.stt.spec(OnDeviceCatalog.ref("sense")) }
 
-            // 文件回来了:不用重新选
             installTestPack(root, entry)
             assertEquals(SpeechEngineSpec.OnDevice("sense"), env.stt.spec(OnDeviceCatalog.ref("sense")))
             assertEquals(SttSelection.Model(OnDeviceCatalog.ref("sense")), restored.state.value.selections.stt)

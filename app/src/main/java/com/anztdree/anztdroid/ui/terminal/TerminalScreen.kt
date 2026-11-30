@@ -52,7 +52,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.ui.theme.AnztdroidRadius
 import kotlinx.coroutines.flow.MutableStateFlow
 
-/** 终端页的入口:打开(或附着)这个工作区或对话的会话,把状态交给 [TerminalScreen]。 */
 @Composable
 internal fun TerminalRoute(
     app: AnztdroidApp,

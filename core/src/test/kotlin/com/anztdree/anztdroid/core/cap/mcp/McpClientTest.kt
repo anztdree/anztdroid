@@ -143,7 +143,6 @@ class McpClientTest {
         )
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
         val schema = parameters(tools)
-        // 缺席的 required 补成空的宽松 schema,Args 的 allowed 才会包含它
         assertEquals(JsonObject(emptyMap()), schema["properties"]!!.jsonObject["missing"])
         assertEquals(listOf("missing"), schema["required"]!!.jsonArray.map { it.jsonPrimitive.content })
         val result = tools.execute(Part.ToolCall("c", "mcp_demo__search", """{"missing":"x"}"""), ActionPass())
@@ -163,7 +162,6 @@ class McpClientTest {
     }
 
     @Test fun serverCallForwardsOnlyServerArgumentsAndKeepsAnExplicitServerReason() = runBlocking {
-        // reason 是我们给工具统一加的用意说明;服务端自己声明了(属性或 required)才当服务端参数原样转发
         val query = Part.ToolCall("c", "mcp_demo__search", """{"q":"lights","reason":"check status"}""")
         for ((schema, expected) in listOf(
             """{"properties":{"q":{}}}""" to """{"q":"lights"}""",
@@ -217,7 +215,6 @@ class McpClientTest {
 
         started.await()
         assertEquals("Team notes", (loop.state.value as TaskState.Running).mcpConnector)
-        // 调用还在进行:这次调用还没记进运行事件
         assertTrue(events.filterIsInstance<RunEvent.Activity>().none { it.label == name })
         release.complete(Unit)
         job.await()
@@ -362,7 +359,6 @@ class McpClientTest {
                 McpAnnotations(openWorldHint = true)))
         }
         val tools = toolDispatcher(FakeScreen(), mcpServers = listOf(McpConnection(endpoint)))
-        // 不花钱的对外调用:无人值守也直接做(只记审批),不在判定时就调服务端
         val decision = ConfirmDecision(tools, null, provenance = RunProvenance(RunOrigin.Trigger, Attendance.Unattended))
             .judge("mcp_demo__send", buildJsonObject {}, Origin.Model(1))
         assertEquals(Decision.Clear, decision)

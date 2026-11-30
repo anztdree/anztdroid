@@ -12,7 +12,6 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.util.TimeZone
 
-/** 日历事件直接读写;原来的 phone_add_calendar_event(打开填好的新建页)照旧在。 */
 internal class CalendarData(private val context: Context) {
     private val resolver = context.contentResolver
 
@@ -90,7 +89,6 @@ internal class CalendarData(private val context: Context) {
             val start = parseTime(f.s("start"))
             val end = parseTime(f.s("end")) ?: start?.let { if (allDay == true) it + DAY else it + HOUR }
             if (allDay == true) {
-                // 全天事件按 UTC 零点存
                 start?.let { put(CalendarContract.Events.DTSTART, utcMidnight(it)) }
                 end?.let { put(CalendarContract.Events.DTEND, utcMidnight(it)) }
                 put(CalendarContract.Events.EVENT_TIMEZONE, "UTC")

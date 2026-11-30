@@ -125,7 +125,6 @@ class FileTriggerStoreTest {
         assertEquals(10L, restored.lastFiredAtMs)
     }
 
-    // 来源属于扩展状态:存进 sidecar,不写进主文件,旧版严格解码仍能读整份计划。
     @Test fun preauthorizedCallNumberSurvivesReopenWithoutEnteringTheMainFile() {
         val file = Files.createTempDirectory("trigger-preauth").resolve("triggers.json").toFile()
         FileTriggerStore(file).upsert(TriggerDefinition("call", "thread", "打电话", 1_000, preauthorizedCallNumber = "+12025550123"))
@@ -149,7 +148,6 @@ class FileTriggerStoreTest {
         Json.decodeFromString<TriggerSnapshot>(file.readText())
     }
 
-    // 升级前存下的计划文件没有新字段:照常读,按默认值算
     @Test fun planFileFromBeforeConditionStateStillLoads() {
         val file = Files.createTempDirectory("trigger-test").resolve("triggers.json").toFile()
         file.writeText("""{"triggers":[{"id":"old","threadId":"thread","goal":"告诉我","nextAtMs":1000,"conditionGoal":"下雨","lastConditionMet":true}],"windows":[]}""")
@@ -167,7 +165,6 @@ class FileTriggerStoreTest {
         store.upsert(TriggerDefinition("price", "thread", "告诉我", 2_000, conditionGoal = "降价",
             notifyWhen = ConditionNotify.EachTimeMet, cooldownMs = 60_000, baselineValue = "¥700"))
 
-        // 用旧版同样的严格解码读取主文件；扩展字段必须只在 sidecar 中，不能让旧版清空全部计划。
         val oldSchema = Json.decodeFromString<TriggerSnapshot>(file.readText())
         assertEquals(setOf("fixed", "price"), oldSchema.triggers.map { it.id }.toSet())
         assertEquals(false, file.readText().contains("baselineValue"))

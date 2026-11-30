@@ -9,21 +9,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * 文档和代码不脱节:文档里反引号包着的文件路径、Kotlin 类名、工具名,必须在仓库里真的有。
- * 范围:README.md、docs/ 下全部 .md(含 docs/readme/ 里各语言的 README)、eval/README.md、tools/sandbox/README.md。
- * 另外,同样这些文档里不写死会变的个数(内置知识、工具、服务商、评测题有多少),见 [docsDoNotHardCodeCounts]。
  *
- * 只检查「整段反引号内容就是一个标识符」的写法;下面这些一律不查(规则,不是白名单):
- *  - 围栏代码块(```)整块不看;行内反引号里含空白的是命令或代码片段;
- *  - 含 < > * … { } ( ) = : " ' $ , ; | # 的是占位、通配、调用、键值、示例值;
- *  - 以 / ~ 开头的是设备或系统路径,含 :// 的是网址;
- *  - 路径:带 / 的,只有第一段是仓库根下真有的目录或文件才查(`files/sandbox/rootfs`、`read/system` 这类是运行时产物或分类名);
- *    不带 / 的,只有代码类扩展名(kt、py、xml 等)才查,json、md、txt 这类常是运行时产物;
- *    查的时候:根目录下直接存在,或「模块/包路径/文件」的简写(`app/task/X.kt`),或中间用 ... 省略(`core/.../X.kt`),或短文件名在仓库任意位置;
- *  - 类名:大驼峰且至少两个大写字母(`anztdroid` 这样的单词不当类名);在 core、app 的源码(含测试)里有 class/object/interface/typealias
- *    声明或同名文件;源码里从本仓库以外的包导入过的(安卓、JDK、库的类)不归本仓库管;
- *  - 工具名:只查「第一段是现有工具名的第一段」的 snake_case(`max_seconds` 这样的参数名不查),对照 [knownToolNames],
- *    那是工具注册处的名单,不是金样快照。
  */
 class DocsConsistencyTest {
     private val root = File("..").canonicalFile
@@ -46,12 +32,10 @@ class DocsConsistencyTest {
     private val sourceText: String by lazy { sourceFiles.joinToString("\n") { it.readText() } }
     private val sourceNames: Set<String> by lazy { sourceFiles.map { it.nameWithoutExtension }.toSet() }
 
-    /** 源码里 class/object/interface/typealias 声明过的名字。先扫一遍成集合,不为每个类名重扫整份源码。 */
     private val declaredNames: Set<String> by lazy {
         Regex("""\b(?:class|object|interface|typealias)\s+(\w+)\b""").findAll(sourceText).map { it.groupValues[1] }.toSet()
     }
 
-    /** 从本仓库以外的包导入过的名字:`import a.b.C.D` 里第一段以后的每一段(C、D)。 */
     private val outsideImportNames: Set<String> by lazy {
         Regex("""(?m)^import\s+(?!com\.wangzan101\.mika\.)([\w.]+)""").findAll(sourceText)
             .flatMap { it.groupValues[1].split('.').drop(1) }.filter { it.isNotEmpty() }.toSet()
@@ -63,7 +47,6 @@ class DocsConsistencyTest {
         return list.filter { it.isFile }
     }
 
-    /** 去掉围栏代码块后,取所有行内反引号里的内容。 */
     private fun spans(text: String): List<String> {
         var fenced = false
         val prose = text.lines().filter { line ->
@@ -75,12 +58,9 @@ class DocsConsistencyTest {
     private val notIdentifier = Regex("""[\s<>*…{}()=:"'$,;|#]""")
     private val pathExtensions = setOf("kt", "kts", "java", "md", "json", "xml", "txt", "yml", "yaml", "gradle", "toml", "properties", "py", "sh", "js", "html", "pro", "aidl", "cpp", "h")
     private val tool = Regex("""[a-z][a-z0-9]*(_[a-z0-9]+)+""")
-    // 状态码不是模型工具名,即使其前缀与工具相同;微信消息里的字段名也一样(不是发给模型的工具)。
     private val nonToolNames = setOf("copy_not_found", "copy_not_opened", "task_progress", "image_item")
 
     /**
-     * 前台(聊天、通话)注册给模型的工具:定义在 [DeskTools],不在 Agent 的工具表里,文档提到它们时按「确实存在」放过。
-     * 另加早先通话设计稿里的 `mika_request`:前台上线后已由这些工具取代,设计稿记的是当时的方案,不改。
      */
     private val sessionToolNames: Set<String> =
         DeskToolSet.entries.flatMap(DeskTools::specs).map { it["name"]!!.jsonPrimitive.content }.toSet() + "mika_request"
@@ -90,13 +70,10 @@ class DocsConsistencyTest {
     private val toolPrefixes: Set<String> by lazy { toolNames.map { it.substringBefore('_') }.toSet() }
 
     /**
-     * 电脑/远程 API 的名字,不是发给模型的工具名。`mika_` 现在是自身工具的前缀,文档里这些
-     * 远程调用名不能再靠「前缀不认识」自动放过,逐个列出来。
      */
     private val remoteApiNames = setOf(
-        "mika_run_task", "mika_task_status", "mika_wait_task", "mika_answer", "mika_steer_task",
+        "anztdroid_run_task", "anztdroid_task_status", "anztdroid_wait_task", "anztdroid_answer", "mika_steer_task",
         "mika_cancel_task", "mika_list_tasks", "mika_device_state", "mika_wake_device", "mika_unlock_device",
-        // 电脑侧控制 API 的名字(不是发给模型的工具);`task_` 因 task_memory_* 成了工具前缀后也要逐个列出。
         "task_steer", "task_id", "task_recovery", "task_files", "task_interrupted", "task_result_v2",
     )
 
@@ -104,14 +81,12 @@ class DocsConsistencyTest {
         !s.startsWith("/") && !s.startsWith("~") && "://" !in s &&
             ('/' in s || s.substringAfterLast('.', "").let { it in pathExtensions && s.length > it.length + 1 })
 
-    /** 文档里写的是 App 运行时才有的东西(设备上的目录和文件),不在仓库里;逐个写明为什么。 */
     private val runtimeOnly = mapOf(
         "eval/logged-in.txt" to "评测的人工登录标记,放在设备上 App 的外部文件目录,不进仓库",
         "usb-start.sh" to "手机助手启动脚本由 App 写到设备外部文件目录,不进仓库",
         "connect-computer.sh" to "电脑连接脚本由 App 写到设备外部文件目录,不进仓库",
     )
 
-    /** 只有仓库根下确有的一级目录或文件开头的路径、以及代码类的短文件名,才是在指仓库里的东西;其余是运行时产物或相对写法。 */
     private val topLevel: Set<String> by lazy { File(root, ".").list().orEmpty().filter { it !in skipDirs }.toSet() }
     private val codeExtensions = setOf("kt", "kts", "java", "py", "sh", "gradle", "xml", "aidl", "cpp", "h")
 
@@ -119,7 +94,6 @@ class DocsConsistencyTest {
         val clean = rel.removePrefix("./").trimEnd('/')
         if (clean.isEmpty() || clean in runtimeOnly) return true
         val dir = rel.endsWith("/")
-        // 中间用 ... 省略的写法:开头是真目录前缀,结尾是某个文件路径的结尾(可不带扩展名)
         if ("..." in clean) {
             val head = clean.substringBefore("...").trimEnd('/')
             val tail = clean.substringAfterLast("...").trimStart('/')
@@ -131,7 +105,6 @@ class DocsConsistencyTest {
         val first = clean.substringBefore('/')
         if (first !in topLevel) return true
         if (File(root, clean).exists()) return true
-        // 「模块/包路径/文件」的简写(如 app/task/X.kt 指 app/src/main/java/.../task/X.kt):模块下任一路径以后面部分结尾即可
         val rest = clean.substringAfter('/')
         return if (dir) repoDirs.any { it.startsWith("$first/") && (it.endsWith("/$rest")) }
         else repoFiles.any { it.startsWith("$first/") && it.endsWith("/$rest") }
@@ -157,8 +130,6 @@ class DocsConsistencyTest {
     }
 
     /**
-     * 会变的东西不写死个数:「18 份 App」「60 多个工具」「128 道评测题」(英文的「18 apps」「60+ tools」)这类写法一加内容就过期。
-     * 要列清单就用 README 里生成的段落(`./gradlew updateReadme`);确实要写个数的那一行末尾加 [countOk] 并说明为什么。
      */
     private val hardCount = Regex(
         """\d+\s*多?\s*(份|个|道|家)\s*(内置)?\s*(App|app|网站|站点|技能|工具|服务商|预设|(真机)?评测题)""" +
@@ -192,7 +163,6 @@ class DocsConsistencyTest {
         assertTrue("没找到文档", docs().size >= 5)
         assertTrue(toolNames.contains("knowledge_read"))
         assertTrue(classExists("ToolDef"))
-        // 前台的工具(聊天、通话都注册)文档里提到时算存在
         assertTrue(sessionToolNames.containsAll(listOf("dispatch_task", "add_to_task", "answer_task", "cancel_task", "ask_owner")))
         assertTrue(spans(docs().joinToString("\n") { it.readText() }).size > 50)
     }

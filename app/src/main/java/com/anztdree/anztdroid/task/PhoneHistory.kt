@@ -80,7 +80,6 @@ class PhoneHistory(
         val answer = if (NoticeTurn.isNotice(turn)) "" else turn.outcome
         put("goal", turn.userText.take(TEXT_LIMIT)); put("answer", answer.take(TEXT_LIMIT))
         put("text_truncated", turn.userText.length > TEXT_LIMIT || answer.length > TEXT_LIMIT)
-        // 前台回的话、前台的汇报都算办完了的回话;前台那句没回出来时,原因记在 note 里
         put("status", when {
             Conversation.replied(turn) -> "done"
             turn.status == "cancelled" -> "cancelled"

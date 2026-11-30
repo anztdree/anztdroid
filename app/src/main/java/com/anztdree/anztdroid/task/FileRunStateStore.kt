@@ -18,7 +18,6 @@ import kotlinx.serialization.json.put
 import java.io.File
 import android.util.Log
 
-/** App 私有目录里的运行账本；每次转阶段后原子替换，异常重启不会把半份 JSON 当成记录。 */
 class FileRunStateStore(private val file: File) : RunStore {
     private val records = linkedMapOf<RunId, StoredRun>()
 
@@ -49,7 +48,6 @@ class FileRunStateStore(private val file: File) : RunStore {
     }
 
     @Synchronized override fun save(record: StoredRun) {
-        // 先写盘再改内存(和送达账本一样):写失败时内存仍和盘上一致
         val next = LinkedHashMap(records).apply { put(record.id, record) }
         file.parentFile?.mkdirs()
         val json = JsonArray(next.values.map { r -> buildJsonObject {

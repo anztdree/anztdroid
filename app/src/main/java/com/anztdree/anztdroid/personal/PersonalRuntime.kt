@@ -77,7 +77,7 @@ class PersonalRuntime(private val app: AnztdroidApp) {
             val run = app.taskState.run(conversationId) ?: error("任务还未就绪或已经结束，请先查看任务详情。")
             require(run.state.value !is TaskState.Terminal) { "任务已结束，请明确交代新的任务。" }
             run.steer(instruction)
-            return "补充已交给原任务。"
+            return "Tambahan telah diserahkan ke tugas aslinya."
         }
         override fun cancel(conversationId: String): String {
             val run = app.taskState.run(conversationId) ?: throw PersonalSystemException("stop_not_ready", "任务还未就绪或已经结束，请查看任务详情。")
@@ -204,9 +204,6 @@ class PersonalRuntime(private val app: AnztdroidApp) {
 }
 
 /**
- * 给个人助理看的长期记忆:置顶在前、新的在前,最多 [PERSONAL_MEMORY_ITEMS] 条、[max] 个字。
- * 按整条装:下一条装不下就到此为止,不从中间截断。anztdroid 自己归纳出来的那几条不是用户说的,标记放在这一条的最前面——
- * 放在后面的话,正好被截到的那一条会只剩内容、丢了这唯一的来源说明。
  */
 internal fun personalMemoryText(items: List<MemoryItem>, max: Int = PERSONAL_MEMORY_CHARS): String {
     val out = StringBuilder()

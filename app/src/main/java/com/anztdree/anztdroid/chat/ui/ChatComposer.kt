@@ -74,9 +74,6 @@ import com.anztdree.anztdroid.voice.ui.rememberVoiceHold
 import com.anztdree.anztdroid.voice.ui.voiceState
 
 /**
- * 玻璃胶囊输入栏:左边「＋」,右边发送(没内容时灰);任务在跑时多一个停止,补充消息先排在输入栏上方。
- * 聊天走前台:前台在办的事在输入栏上方一条([DeskTray]),输入栏不因为后台任务变忙。
- * 「＋」打开功能面板([onPlus],对话页里是从底部升起的列表)。待发的附件在输入栏上方一排([PendingTray])。
  */
 @Composable
 internal fun Composer(
@@ -87,17 +84,13 @@ internal fun Composer(
     hasHistory: Boolean,
     onSend: () -> Unit,
     onStop: () -> Unit,
-    /** 前台在回话或它派出的事还在跑:和 [ComposerMode.Busy] 一样,没字时右边是停止。 */
     working: Boolean = false,
-    /** 这个对话明确排队、还没开始的下一件。 */
     queued: List<com.anztdree.anztdroid.task.QueuedFollowUp> = emptyList(),
     onQueueActions: (com.anztdree.anztdroid.task.QueuedFollowUp) -> Unit = {},
     onCancelQueued: (String) -> Unit = {},
     onEditQueued: (String) -> Unit = {},
     onStartQueued: () -> Unit = {},
-    /** 沙箱就绪时就有「＋」;点开是功能面板。 */
     onPlus: (() -> Unit)? = null,
-    /** 附件已启用但此刻不能加:「＋」还在,点了只给提示。 */
     attachBlocked: Boolean = false,
     attachments: List<PendingAttachment> = emptyList(),
     importing: Boolean = false,
@@ -105,51 +98,33 @@ internal fun Composer(
     overLimit: Int = 0,
     onRemove: (String) -> Unit = {},
     onDismissRejected: () -> Unit = {},
-    /** 输入框上方的本对话主模型入口。 */
-    /** 要随下一句话发出去的引用;有时输入框上方一张小条,× 去掉。 */
     quote: QuoteMessage.Quote? = null,
     onRemoveQuote: () -> Unit = {},
-    /** 这个对话单独选了模型时「＋」旁的小标签;用默认模型时不显示。 */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
     onResetMainModel: () -> Unit = {},
     editRequest: Int = 0,
-    /** 输入栏后面那层内容的画面;为 null 时输入栏不做模糊、用不透明底。 */
     backdrop: GlassBackdrop? = null,
     reduceMotion: Boolean = false,
-    /** 按住说话从这里开会话;null 时输入框只能打字。 */
     voice: VoiceSource? = null,
-    /** 说完的字;调用方把它接在已有的字后面,不自动发送。 */
     onVoiceText: (String) -> Unit = {},
-    /** 松开在「在听」卡片里(「松开 发送」)说完的字:调用方接上已有的字直接发出。没给时没有「松开 发送」。 */
     onVoiceSend: ((String) -> Unit)? = null,
-    /** 「还不能语音输入」里的「去选」:到设置里选转文字。 */
     onPickSpeech: () -> Unit = {},
-    /** 「还不能语音输入」里的「下载离线语音包」:到离线语音包那一页。 */
     onOpenVoicePacks: () -> Unit = {},
-    /** 听筒按钮:进语音通话;为 null 时不显示。 */
-    /** 任务在跑时说的话交给谁:卡片顶上写「插话给『…』」。 */
     steerTarget: String? = null,
-    /** 按着说话时为 true:对话内容跟着虚化。 */
     onVoiceHolding: (Boolean) -> Unit = {},
     sendFromIme: Boolean = false,
     draftKey: String? = null,
-    /** 这条会话前台派过的任务:有在办的就在输入栏上方一条进度条。 */
     deskTasks: List<com.anztdree.anztdroid.core.frontdesk.DeskTaskView> = emptyList(),
-    /** 进度条里一件的「停止」。 */
     onStopTask: (String) -> Unit = {},
-    /** 进度条里一件的「查看详细过程」。 */
     onTaskDetail: (String) -> Unit = {},
-    /** 进度条里等手机座位的那一行:跳到占着手机的对话。 */
     onTaskJump: (String) -> Unit = {},
 ) {
     val c = AnztdroidTheme.colors
     var fieldFocused by remember { mutableStateOf(false) }
-    // 底部从页面底色淡出到透明,输入栏是浮在上面的玻璃
     val fade = remember(c) { Brush.verticalGradient(0f to c.bg.copy(alpha = 0f), 0.25f to c.bg, 1f to c.bg) }
     val busy = mode == ComposerMode.Busy
     val context = LocalContext.current
-    // 附件功能开着就保留「＋」;此刻不能加时只提示,不展开面板
     val showAttach = onPlus != null || attachBlocked
     val density = LocalDensity.current
     val focus = LocalFocusManager.current
@@ -157,7 +132,6 @@ internal fun Composer(
     val field = remember { FocusRequester() }
     val ime = WindowInsets.ime
     val nav = WindowInsets.navigationBars
-    // 「松开 发送」和发送键一样直接发出
     val vh = androidx.compose.runtime.key(draftKey) { rememberVoiceHold(voice, onVoiceText, onVoiceSend?.let { send -> { text -> send(text) } }) }
     val vState = voiceState(vh)
     val voiceHolding = vh?.holding == true
@@ -168,9 +142,7 @@ internal fun Composer(
             keyboard?.show()
         }
     }
-    // 输入框聚焦时长按留给系统的选字、粘贴(悬浮、分体、实体键盘也一样);没聚焦时输入框上盖一层按住说话的手势
     val voiceGesture = vh != null && (!fieldFocused || voiceHolding)
-    // 键盘从弹着到收起(返回键、键盘自己的收起键):输入框跟着失焦,又能按住说话。只看键盘的变化,实体键盘(从不弹出)不受影响
     LaunchedEffect(ime, density, vh != null) {
         if (vh == null) return@LaunchedEffect
         var wasUp = false
@@ -179,7 +151,6 @@ internal fun Composer(
             wasUp = up
         }
     }
-    // 输入框外面的字一变(说完填进来、点了示例),光标放到末尾,接着说或接着打都在后面
     var fieldValue by remember { mutableStateOf(TextFieldValue(text, TextRange(text.length))) }
     val shownValue = if (fieldValue.text == text) fieldValue else TextFieldValue(text, TextRange(text.length))
     Box(
@@ -200,7 +171,6 @@ internal fun Composer(
                 Column(Modifier.fillMaxWidth().padding(start = 4.dp, bottom = 6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (importing) Text(AttachCopy.IMPORTING, style = AnztdroidType.Caption, color = c.ink3)
                     if (rejected.isNotEmpty() || overLimit > 0) {
-                        // 超限提示写当前档位,不再硬编码 200 MiB
                         val ctx = LocalContext.current
                         val attachmentLimitLabel = remember(ctx) {
                             trPlural(R.plurals.settings_attachment_file_limit_mb_n, com.anztdree.anztdroid.settings.FeatureFlags.get(ctx).attachmentMaxMb())
@@ -229,12 +199,9 @@ internal fun Composer(
                 VoiceFloat(vh, vState, title, backdrop, reduceMotion)
             }
             Box(Modifier.fillMaxWidth()) {
-            // 实底卡片:半透明玻璃在两行身后衬的底不一致会显出两个色,输入栏不走高斯模糊
             GlassBar(Modifier.fillMaxWidth().keepsKeyboard()) {
                 val canSend = AttachTray.canSend(text, attachments, importing)
-                // 两行:第一行纯输入,第二行按钮;字再多按钮排布也不动
                 Column(Modifier.weight(1f)) {
-                    // start 14dp:文字左缘对齐＋图标可视左缘(40dp 按钮内 20dp 图标居中,字形自身再内缩约 4dp)
                     Box(Modifier.fillMaxWidth().padding(start = 14.dp, end = 8.dp, top = 4.dp)) {
                         val converting = vState is HoldToTalk.State.Converting
                         if (text.isEmpty() && !converting) {
@@ -255,7 +222,6 @@ internal fun Composer(
                                 if (AttachTray.canSend(text, attachments, importing)) onSend()
                             }) else KeyboardActions.Default,
                         )
-                        // 服务商松开后在转:输入框里转圈,转好的字填进来
                         if (converting) VoiceConverting(Modifier.align(Alignment.CenterStart))
                         if (voiceGesture && vh != null) {
                             Box(Modifier.matchParentSize().holdToTalk(vh) { field.requestFocus(); keyboard?.show() })
@@ -279,7 +245,6 @@ internal fun Composer(
                         }
                         MainModelChip(mainModel, onClick = onMainModel, onReset = onResetMainModel, Modifier.padding(start = 2.dp))
                         Spacer(Modifier.weight(1f))
-                        // 话筒常驻:按住才听,点一下提示按住(引擎不可用则直接弹说明页);键盘出来以后长按输入框留给系统选字
                         if (vh != null) {
                             val hint = stringResource(R.string.voice_hold_to_talk)
                             Box(
@@ -289,7 +254,6 @@ internal fun Composer(
                                 Icon(AnztdroidIcons.Mic, hint, Modifier.size(AnztdroidSize.Icon), tint = c.ink)
                             }
                         }
-                        // 在干活时(任务在跑、anztdroid 在回话或派出的事在跑)没字就停止;写了字停止让位给发送,发出去的话交给 anztdroid
                         if ((busy || working) && !canSend) {
                             Box(
                                 Modifier.size(AnztdroidSize.IconButton).clip(CircleShape)
@@ -300,7 +264,6 @@ internal fun Composer(
                             }
                         }
                         if (!(busy || working) || canSend) {
-                            // 可发时黑底白箭头(主操作);空输入灰底灰箭头——发送是主行动,空态也有圆底和＋/话筒拉开层级,但灰箭头表明还不可用。全用 token,深色主题自动反转
                             Box(
                                 Modifier.size(AnztdroidSize.IconButton)
                                     .clip(CircleShape)

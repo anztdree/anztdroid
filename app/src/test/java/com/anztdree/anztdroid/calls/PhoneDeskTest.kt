@@ -19,7 +19,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PhoneDeskTest {
-    /** 记下问过什么、撤过几次;[reply] 模拟主人回了一句(通知里或会话里)。 */
     private class FakeAsk(var reach: OwnerReach = OwnerReach.Notified) : OwnerAsk {
         val questions = mutableListOf<String>()
         var cancels = 0
@@ -36,11 +35,9 @@ class PhoneDeskTest {
             cancels++
         }
 
-        /** 不管有没有撤,迟到的回复照样送进来:忽略它是 PhoneDesk 的事。 */
         fun reply(text: String) = onReply!!.invoke(text)
     }
 
-    /** 交给模型的提示;[ended] 留着由测试决定说没说完。 */
     private class FakeCues(var accept: Boolean = true) {
         val sent = mutableListOf<String>()
         val ended = mutableListOf<(Boolean) -> Unit>()
@@ -82,7 +79,6 @@ class PhoneDeskTest {
         assertEquals(listOf("对方问能不能改到周日"), ask.questions)
         assertTrue(cues.sent.isEmpty())
         ask.reply("周日也行，下午两点以后")
-        // 交给模型的是一条提示:带着主人原话,标明不是对方说的、不要照念,由模型转述
         val cue = cues.sent.single()
         assertTrue(cue.contains("周日也行，下午两点以后"))
         assertTrue(cue.startsWith(PhoneDesk.CUE_MARK))
@@ -95,14 +91,12 @@ class PhoneDeskTest {
         assertEquals("busy", desk.execute(DeskTools.ASK_OWNER, args("第二个问题")).status())
         assertEquals(listOf("第一个问题"), ask.questions)
         ask.reply("好")
-        // 回了以后可以再问
         assertEquals("asked", desk.execute(DeskTools.ASK_OWNER, args("第三个问题")).status())
     }
 
     @Test fun dtmfStillHandledByBridge() {
         assertEquals(CallToolRoute.Dtmf, callToolRoute(VolcRealtimeProtocol.DTMF_FUNCTION))
         assertEquals(CallToolRoute.Desk, callToolRoute(DeskTools.ASK_OWNER))
-        // 用户那套前台工具名、编造的名字都进 PhoneDesk,由它回 unsupported,绝不走用户前台的执行器
         assertEquals(CallToolRoute.Desk, callToolRoute(DeskTools.DISPATCH))
         assertEquals(CallToolRoute.Desk, callToolRoute("dial_number"))
     }
@@ -132,7 +126,6 @@ class PhoneDeskTest {
     }
 
     @Test fun aQuestionThatOnlyReachedTheConversationTellsTheCallerToExpectAFollowUp() = runBlocking {
-        // 通知发不出去(请示频道被关了)时问题照样进会话:还是 asked,但让模型跟对方说回头再答复
         val desk = PhoneDesk({ null }, FakeAsk(OwnerReach.InConversation))
         val result = desk.execute(DeskTools.ASK_OWNER, args("几点到"))
         assertEquals("asked", result.status())
@@ -150,14 +143,12 @@ class PhoneDeskTest {
         assertEquals(2, cues.sent.size)
         cues.ended[1].invoke(false)
         assertEquals(2, cues.sent.size)
-        // 两次都没说出去:留着,模型下次请示时作为结果拿到,由它转述
         val held = desk.execute(DeskTools.ASK_OWNER, args("主人回了吗"))
         assertEquals("owner_replied", held.status())
         assertEquals("七点", held.text("reply"))
         assertEquals(listOf("几点到"), ask.questions)
         assertTrue(unrelayed.isEmpty())
 
-        // 说出去了就不留
         desk.execute(DeskTools.ASK_OWNER, args("几个人"))
         ask.reply("四个")
         cues.ended.last().invoke(true)
@@ -166,7 +157,6 @@ class PhoneDeskTest {
     }
 
     @Test fun withoutACueInputTheReplyWaitsForTheNextAskOrGoesToTheTranscript() = runBlocking {
-        // 协议没有能让模型接着回话的文字输入(cue 返回 false):不重试,留给下一次请示;到挂断还没取走就记进通话记录
         val ask = FakeAsk()
         val cues = FakeCues(accept = false)
         val unrelayed = mutableListOf<String>()
@@ -180,23 +170,19 @@ class PhoneDeskTest {
     }
 
     @Test fun withoutCuesTheModelIsToldToCollectTheReplyAndReAskingCollectsIt() = runBlocking {
-        // 收不到提示的协议:回复不会自己到,请示结果和提示词都让模型再请示一次去取
         val ask = FakeAsk()
         val desk = PhoneDesk({ null }, ask, canCue = false)
         val asked = desk.execute(DeskTools.ASK_OWNER, args("能不能改到周日"))
         assertEquals("asked", asked.status())
         assertTrue(asked.text("next").contains("will NOT arrive by itself"))
         assertTrue(asked.text("next").contains("call ask_owner again"))
-        // 还没回:再请示不算忙,告诉它还在等,也不再发新问题
         val waiting = desk.execute(DeskTools.ASK_OWNER, args("能不能改到周日"))
         assertEquals("still_waiting", waiting.status())
         assertEquals(listOf("能不能改到周日"), ask.questions)
-        // 回了:再请示就拿到原话,由模型转述
         ask.reply("周日也行")
         val replied = desk.execute(DeskTools.ASK_OWNER, args("能不能改到周日"))
         assertEquals("owner_replied", replied.status())
         assertEquals("周日也行", replied.text("reply"))
-        // 取走以后再问就是新问题
         assertEquals("asked", desk.execute(DeskTools.ASK_OWNER, args("几个人")).status())
         assertEquals(listOf("能不能改到周日", "几个人"), ask.questions)
     }
@@ -224,7 +210,6 @@ class PhoneDeskTest {
         assertFalse(cue.contains(PhoneDesk.RELAY_BY_ASKING))
         assertTrue(noCue.contains(PhoneDesk.RELAY_BY_ASKING))
         assertFalse(noCue.contains(PhoneDesk.RELAY_BY_CUE))
-        // 哪些协议能收提示:标准通话、能加 system 文字项的实时协议能;双工对话协议只有照念的文字输入,不能
         assertTrue(PhoneDesk.canCue(standard = true, protocol = CallVoiceProtocol.VOLC_DUPLEX))
         assertTrue(PhoneDesk.canCue(standard = false, protocol = CallVoiceProtocol.OPENAI_REALTIME))
         assertFalse(PhoneDesk.canCue(standard = false, protocol = CallVoiceProtocol.VOLC_DUPLEX))
@@ -236,7 +221,6 @@ class PhoneDeskTest {
         assertEquals(PhoneDesk.OWNER_TASK_PREFIX + "进行中", desk.ownerTaskLine())
         state.value = TaskState.WaitingInput("哪天?")
         assertEquals(PhoneDesk.OWNER_TASK_PREFIX + "等主人处理", desk.ownerTaskLine())
-        // 请示的结果里也带着,协议推不了状态时模型照样知道
         assertEquals(PhoneDesk.OWNER_TASK_PREFIX + "等主人处理", desk.execute(DeskTools.ASK_OWNER, args("x")).text("owner_task"))
         state.value = TaskState.Cancelled
         assertEquals(PhoneDesk.OWNER_TASK_PREFIX + "已取消", desk.ownerTaskLine())
@@ -249,7 +233,6 @@ class PhoneDeskTest {
         val desk = PhoneDesk({ state }, FakeAsk(), cues::cue, context = cues::context)
         val pushing = async { desk.pushOwnerTaskChanges() }
         yield()
-        // 开场的状态已经在提示词里;同一种状态里的步数变化不推
         state.value = TaskState.Running(step = 2, note = "b")
         yield()
         assertTrue(cues.context.isEmpty())
@@ -258,7 +241,6 @@ class PhoneDeskTest {
         val line = cues.context.single()
         assertTrue(line.startsWith(PhoneDesk.CUE_MARK))
         assertTrue(line.contains(PhoneDesk.OWNER_TASK_PREFIX + "已完成"))
-        // 状态只当背景,不触发模型开口
         assertTrue(cues.sent.isEmpty())
         desk.close()
         withTimeout(1_000) { pushing.await() }

@@ -17,12 +17,9 @@ import com.anztdree.anztdroid.ui.components.RadioRow
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import java.text.NumberFormat
 
-/** 设置与运行记录里都显示完整数字，避免紧凑格式把预算四舍五入成另一个值。 */
 internal fun tokenBudgetNumber(value: Long): String = NumberFormat.getIntegerInstance().format(value)
 
 /**
- * 每任务和每服务商共用的预算选择：不限、预设，或范围内的自定义整数。
- * 主动能力的每日预算没有「不限」([unlimited] 为 false),预设档位另给([presets])。
  */
 @Composable
 internal fun TokenBudgetDialog(

@@ -24,14 +24,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.chat.ui.isActive
 
-// 模型设置:刷新列表、换 Key、改备注与移除服务商
-/** 改这家的备注(见 [com.anztdree.anztdroid.settings.Provider.nickname]);空的就是去掉。 */
 fun ModelSetupViewModel.renameProvider(providerId: String, nickname: String?) {
     store.setProviderNickname(providerId, nickname)
     sync()
 }
 
-/** 重新列一次这个服务商的模型并记下;失败时记下原因。 */
 fun ModelSetupViewModel.refresh(providerId: String) {
     val p = store.provider(providerId) ?: return
     if (refreshJobs[providerId]?.isActive == true) return
@@ -48,12 +45,10 @@ fun ModelSetupViewModel.refresh(providerId: String) {
     }
 }
 
-/** 选择页、服务商页打开时:还没记住列表的服务商列一次。 */
 fun ModelSetupViewModel.ensureListed() {
     _state.value.providers.filter { it.models == null && _state.value.listing[it.id] == null && listable(it) }.forEach { refresh(it.id) }
 }
 
-/** 退出了登录的列不了模型,等再登录。 */
 internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) store.hasKey(p.id) else when (p.kind) {
     ProviderConfig.Kind.ChatGpt -> store.chatGptSession(p.id)?.signedIn == true
     ProviderConfig.Kind.Xai -> store.accountSession(p.id)?.signedIn == true
@@ -61,7 +56,6 @@ internal fun ModelSetupViewModel.listable(p: Provider) = if (p.signIn != null) s
 }
 
 /**
- * 换 Key,然后用新 Key 重新列一次模型。零宽先去掉;换行和其它放不进请求头的字符不保存、不列模型。
  */
 fun ModelSetupViewModel.changeKey(providerId: String, apiKey: String) {
     val k = headerKey(apiKey) ?: return
@@ -115,21 +109,17 @@ fun ModelSetupViewModel.removeProviderKey(providerId: String, keyToRemove: Strin
     }
 }
 
-/** 删服务商前预览它名下的语音模型能力引用;删除面板靠它说清影响。 */
 fun ModelSetupViewModel.providerVoiceUsage(providerId: String): List<com.anztdree.anztdroid.voice.model.VoiceModelRef> =
     voiceAccounts?.providerVoiceUsage(providerId) ?: emptyList()
 
-/** 删掉服务商和它的 Key;用着它的用途退回默认,依赖它的语音模型一并清掉。 */
 fun ModelSetupViewModel.removeProvider(providerId: String) {
     scope.launch {
         withContext(io) {
-            // ChatGPT 的先在服务端注销登录,再删
             when (store.provider(providerId)?.kind) {
                 ProviderConfig.Kind.ChatGpt -> store.signOutChatGpt(providerId)
                 ProviderConfig.Kind.Xai -> store.signOutAccount(providerId)
                 else -> Unit
             }
-            // OpenRouter 授权来的 Key 随服务商一起删;OpenRouter 那边的 Key 要用户自己到 Keys 页面删
             store.removeProvider(providerId)
             voiceAccounts?.deleteProviderWithVoiceUsage(providerId)
         }

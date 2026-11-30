@@ -23,7 +23,6 @@ import com.anztdree.anztdroid.calls.CallRuntime.Companion.MAX_MEDIA_DIAGNOSTICS
 import com.anztdree.anztdroid.calls.CallRuntime.Companion.MUTE_ACK_MS
 import com.anztdree.anztdroid.calls.CallRuntime.Companion.FAREWELL_ENDING
 
-// 电话运行时:通话音频桥接、静音租约与恢复
 internal suspend fun CallRuntime.probeAudio(): Boolean {
     val helper = shell ?: return false
     val mode = settings.state.value.audioMode
@@ -41,7 +40,6 @@ internal suspend fun CallRuntime.probeAudio(): Boolean {
     return ready
 }
 
-/** [pushOwnerTask]:实时通话里所属任务的状态变了要推一句(标准通话每轮附注里就有,不用推);[canCue]:见 [PhoneDesk.canCue]。 */
 internal suspend fun CallRuntime.runAudio(w: Work, helper: IAnztdroidShell, session: CallRealtimeSession, pushOwnerTask: Boolean = false,
                                          canCue: Boolean = true) {
     val languageTag = callLanguageTag()
@@ -106,12 +104,9 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IAnztdroidShell, sess
         !settings.state.value.enabled || !mute.isConfirmed(target.service.telecomMuted, microphoneMuted())) {
         throw CallProblem("通话状态或静音已变更，未发送语音")
     }
-    // 0 = 不限时长:超时长按「永不触发」给(库对 Long.MAX_VALUE 的等待有特判,不会排闹钟)
     val remaining = w.config.maxCallSeconds.takeIf { it > 0 }
         ?.let { (it * 1_000L - (SystemClock.elapsedRealtime() - w.activeElapsed)).coerceAtLeast(1) }
     w.mediaStage = MediaStage.PCM_BRIDGE
-    // 电话前台:只能请示主人;主人的回复和任务状态只当提示交给模型转述,不原样念给对方;
-    // 到挂断还没交给模型的回复记进通话记录(回调可能来自别的线程,回主线程写)
     val desk = PhoneDesk(
         ownerTask = { w.ownerTask },
         ask = OwnerAskNotifier(app, app.ownerQuestions, w.ownerConversationId),
@@ -125,7 +120,6 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IAnztdroidShell, sess
         withTimeoutOrNull(remaining ?: Long.MAX_VALUE) {
             coroutineScope {
                 val ownerTaskPush = if (pushOwnerTask) launch { desk.pushOwnerTaskChanges() } else null
-                // 到点前让 AI 先说句道别(两家供应商都照字面播);道别走自然挂断时这里提前收尾
                 val closingJob = CallPolicy.closingDelayMs(remaining)?.let { closingAt ->
                     launch {
                         delay(closingAt)
@@ -140,7 +134,6 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IAnztdroidShell, sess
                     var stalled = 0
                     while (true) {
                         delay(if (w.aiActive) 1_500 else 350)
-                        // 锁有自然到期(尤其不限时长按时长档拿的预算),到期就重新拿,通话没完不能放
                         if (w.wakeLock?.isHeld == false) acquireCallWakeLock(w)
                         val stats = withContext(Dispatchers.IO) {
                             runCatching { helper.callAudioStats(w.audioOwner) }.getOrNull()
@@ -221,12 +214,10 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IAnztdroidShell, sess
             }
         }
     } finally {
-        // 通话结束:撤掉待回的问题和通知,迟到的回复不再转进来
         desk.close()
     }
     // A natural ending already issued the owner-bound disconnect with media still running.
     if (w.stopReason.value == FAREWELL_ENDING) return
-    // 不限时长:桥正常返回只可能是自然结束(上面已接住),到这里就是异常之外的兜底,别谎报时长上限
     if (w.config.maxCallSeconds <= 0) return
     val ending = "已达到 AI 通话时长上限"
     if (!w.stopReason.record(ending)) return
@@ -236,7 +227,6 @@ internal suspend fun CallRuntime.runAudio(w: Work, helper: IAnztdroidShell, sess
     w.aiActive = false
     w.bridging = false
     if (!restored || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return
-    // 挂断可能没被确认:多试几次,别头一次没确认就把活电话塞回用户手里
     var ended = false
     repeat(CallPolicy.HANGUP_ATTEMPTS) {
         if (ended || work !== w || target.suppressed || !sameActiveMuteTarget(w, target)) return@repeat

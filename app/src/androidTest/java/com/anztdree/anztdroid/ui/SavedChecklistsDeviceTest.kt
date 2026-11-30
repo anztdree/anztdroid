@@ -81,7 +81,6 @@ class SavedChecklistsDeviceTest {
         return vm
     }
 
-    /** 清单管理页现在只经设置页进入;管理类用例直接组合这个屏,不再走输入栏星标。 */
     private fun showChecklists() {
         compose.setContent { SavedChecklistsScreen(lists, onBack = {}) }
         compose.waitForIdle()

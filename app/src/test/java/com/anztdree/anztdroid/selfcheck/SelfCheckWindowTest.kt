@@ -10,7 +10,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 自检读屏按窗口归属认控件,不把合并节点和最上层窗口的包名混为一谈。 */
 class SelfCheckWindowTest {
     @Test
     fun systemWindowAboveCompleteAnztdroidContentIsReady() {

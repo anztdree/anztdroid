@@ -8,8 +8,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import java.net.InetAddress
 
 /**
- * HTTP 与 MCP 每次请求都从同一个已认证归属构造任务服务,避免某条协议路径绕过任务、文件或导出权限。
- * 只读 Web 控制台([RemoteCompanion])与任务 API 并列,同样走这里的认证入口。
  */
 class RemoteEndpoints(
     private val tasks: RemoteTasks,
@@ -20,9 +18,7 @@ class RemoteEndpoints(
     private val records: RunExportSource? = null,
     private val calls: com.anztdree.anztdroid.core.calls.PhoneCallPort? = null,
     private val companion: RemoteCompanion? = null,
-    /** 用户暂停了 anztdroid:MCP 与 CLI 接口共用这一个标记([refuseRemote])。 */
     private val paused: com.anztdree.anztdroid.core.run.PauseFlag = com.anztdree.anztdroid.core.run.PauseFlag.Never,
-    /** 远程任务记录:电脑开的每个任务记一条(经哪条路、从哪来、要做什么)。 */
     private val log: RemoteTaskLog? = null,
 ) {
     private val companionApi = companion?.let(::CompanionApi)
@@ -41,7 +37,7 @@ class RemoteEndpoints(
         val rpc = McpRpc(McpTaskTools(service, device.takeIf { deviceAccess }, calls.takeIf { deviceAccess }), serverVersion) { remote, name -> seen(remote, name) }
         if (req.path == McpRpc.PATH) return rpc.handle(req)
         if (req.path == RemoteTaskApi.ROOT || req.path.startsWith("${RemoteTaskApi.ROOT}/")) {
-            seen(req.remote, req.header("x-mika-client")?.take(64))
+            seen(req.remote, req.header("x-anztdroid-client")?.take(64))
             if (companionApi != null && CompanionApi.owns(req.path)) return companionApi.handle(req)
             val api = RemoteTaskApi(service, serverVersion, device.takeIf { deviceAccess }, history.takeIf { historyAccess }, companion = companion != null)
             return api.handle(req)

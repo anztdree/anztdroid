@@ -74,17 +74,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.ui.Route
 
-/** 技能列表里的一项:界面用 SKILL.md 头部写的显示名和说明。 */
 internal data class PlusSkill(val name: String, val display: String, val description: String)
 
-/** 「＋」面板里正在看的那一页。 */
 private enum class PlusView { Main, Photos, Skills, Tasks }
 
-/** 弹窗顶部把手占的高度;整屏的 82% 里要把它扣掉。 */
 private val PlusHandleHeight = 22.dp
 private val PlusInset = 12.dp
 
-/** 剪贴板里的文字;没有、或者只有非文字内容时为 null。 */
 internal fun readClipboardText(context: Context): String? {
     val clip = context.getSystemService(ClipboardManager::class.java)?.primaryClip ?: return null
     if (clip.itemCount == 0) return null
@@ -92,18 +88,13 @@ internal fun readClipboardText(context: Context): String? {
 }
 
 /**
- * 「＋」打开的功能面板:从底部升起,先占半屏;往上拖(或滚)到 82%,往下拖、点遮罩或返回关掉。
- * 分三层:最上面一排四个按钮和最近照片,往这条消息里放东西;中间两张大卡片(教 anztdroid、技能)决定这一轮怎么做;
- * 最下面「常用」一行,进去是常用说法、已存清单和流程。相册、技能、常用在面板里翻到二级页。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatPlusSheet(
     selected: List<PendingAttachment>,
-    /** 第二块第一行「换模型」:右边写当前用的模型;没配模型时这一行不出现。 */
     mainModel: MainModelUi = MainModelUi(),
     onMainModel: () -> Unit = {},
-    /** 「换模型」下面一行「思考程度」:当前主模型有思考档位时才出现。 */
     onThinking: () -> Unit = {},
     onDismiss: () -> Unit,
     onPicked: (List<String>) -> Unit,
@@ -111,7 +102,6 @@ internal fun ChatPlusSheet(
     onFull: () -> Unit,
     onDeviceFiles: (() -> Unit)?,
     onPaste: () -> Unit,
-    /** 只有空着的时候才能开始示范;任务在跑时为 null,这一行不出现。 */
     onTeach: (() -> Unit)?,
     onChecklists: () -> Unit,
     onWorkflows: () -> Unit,
@@ -122,14 +112,12 @@ internal fun ChatPlusSheet(
     val context = LocalContext.current
     val attach = rememberAttachLaunchers(onPicked, onToggle, onFull, onDeviceFiles)
     var view by remember { mutableStateOf(PlusView.Main) }
-    // 技能要读盘;真到「技能」那一页才读,面板开合不额外读
     val skills by produceState<List<PlusSkill>?>(null, view) {
         if (view == PlusView.Skills && value == null) {
             value = withContext(Dispatchers.IO) { loadSkills(context) }
         }
     }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    // 和设置页一样的简约列表配色:浅灰底上放白块,不描边
     PlainListTheme {
     val c = AnztdroidTheme.colors
     ModalBottomSheet(
@@ -141,7 +129,6 @@ internal fun ChatPlusSheet(
         scrimColor = Color.Black.copy(alpha = 0.28f),
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            // 首页多高面板就多高,拉不出空白;照片、技能、常用这些子页内容多,长到整屏的 82%(把手加内容正好这么高)
             val body = (maxHeight * 0.82f - PlusHandleHeight).coerceAtLeast(0.dp)
             val main = view == PlusView.Main
             Column(
@@ -153,7 +140,6 @@ internal fun ChatPlusSheet(
                     PlusView.Main -> Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = PlusInset, vertical = 4.dp),
                     ) {
-                        // 第一块:往这条消息里放东西。四个按钮和最近照片放在同一张白卡片里
                         AnztdroidCard {
                             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 8.dp)) {
                                 QuickButton(AnztdroidIcons.PhotoCamera, AttachCopy.CAMERA, "plus-camera", attach.camera)
@@ -167,7 +153,6 @@ internal fun ChatPlusSheet(
                             }
                         }
                         Spacer(Modifier.height(12.dp))
-                        // 第二块:这一轮怎么做、存下来的拿来再用。和设置页一样的列表
                         AnztdroidCard {
                             var first = true
                             if (mainModel.available) {
@@ -245,7 +230,6 @@ internal fun ChatPlusSheet(
 }
 }
 
-/** 顶部把手:一条 36×5 的短横线;拖动和点按的语义由 Material 的弹窗壳子给。 */
 @Composable
 private fun PlusHandle() {
     Box(Modifier.fillMaxWidth().height(PlusHandleHeight), contentAlignment = Alignment.Center) {
@@ -254,8 +238,6 @@ private fun PlusHandle() {
 }
 
 /**
- * 面板里的一行:图标块、标题、一句说明,右边可以带箭头或别的。
- * [first] 为卡片首行时不画上分隔线;分隔线从文字处开始。
  */
 @Composable
 private fun PlusRow(
@@ -290,7 +272,6 @@ private fun PlusRow(
     }
 }
 
-/** 二级页顶上的一行:返回、标题,右边放链接。 */
 @Composable
 private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable RowScope.() -> Unit)? = null) {
     val c = AnztdroidTheme.colors
@@ -310,7 +291,6 @@ private fun SheetHead(title: String, onBack: () -> Unit, trailing: (@Composable 
     }
 }
 
-/** 二级页里的小链接(「全部照片」「更改范围」)。 */
 @Composable
 private fun SheetLink(text: String, onClick: () -> Unit) {
     Text(
@@ -321,8 +301,6 @@ private fun SheetLink(text: String, onClick: () -> Unit) {
 }
 
 /**
- * 第一张卡片里的最近照片:最新的四张缩略图,末尾一块「更多」进「最近的照片」页。
- * 点一下选上或取消,长按看大图(选中状态不变);[onPreview] 为空时用 App 自带的查看页。
  */
 @Composable
 internal fun PlusRecentRow(
@@ -347,7 +325,6 @@ internal fun PlusRecentRow(
     }
 }
 
-/** 最近照片末尾的「更多」:和缩略图一样大的灰砖,图标加一行字。字放不下时省略,不折行。 */
 @Composable
 private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -356,7 +333,6 @@ private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
             .clickable(role = Role.Button, onClick = onClick).testTag("plus-more-photos"),
         contentAlignment = Alignment.Center,
     ) {
-        // 图标带权重但不撑满:Column 先量文字,格子矮时缩的是图标,字不被裁
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Icon(AnztdroidIcons.Photos, null, Modifier.weight(1f, fill = false).size(22.dp), tint = c.ink2)
             Text(
@@ -367,7 +343,6 @@ private fun RowScope.MorePhotosTile(onClick: () -> Unit) {
     }
 }
 
-/** 相册的二级页:四列最近的照片(点一下选上,右上角是序号;再点取消;长按看大图,选中状态不变)。[onGrant] 是没给照片权限时。 */
 @Composable
 internal fun PlusPhotosPage(
     access: PhotoAccess,
@@ -418,7 +393,6 @@ internal fun PlusPhotosPage(
     }
 }
 
-/** 技能的二级页:点一个把「用这个技能」写进输入框,回对话页。 */
 @Composable
 private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit, onBack: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -441,7 +415,6 @@ private fun PlusSkillsPage(skills: List<PlusSkill>?, onPick: (PlusSkill) -> Unit
     }
 }
 
-/** 「常用」的二级页:上面去已存清单和流程,下面是常用说法(点一条填进输入框,不自动发)。 */
 @Composable
 private fun PlusReusePage(
     tasks: List<RecommendedTask>,
@@ -481,7 +454,6 @@ private fun PlusLabel(text: String) {
     Text(text, Modifier.padding(start = 16.dp, bottom = 6.dp), style = AnztdroidType.Caption, color = AnztdroidTheme.colors.ink3)
 }
 
-/** 第一排的按钮:图标和下面一行字,整块可点。 */
 @Composable
 private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, onClick: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -495,7 +467,6 @@ private fun RowScope.QuickButton(icon: ImageVector, label: String, tag: String, 
     }
 }
 
-/** 已收下的个人技能;停用的不列(它已经不用了),显示名和说明取 SKILL.md 头部。 */
 private fun loadSkills(context: Context): List<PlusSkill> {
     val files = (context.applicationContext as? AnztdroidApp)?.memory?.skills() ?: return emptyList()
     return files.list()

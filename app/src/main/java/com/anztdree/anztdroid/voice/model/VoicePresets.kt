@@ -90,7 +90,6 @@ object VoicePresets {
     fun apply(manager: VoiceAccountManager, catalog: VoiceCatalogStore, plan: VoicePresetPlan): List<VoiceModelRef> {
         manager.saveVoiceAccount(plan.service, plan.credentials)
         val keep = plan.models.map { it.id }.toSet()
-        // 拉取到的、手填的模型不属于预设,换 key 时留着(下一次刷新会按新账号重拉)
         catalog.state.value.models.filter {
             it.serviceId == plan.service.id && it.id !in keep && it.origin == VoiceModelOrigin.Builtin
         }.forEach { stale ->
@@ -146,16 +145,13 @@ object VoicePresets {
 
     private fun openAiCompatible(p: VoicePreset.OpenAiCompatible): VoicePresetPlan {
         val base = p.baseUrl.trim().trimEnd('/')
-        // 自己在本机、局域网跑的服务多半只有 http,和添加聊天服务商时一样收下;Key 照旧必填、照旧加密保存
         val uri = runCatching { URI(base) }.getOrNull()
             ?.takeIf { it.scheme?.lowercase() in HTTP_SCHEMES && !it.host.isNullOrBlank() }
             ?: throw VoiceModelError.IncompleteConfig("Address must start with http:// or https://")
-        // query、fragment、账号密码不知道服务想拿它们做什么,不猜,一律不收
         if (uri.rawQuery != null || uri.rawFragment != null || uri.rawUserInfo != null) {
             throw VoiceModelError.IncompleteConfig("Address must not contain a query, fragment or user info")
         }
         val key = p.apiKey.trim().ifEmpty { throw VoiceModelError.IncompleteConfig("Enter the API key") }
-        // 同一台机器上不同端口是不同的服务(各存各的,后存的不顶掉先存的);没写端口、或写的就是默认端口的,编号和以前一样
         val defaultPort = if (uri.scheme.equals("https", ignoreCase = true)) 443 else 80
         val host = uri.host + if (uri.port >= 0 && uri.port != defaultPort) ":${uri.port}" else ""
         val id = "compat:$host${uri.path.orEmpty().trimEnd('/')}"
@@ -165,7 +161,6 @@ object VoicePresets {
         val tts = p.ttsModel.trim()
         val realtime = p.realtimeModel.trim()
         if (stt.isEmpty() && tts.isEmpty() && realtime.isEmpty()) throw VoiceModelError.IncompleteConfig("Enter at least one model")
-        // 同名模型合并成一条,多种能力挂在同一个模型上
         val byId = linkedMapOf<String, VoiceModel>()
         fun put(modelId: String, change: (VoiceModel) -> VoiceModel) {
             byId[modelId] = change(byId[modelId] ?: VoiceModel(id, modelId, modelId))
@@ -181,9 +176,6 @@ object VoicePresets {
     }
 
     /**
-     * 存这个服务的 Key 用的编号。凭据编号只收字母、数字和 `._:-`,而带路径的地址(…/v1)做成的服务编号里有 `/`:
-     * 能直接用的照旧(以前存下的 Key 还找得到);不能的把别的字符换成 `_`、截短,再接一段服务编号的摘要,
-     * 两个地址不会换出同一个编号。
      */
     internal fun secretId(serviceId: String): String {
         val plain = "preset:$serviceId"

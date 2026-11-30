@@ -20,16 +20,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Anthropic Messages API。
- * - 历史里的 System 消息并入 system 文本(Anthropic 没有 system 角色消息)。
- * - 选了思考强度时开自适应思考(`thinking.type = adaptive`)并把档位放进 `output_config.effort`;选 `none` 时关掉。
- *   列表写明了模型接受哪几种思考方式([thinkingTypes])的,不接受的那种不发(什么都不发,按服务端默认)。
- *   思考块的 `signature` 连同收到它的地址存在 [Part.Thinking.opaque] 里([SignedThinking]),
- *   带工具调用的回合原样回传给同一个地址(不回传会被服务端拒绝),块的顺序照收到的不变。
- *   签名还和产生它时的系统提示词、工具、前面的消息绑定;这些变了(展开一组工具、压缩历史等)以后,Claude 5.1 起的模型可能
- *   拒绝回传的思考块([STALE_THINKING]),这时按文档的恢复办法去掉思考块再发一次(anztdroid 在这些模型上开思考只会是自适应思考,文档说
- *   自适应思考不要求助手回合以思考块开头;这里把这次带的都去掉,见 [dropStaleThinking]),之后的请求也不再带它们
  *   ([staleThinking])。
- * - 相邻同角色消息合并(Anthropic 要求 user/assistant 交替)。
  */
 class AnthropicModel(
     baseUrl: String = "https://api.anthropic.com",
@@ -37,22 +28,15 @@ class AnthropicModel(
     private val model: String,
     override val capabilities: Capabilities,
     private val http: OkHttpClient,
-    /** 回复上限(`max_tokens`,必填);null 按默认:开了思考的 [THINKING_MAX_TOKENS],否则 [DEFAULT_MAX_TOKENS]。 */
     maxTokens: Int? = null,
-    /** 每个请求都带的头(见 [ClientHeaders]);Key 的头由适配器自己加。 */
     private val headers: Map<String, String> = emptyMap(),
-    /** 用户选的思考强度;null 不发,`none` 关掉思考,其余作为 `output_config.effort` 发出。 */
     private val reasoningEffort: String? = null,
     /**
-     * 列表写明这个模型接受的思考方式(见 [ListedModel.thinkingTypes]);不含 `adaptive` 的不发档位,不含 `disabled` 的不发 `none`。
-     * null 是列表没说(档位来自别的列表写法),照档位发。
      */
     private val thinkingTypes: List<String>? = null,
 ) : StreamingChatModel {
     override val name: String get() = model
-    // 地址末尾带了 /v1 的(不少兼容服务的文档这样写)去掉,免得拼成 /v1/v1/messages
     private val endpoint = baseUrl.trim().trimEnd('/').removeSuffix("/v1") + "/v1/messages"
-    /** 实际发出的 `thinking.type`:`adaptive`、`disabled`,或 null(不发)。 */
     private val thinkingType: String? = when (reasoningEffort) {
         null -> null
         "none" -> "disabled"
@@ -62,8 +46,6 @@ class AnthropicModel(
     private val json = Json { ignoreUnknownKeys = true }
     private val ephemeral = buildJsonObject { put("type", "ephemeral") }
     /**
-     * 被拒的那次请求带的思考块([Part.Thinking.opaque]);历史里还留着,之后的请求都不带。
-     * 每个任务建一个模型,子任务和它共用,所以可能有几个协程同时用。
      */
     private val staleThinking: MutableSet<String> = ConcurrentHashMap.newKeySet()
 
@@ -79,7 +61,6 @@ class AnthropicModel(
         system: String, messages: List<Message>, tools: List<ToolSpec>, onText: (String) -> Unit,
     ): ModelReply {
         val stream = AnthropicStream(endpoint, onText, ::parseUsage)
-        // 被拒的那次没有事件(不是 2xx 时 HttpSupport.stream 不调 accept),重发接着用这个 stream
         val (status, retryAfter, text) = dropStaleThinking(messages) {
             HttpSupport.stream(http, request(system, messages, tools, stream = true), stream::accept)
         }
@@ -91,9 +72,6 @@ class AnthropicModel(
     }
 
     /**
-     * 发一次;服务端说回传的思考块前缀对不上([STALE_THINKING])时,把这次带的思考块都记进 [staleThinking] 再发一次(只一次)。
-     * 文档给的做法是去掉报错点名的那块和它之后的;这里全去掉,不用按 `messages.N` 找位置,代价是更早的有效思考也不带了。
-     * 这次没带思考块的不重发,照常报错。
      */
     private suspend fun dropStaleThinking(messages: List<Message>, send: suspend () -> RawResponse): RawResponse {
         val sent = messages.filter { it.role == Role.Assistant }.flatMap { it.parts }.filterIsInstance<Part.Thinking>()
@@ -103,7 +81,6 @@ class AnthropicModel(
         return send()
     }
 
-    /** 这一块回不回传:关掉思考时不带;别的地址收到的不带(签名只有发它的服务认);被拒的那次请求带过的不带([staleThinking])。 */
     private fun replays(p: Part.Thinking): Boolean {
         val opaque = p.opaque ?: return false
         return thinkingType != "disabled" && opaque !in staleThinking && SignedThinking.block(p, endpoint) != null
@@ -117,7 +94,6 @@ class AnthropicModel(
             put("model", model)
             put("max_tokens", maxTokens)
             if (stream) put("stream", true)
-            // Anthropic 拒绝空文本块,system 为空时整个字段省略
             if (systemText.isNotBlank()) put("system", buildJsonArray {
                 add(buildJsonObject {
                     put("type", "text"); put("text", systemText); put("cache_control", ephemeral)
@@ -166,10 +142,7 @@ class AnthropicModel(
     }
 
     private fun buildMessages(messages: List<Message>): JsonArray {
-        // (role, blocks) 先按相邻同角色合并,再输出
         val merged = mutableListOf<Pair<String, MutableList<JsonObject>>>()
-        // 对话缓存到最后一条 user 消息的最后一块为止,下一步的开头与它相同就从缓存取;助手消息可能以思考块结尾,不标。
-        // 末尾每次都变的 uncached 消息不算:标在它们前面,它们的块照常合进去、跟在标记后面。
         val stable = messages.size - messages.takeLastWhile { it.uncached }.size
         var mark: Pair<Int, Int>? = null
         messages.forEachIndexed { index, m ->
@@ -190,7 +163,6 @@ class AnthropicModel(
         }
     }
 
-    // tool_result 必须排在同一 user 消息的其它块之前
     private fun userBlocks(m: Message): List<JsonObject> {
         val results = m.parts.filterIsInstance<Part.ToolResult>().map { r ->
             buildJsonObject {
@@ -216,9 +188,6 @@ class AnthropicModel(
         return results + rest
     }
 
-    // 开思考时,带工具调用的回合必须把上一条助手消息的思考块连同签名原样带回,块的顺序照收到的:
-    // 新模型在工具调用前写的进度说明是单独的思考块,排在文字后面;挪到前面,服务端会当作前面的内容改过了。
-    // 明确关掉思考时不带,免得和当前请求的思考配置冲突;别的地址收到的、被拒的那次请求带过的也不带([replays])。
     private fun assistantBlocks(m: Message): List<JsonObject> = m.parts.mapNotNull { p ->
         when (p) {
             is Part.Thinking -> if (replays(p)) SignedThinking.block(p, endpoint) else null
@@ -273,7 +242,6 @@ class AnthropicModel(
         fun n(k: String) = (u[k] as? JsonPrimitive)?.intOrNull
         val inT = n("input_tokens") ?: return null
         val cached = n("cache_read_input_tokens")
-        // Anthropic 的 input_tokens 不含缓存部分;统一成总输入口径。output_tokens 含思考但不单独报,reasoningTokens 记 0
         return Usage(inT + (cached ?: 0) + (n("cache_creation_input_tokens") ?: 0), n("output_tokens") ?: 0, cached ?: 0, cacheReported = cached != null)
     }
 }
@@ -332,7 +300,6 @@ private class AnthropicStream(
             }
             "message_delta" -> {
                 reason = ((root["delta"] as? JsonObject)?.get("stop_reason") as? JsonPrimitive)?.contentOrNull ?: reason
-                // 用量是累计值:带了整数的字段(输出,也可能有输入、缓存)覆盖 message_start 的,没带的、null 的沿用;收尾时再解析
                 (root["usage"] as? JsonObject)?.let { delta ->
                     usage = JsonObject(usage.orEmpty() + delta.filterValues { (it as? JsonPrimitive)?.intOrNull != null })
                 }
@@ -344,7 +311,6 @@ private class AnthropicStream(
     }
 
     fun finish(): ModelReply {
-        // message_delta 带来 stop_reason 时内容块都已收齐,只差 message_stop 也算完整;两样都没有是连接中途被断开
         if (!stopped && reason == null) throw ModelError.StreamCut()
         val parts = blocks.values.mapNotNull { block ->
             when (block.type) {
@@ -372,20 +338,14 @@ private class AnthropicStream(
     }
 }
 
-/** 默认回复上限;开了思考时思考也占这个额度,4K 往往在出答案前就用完,给 [THINKING_MAX_TOKENS]。 */
 private const val DEFAULT_MAX_TOKENS = 4096
 private const val THINKING_MAX_TOKENS = 16_000
 
 /**
- * 回传的思考块前缀对不上时报错里的一句(Anthropic 文档 Preserved thinking 一节的原文)。
- * 只有前半句「Invalid `signature` in `thinking` block」、没有这一句的是签名本身坏了,不重发,照常报错。
  */
 private const val STALE_THINKING = "bound to a different conversation"
 
 /**
- * 记在 [Part.Thinking.opaque] 里的 Anthropic 思考块:带签名的 thinking 是 `{"endpoint":…,"signature":…}`,
- * redacted_thinking 是 `{"endpoint":…,"redacted":…}`。签名只有发它的服务认,回放时只认同一个地址收到的;
- * 别的地址(另一个 Anthropic 兼容服务)、别家适配器存的都不回传。
  */
 internal object SignedThinking {
     fun signed(endpoint: String, signature: String): String =
@@ -394,7 +354,6 @@ internal object SignedThinking {
     fun redacted(endpoint: String, data: String): String =
         buildJsonObject { put("endpoint", endpoint); put("redacted", data) }.toString()
 
-    /** [p] 是从 [endpoint] 收到的思考块时,回放用的那一块;别处来的、认不出的为 null。 */
     fun block(p: Part.Thinking, endpoint: String): JsonObject? {
         val o = p.opaque?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
         if ((o["endpoint"] as? JsonPrimitive)?.contentOrNull != endpoint) return null

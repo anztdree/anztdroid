@@ -30,7 +30,6 @@ class DeskNotifierTest {
         assertEquals(DeskNotifier.STATUS, last.status)
         assertEquals("", last.userText)
         assertEquals(listOf("c1"), last.deskTasks)
-        // 办好了写后台给的结果原文,不加任务名、不截断
         assertEquals("订好了明早 8 点的票", last.outcome)
         val notice = notices.single()
         assertEquals("p", notice.conversationId)
@@ -38,7 +37,6 @@ class DeskNotifierTest {
         assertFalse(notice.needsYou)
     }
 
-    // 要用户回答、确认、接管的:任务自己发带按钮的「需要你处理」通知;前台兜底不写行(聊天页对话末尾有问题卡),也不发第二条。
     @Test fun needsYouWritesNoRowAndNoSecondNotification() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -50,7 +48,6 @@ class DeskNotifierTest {
         assertTrue(notices.isEmpty())
     }
 
-    // 前置条件不满足:任务不另发提醒,前台这一条就是「需要你处理」。
     @Test fun prerequisiteStillNotifiesAsNeedsYou() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -58,7 +55,6 @@ class DeskNotifierTest {
         assertTrue(notices.single().needsYou)
     }
 
-    // 每种事件都有一句非空的话(包括排队位置)。
     @Test fun everyEventHasCopy() {
         val events = listOf(
             DeskEvent.Started("c"), DeskEvent.Queued("c", 2), DeskEvent.Progress("c", "打开日历"),
@@ -74,7 +70,6 @@ class DeskNotifierTest {
         assertEquals(events.size, lines.toSet().size)
     }
 
-    // 页面不在时:排队、开始、进度都不写行也不发通知(聊天页的进度条看任务的实时状态)。
     @Test fun queueStartAndProgressWriteNothing() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()
@@ -86,7 +81,6 @@ class DeskNotifierTest {
         assertTrue(notices.isEmpty())
     }
 
-    // 一件事从开始到收尾,会话里只留收尾那一行:办好了是原文,没办成是「这件:…」一句。
     @Test fun onlyTheEndingIsWritten() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notifier = DeskNotifier(store) { }
@@ -101,7 +95,6 @@ class DeskNotifierTest {
         assertTrue(rows[1], rows[1].contains("查汇率") && rows[1].contains("没网"))
     }
 
-    // 通知正文是纯文字:任务回答里的 Markdown 记号不原样出现在通知里;写回会话的那行照旧保留(聊天页会渲染)。
     @Test fun notificationTextHasNoMarkdown() = runBlocking {
         val store = ConversationStore(tmp.newFolder())
         val notices = mutableListOf<DeskNotice>()

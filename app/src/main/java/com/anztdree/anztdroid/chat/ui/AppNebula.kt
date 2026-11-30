@@ -49,10 +49,6 @@ import kotlin.math.sqrt
 import kotlin.random.Random
 
 /**
- * 空对话上方的 App 星云:用户手机上的 App 图标排在一个慢慢转的球面上,中间是 anztdroid。
- * 还没进去的 App 是淡色、隔着一层磨砂;anztdroid 放出一道光,打到哪个 App,它的颜色从下往上揭开,
- * 同时 [onShow] 把这个 App 的示例交给下面那条。推广按顺序最先出。
- * [paused](键盘弹起)时整个停住;系统关了动画时静止,亮着几个。
  */
 @Composable
 internal fun AppNebula(
@@ -96,7 +92,7 @@ internal fun AppNebula(
             detectTapGestures { pos -> sim.hit(pos)?.let { node -> sim.tap(node); tap(node.app) } }
         },
     ) {
-        if (frame < 0) return@Canvas // 读一下 frame:每帧重画
+        if (frame < 0) return@Canvas // Baca frame: gambar ulang setiap frame
         drawNebula(sim, colors.isDark, logo)
     }
 }
@@ -116,12 +112,9 @@ private class Beam(val node: Node, val promo: Promo?, val side: Float) {
 
 private class Star(val x: Float, val y: Float, val z: Float, val r: Float, val tw: Float)
 
-/** 投影到画布上的一个点,画和点按都用它。 */
 private class Spot(val node: Node, val x: Float, val y: Float, val z: Float, val depth: Float, val scale: Float)
 
-/** 星云的状态和节奏;不依赖画布大小,画的时候再投影。 */
 private class NebulaSim(apps: List<NebulaApp>, promos: List<Promo>, private val rnd: Random) {
-    // 斐波那契球面:点数多少都铺得匀
     val nodes = apps.mapIndexed { i, a ->
         val y = 1 - (i + 0.5f) * 2 / apps.size
         val r = sqrt(1 - y * y)
@@ -138,12 +131,11 @@ private class NebulaSim(apps: List<NebulaApp>, promos: List<Promo>, private val 
     private val queue = ArrayDeque(promos)
     var angle = 0.6f
     var breath = 0f
-    private var wait = 1000f // 等星云淡入完再出第一道光
+    private var wait = 1000f // Tunggu hingga nebula selesai muncul secahra cahaya pertama
         var beam: Beam? = null
     private var lastShown: Node? = null
     var spots: List<Spot> = emptyList()
 
-    /** 球面上的点转过 [angle]、再往前倾一点之后的坐标。 */
     fun rotate(x: Float, y: Float, z: Float): Triple<Float, Float, Float> {
         val ca = cos(angle); val sa = sin(angle); val ct = cos(TILT); val st = sin(TILT)
         val rx = x * ca + z * sa
@@ -199,12 +191,10 @@ private class NebulaSim(apps: List<NebulaApp>, promos: List<Promo>, private val 
         }
     }
 
-    /** 用户点了一个图标:光线飞过去(正有一道在飞就不打断)。 */
     fun tap(n: Node) {
         if (beam == null) { beam = Beam(n, promo = null, side = side()); wait = 3000f }
     }
 
-    /** 系统关了动画:不转不飞,随机亮着几个;下面那条给第一条推广或示例。 */
     fun still(emit: (Idea, Promo?, Color) -> Unit) {
         nodes.shuffled(rnd).take(5).forEach { it.open = 1f; it.reveal = 1f }
         val p = queue.firstOrNull()
@@ -212,7 +202,6 @@ private class NebulaSim(apps: List<NebulaApp>, promos: List<Promo>, private val 
         else nodes.firstOrNull { it.app.idea != null }?.let { emit(it.app.idea!!, null, it.app.tint) }
     }
 
-    /** 图标边长的基准(px),画的时候更新;点按按它判断点中了哪个。 */
     var iconBase = 0f
 
     fun hit(pos: Offset): Node? = spots.lastOrNull { s ->
@@ -224,7 +213,7 @@ private class NebulaSim(apps: List<NebulaApp>, promos: List<Promo>, private val 
 private fun DrawScope.drawNebula(sim: NebulaSim, dark: Boolean, logo: Painter) {
     val unit = 1.dp.toPx()
     val radius = min(size.width * 0.34f, size.height * 0.36f)
-    val k = radius / (132 * unit) // demo 里 132dp 的球,其他尺寸按它等比缩放
+    val k = radius / (132 * unit) // bola 132dp di demo, ukuran lain diubah proporsional
     val cx = size.width / 2
     val cy = size.height / 2
     val spots = sim.nodes.map { n ->
@@ -234,7 +223,6 @@ private fun DrawScope.drawNebula(sim: NebulaSim, dark: Boolean, logo: Painter) {
     }.sortedBy { it.z }
     sim.spots = spots
 
-    // 底:一层很淡的紫晕;打开过的 App 把自己的颜色晕在身后
     drawCircle(Brush.radialGradient(listOf(Color(0xFF786EFF).copy(alpha = if (dark) 0.10f else 0.07f), Color.Transparent), Offset(cx, cy), radius * 1.5f), radius * 1.5f, Offset(cx, cy))
     spots.forEach { s ->
         val o = s.node.open
@@ -243,7 +231,6 @@ private fun DrawScope.drawNebula(sim: NebulaSim, dark: Boolean, logo: Painter) {
         drawCircle(Brush.radialGradient(listOf(s.node.app.tint.copy(alpha = 0.16f * o * (if (dark) 1.4f else 1f)), Color.Transparent), Offset(s.x, s.y), r), r, Offset(s.x, s.y))
     }
 
-    // 星点
     sim.stars.forEach { st ->
         val (x, y, z) = sim.rotate(st.x, st.y, st.z)
         if (z < -0.2f) return@forEach
@@ -251,7 +238,6 @@ private fun DrawScope.drawNebula(sim: NebulaSim, dark: Boolean, logo: Painter) {
         drawCircle(if (dark) Color.White.copy(alpha = a * 0.7f) else Color(0xFF5A5A6E).copy(alpha = a * 0.45f), st.r * unit * 0.8f, Offset(cx + x * radius, cy + y * radius))
     }
 
-    // 轨道细环
     val ring = if (dark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.05f)
     listOf(1f, 1.28f).forEach { f ->
         val w = radius * f
@@ -296,11 +282,9 @@ private fun DrawScope.drawNode(s: Spot, base: Float, unit: Float, dark: Boolean)
     clipPath(shape) {
         if (o < 0.98f) {
             drawImage(n.app.icon, IntOffset.Zero, src, dst, dstSize, alpha = a * (if (dark) 0.62f else 0.78f), colorFilter = desaturate, filterQuality = FilterQuality.Medium)
-            // 磨砂:像隔着一层玻璃
             drawRect(if (dark) Color(0xFF1B1B1F).copy(alpha = a * 0.28f) else Color.White.copy(alpha = a * 0.32f), Offset(left, top), Size(w, w))
         }
         if (o > 0.02f) {
-            // 颜色从下往上揭开,边上一道亮线;回落时整体淡出
             val rv = 1 - (1 - n.reveal).pow(3)
             val cut = top + w * (1 - rv)
             clipRect(left, cut, left + w, top + w) {

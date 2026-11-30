@@ -17,7 +17,6 @@ class ApprovalStoreTest {
     }
 
     @Test fun olderFilesKeepTheirAutonomousSwitch() {
-        // 旧版本的文件里还有审批档位和长期授权:不认了,只读询问 / 自主
         val f = tmp.root.resolve("a.json").apply {
             writeText("""{"mode":"AUTO","autonomous":true,"grants":[{"action":"send","app":"com.chat","target":"张三","element":"发送"}]}""")
         }
@@ -55,7 +54,6 @@ class ApprovalStoreTest {
     @Test fun remoteRunsAlwaysAskAndIgnoreTheSwitch() {
         val c = control()
         c.setAutonomous(true)
-        // 电脑经 MCP 交来的任务:开关开着也按询问开工,中途换开关也不跟
         val remote = c.start(alwaysAsk = true)
         assertFalse(remote.startedAutonomous)
         assertFalse(remote.autonomous())
@@ -70,14 +68,12 @@ class ApprovalStoreTest {
         val a = c.start()
         val b = c.start()
         c.setAutonomous(true)
-        // 正在跑的任务从下一步起付款也不再问;它们开工时有关卡,这一点不变
         assertTrue(a.autonomous())
         assertTrue(b.autonomous())
         assertFalse(a.startedAutonomous)
         c.setAutonomous(false)
         assertFalse(a.autonomous())
         assertFalse(b.autonomous())
-        // 结束后再换,不再碰那个任务;下一个任务按新的开关开工
         c.end(a)
         c.setAutonomous(true)
         assertFalse(a.autonomous())

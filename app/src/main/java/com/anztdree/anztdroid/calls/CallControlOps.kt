@@ -7,8 +7,6 @@ import com.anztdree.anztdroid.calls.CallRuntime.Tracked
 import com.anztdree.anztdroid.calls.CallRuntime.Work
 import com.anztdree.anztdroid.calls.CallRuntime.Companion.CALL_CHANGED
 
-// 电话运行时:拨号、接听、按键、挂断与接管
-/** [ownerConversationId]:发起这通电话的任务所在的对话;这时就认定这件任务,电话里的前台读它的状态。 */
 suspend fun CallRuntime.dial(
     number: String,
     simId: String? = null,
@@ -42,7 +40,6 @@ suspend fun CallRuntime.dial(
         })
     val sim = sims.single { it.info.id == picked.id }
     val ownerTask = ownerConversationId?.let { app.taskState.run(it)?.state }
-    // 前台派出的任务跑在藏起来的子会话里,主人看的是它的前台会话
     val ownerConversation = ownerConversationId?.let { app.conversations.deskParent(it) ?: it }
     val attempt = Work(CallDirection.OUTGOING, config, requestedNumber = normalized, sim = sim, task = taskSnapshot,
         ownerTask = ownerTask, ownerConversationId = ownerConversation)

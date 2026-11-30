@@ -9,7 +9,6 @@ class ModelFactsTest {
         val filled = ModelFacts.fill("https://api.deepseek.com/", ListedModel("deepseek-flash", vision = false))
         assertEquals(1_048_576, filled.contextTokens)
         assertEquals(true, filled.toolCalls)
-        // 服务商列表说了的照用列表的
         assertEquals(false, filled.vision)
     }
 

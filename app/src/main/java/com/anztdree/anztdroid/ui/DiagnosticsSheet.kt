@@ -42,15 +42,12 @@ import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.about.ui.AboutCopy
 
 /**
- * 诊断信息的预览:整段文字先给用户看,点「复制」才进剪贴板,点「分享」才交给系统的分享面板;什么都不会自己发出去。
- * [load] 收集并写出那段文字(要读盘,放在后台线程跑);出错时只显示标题和异常类别。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DiagnosticsSheet(load: () -> String, onDismiss: () -> Unit) {
     val c = AnztdroidTheme.colors
     val context = LocalContext.current
-    // 打开那一刻收一次;之后状态再变也不换,用户看到的就是要复制的
     val text by produceState<String?>(null) {
         value = withContext(Dispatchers.IO) {
             runCatching(load).getOrElse { Diagnostics.sanitize("${Diagnostics.HEADER}\n(failed to collect: ${it.javaClass.simpleName})\n") }

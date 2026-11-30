@@ -3,12 +3,9 @@ package com.anztdree.anztdroid.task
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.i18n.tr
 
-/** 此刻最多能同时操作手机的任务数(手机座位);[reason] 说明为什么只能一个(设置页显示),没有限制时为空。 */
 data class ParallelLimit(val max: Int, val reason: String?)
 
 /**
- * 任务总数上限:宽的常量,只防一下子开太多;同时操作手机的任务数另由手机座位([ParallelCapability])限制。
- * 低内存设备放得更紧。
  */
 object TaskCapacity {
     const val TOTAL = 4
@@ -18,8 +15,6 @@ object TaskCapacity {
 }
 
 /**
- * 按设备能力决定手机座位数(同时操作手机的任务数):每块虚拟屏要有独立焦点(安卓 14+);低内存设备只一个;
- * 其余按用户设定的上限,限定在 1–3。
  */
 object ParallelCapability {
     const val MIN_SDK = 34

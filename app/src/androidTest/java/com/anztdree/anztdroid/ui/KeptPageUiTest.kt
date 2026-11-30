@@ -24,7 +24,6 @@ import org.junit.runner.RunWith
 import com.anztdree.anztdroid.chat.ui.KeptLine
 import com.anztdree.anztdroid.chat.ui.draft
 
-/** 留在后台运行的那一页在界面上:对话里那一行、胶囊、展开的卡片(实时画面、剩余时间、来源对话、两个按钮)。 */
 @RunWith(AndroidJUnit4::class)
 class KeptPageUiTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -42,7 +41,7 @@ class KeptPageUiTest {
         override fun answer(runKey: String, text: String) {}
         override fun approve(runKey: String, requestKey: Int) {}
         override fun decline(runKey: String, requestKey: Int) {}
-        override fun openMika(conversationId: String) { calls += "open $conversationId" }
+        override fun openAssistant(conversationId: String) { calls += "open $conversationId" }
         override fun zoom(on: Boolean) { calls += "zoom $on" }
         override fun openInput() {}
         override fun draft(text: String) {}

@@ -27,7 +27,6 @@ class IdeaLibraryTest {
         assertEquals(2, rows.size)
         assertEquals(items.toSet(), rows.flatten().toSet())
         assertTrue(rows[0].size - rows[1].size in 0..1)
-        // 交错之前同一场景不挨着:前三条来自三个不同场景
         val woven = rows[0].zip(rows[1]).flatMap { listOf(it.first, it.second) } + rows[0].drop(rows[1].size)
         assertEquals(3, woven.take(3).map { it.take(1) }.toSet().size)
     }

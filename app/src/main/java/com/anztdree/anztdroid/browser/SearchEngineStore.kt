@@ -12,15 +12,11 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import java.io.File
 
-/** 浏览器可选的搜索引擎:当前选的和用户自己加的。 */
 data class SearchEngineChoices(val selected: SearchEngineSpec, val custom: List<CustomSearchEngine>) {
-    /** 选择列表里的全部:内置在前,自定义在后。 */
     val all: List<SearchEngineSpec> get() = SearchEngine.entries + custom
 }
 
 /**
- * 用户在起始页选的搜索引擎和自定义的搜索引擎,下次打开还是这样。
- * 存在 App 私有目录的一个 JSON 文件里;文件不存在、坏了或认不出来时用 [SearchEngine.Bing]、没有自定义。
  */
 class SearchEngineStore(dir: File) {
     private val file = File(dir, FILE)
@@ -36,7 +32,6 @@ class SearchEngineStore(dir: File) {
         save(_choices.value)
     }
 
-    /** 加一个自定义搜索引擎并换成它;同一个 id 已经有了就不动。 */
     @Synchronized
     fun addCustom(engine: CustomSearchEngine) {
         val c = _choices.value
@@ -45,7 +40,6 @@ class SearchEngineStore(dir: File) {
         save(_choices.value)
     }
 
-    /** 删掉一个自定义搜索引擎;删的是当前选的就换回必应。 */
     @Synchronized
     fun removeCustom(id: String) {
         val c = _choices.value
@@ -90,7 +84,6 @@ class SearchEngineStore(dir: File) {
                     ),
                 )
             }.toString()
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件
             AtomicFiles.write(file, json, durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
         }
     }

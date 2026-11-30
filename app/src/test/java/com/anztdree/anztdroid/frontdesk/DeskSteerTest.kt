@@ -8,9 +8,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 前台给子任务补话走本机插话([com.anztdree.anztdroid.task.TaskRun.steer]),不走远程追加:
- * 远程追加要求任务带 MCP 外部编号,前台派出的子任务没有,走那条永远补不进去。
- * 真的 TaskRun 要跑着的任务服务才能建,JVM 测试建不了,这里按 TaskRun.steer 记下的去向判断收没收下。
  */
 class DeskSteerTest {
     private class Steers(private val outcome: SteerState) {

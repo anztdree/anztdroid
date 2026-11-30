@@ -85,11 +85,9 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.components.floatShadow
 import androidx.compose.ui.unit.Dp
 
-/** 小窗宽度:收起 / 展开。高度按画面(没有画面时按主屏)的长宽比算,整屏完整显示、不裁底部。 */
 private val CollapsedWidth = 96.dp
 private val ExpandedWidth = 220.dp
 
-/** 主屏的高宽比(按真实像素,含系统栏):虚拟屏按主屏尺寸建,还没有画面时小窗先按它定大小。 */
 private fun mainScreenAspect(context: Context): Float {
     val m = DisplayMetrics()
     context.getSystemService(DisplayManager::class.java)?.getDisplay(Display.DEFAULT_DISPLAY)?.getRealMetrics(m)
@@ -100,26 +98,14 @@ private const val DEFAULT_ASPECT = 2.2f
 private val Ease = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
 
 /**
- * 悬浮画中画:盖在对话上,只显示 Agent 虚拟屏的实时画面,只看不点;上面不放文字和按钮,要你做的事都在对话卡片里。
- * 状态只靠边框光:干活中细绿边,需要你时橙色呼吸光晕(接管开始时由 [ChatViewModel] 自动展开)。
- * 平时停在右下角、输入栏上方,不挡顶栏和最新的消息。
- * 拖动 1:1 跟手;松手按速度投射落点吸到最近的角(临界阻尼弹簧,见 [PipPhysics]);
- * 点一下展开,点 × 或外面收起;需要你时点一下交给 [onAttention](收起并滚到那张卡片)。
- * 展开时左上角「关掉小画面」([onClose]):这个任务结束前只剩右下角一个小按钮([PipUi.closed]),
- * 点它再打开([onReopen]);要你处理时小按钮变橙色、呼吸,点它同样交给 [onAttention]。
- * [reduceMotion] 时(系统关了动画)不做弹簧、缩放和呼吸,直接到位。
- * [topInset]/[bottomInset] 是顶栏和输入框占的像素高度,小窗不会停在它们下面。
  */
 @Composable
 fun AgentPip(
     pip: PipUi,
     frame: Bitmap?,
     webContent: Boolean,
-    /** 小窗直接操作的口子(点/滑/返回注入到虚拟屏);屏没建好或任务结束时为 null。 */
     pipInput: PipInput? = null,
-    /** 目标 App 的声音被用户恢复过:按钮显示「静音」,再按一次静回去;否则「恢复声音」。 */
     soundOn: Boolean = false,
-    /** 用户在设置里开了「允许我在小窗里直接操作」。 */
     operateEnabled: Boolean = false,
     reduceMotion: Boolean,
     topInset: Float,
@@ -130,12 +116,10 @@ fun AgentPip(
     onClose: () -> Unit = {},
     onReopen: () -> Unit = {},
     onToggleSound: () -> Unit = {},
-    /** 画面左下角写的事情名字(前台同时办着几件时说明这是哪件);为 null 不写。 */
     label: String? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val fade = if (reduceMotion) tween<Float>(150) else tween(300)
-        // 关掉了:只留右下角的小按钮(任务做完那几秒不留)
         AnimatedVisibility(
             pip.visible && pip.closed && pip.mode != PipMode.Done, Modifier.align(Alignment.BottomEnd),
             enter = fadeIn(fade), exit = fadeOut(fade),
@@ -160,8 +144,6 @@ fun AgentPip(
 }
 
 /**
- * 小画面关掉后剩下的小按钮:平时写「显示画面」,点了再打开;要你处理时橙色呼吸、写「等你处理」,
- * 点了滚到要你处理的那张卡片(小画面关着也不漏掉要你做的事)。
  */
 @Composable
 private fun ClosedPip(needsYou: Boolean, reduceMotion: Boolean, modifier: Modifier, onReopen: () -> Unit, onAttention: () -> Unit) {
@@ -213,8 +195,6 @@ private fun PipWindow(
     var expandedScale by rememberSaveable { mutableStateOf(1f) }
     var pinching by remember { mutableStateOf(false) }
     val sizeSpec = if (reduceMotion || pinching) snap() else tween<androidx.compose.ui.unit.Dp>(350, easing = Ease)
-    // 大小跟着画面的长宽比走:手机游戏和桌面网页都可能横向,按固定的宽度定高度,
-    // 画面整张放得下;放不下时按比例整体缩小
     val context = LocalContext.current
     val screenAspect = remember { mainScreenAspect(context) }
     val landscapeFrame = frame != null && frame.width > frame.height
@@ -236,8 +216,6 @@ private fun PipWindow(
     val h by animateDpAsState(target.second, sizeSpec, label = "pipH")
     val wPx = with(density) { w.toPx() }
     val hPx = with(density) { h.toPx() }
-    // 收起的小窗让开顶栏和输入栏(别挡住打字和顶栏的按钮);展开时整块背景已经压暗、它们本来也点不到,
-    // 小窗改放到整屏、只让开系统栏,不再挤在中间一小块里挪。展开收起途中按同一个时长插值,跟着大小一起挪,不跳。
     val collapsedShare by animateFloatAsState(
         if (pip.expanded) 0f else 1f,
         if (reduceMotion) snap() else tween<Float>(350, easing = Ease),
@@ -259,12 +237,10 @@ private fun PipWindow(
     val attend by rememberUpdatedState(onAttention)
 
     var corner by rememberSaveable { mutableStateOf(Corner.BottomEnd) }
-    // 拖动或弹簧途中的位置;为空表示贴在 corner 上(展开收起时跟着大小一起贴角)
     var free by remember { mutableStateOf<Offset?>(null) }
     val scope = rememberCoroutineScope()
     var settle by remember { mutableStateOf<Job?>(null) }
 
-    /** 从 [start] 以速度 (vx, vy) 弹到角 [c];关了动画时直接到位。 */
     fun springTo(c: Corner, start: Offset, vx: Float, vy: Float) {
         settle?.cancel()
         corner = c
@@ -296,7 +272,6 @@ private fun PipWindow(
         springTo(PipPhysics.snapCorner(start.x, start.y, vx, vy, currentBounds), start, vx, vy)
     }
 
-    // 完成时如果停在下方两个角,先挪到同侧上方,免得盖住刚出来的结果卡片
     LaunchedEffect(pip.mode) {
         if (pip.mode != PipMode.Done) return@LaunchedEffect
         val up = when (corner) {
@@ -311,7 +286,6 @@ private fun PipWindow(
     val outer = RoundedCornerShape(if (pip.expanded) AnztdroidRadius.Sheet else AnztdroidRadius.Card)
     val inner = RoundedCornerShape(if (pip.expanded) AnztdroidRadius.Bubble else AnztdroidRadius.Chip)
     val insetDp = if (pip.expanded) 4.dp else 3.dp
-    // 直接操作:开了开关、小窗展开、有画面、口子还活着时才把点/滑注入到虚拟屏
     val operate = operateEnabled && pip.expanded && frame != null && pipInput != null
     val operateInput = pipInput.takeIf { operate }
     val breath = if (pip.mode == PipMode.NeedsYou && !reduceMotion) {
@@ -322,7 +296,6 @@ private fun PipWindow(
 
     Box(Modifier.offset { IntOffset(pos.x.roundToInt(), pos.y.roundToInt()) }) {
         if (pip.mode == PipMode.NeedsYou) {
-            // 橙色光晕:比窗口大一圈,模糊后透出边缘(安卓 12 以下不模糊,只是一圈淡橙色)
             Box(
                 Modifier.offset((-5).dp, (-5).dp).size(w + 10.dp, h + 10.dp).alpha(breath)
                     .blur(10.dp).background(AnztdroidTheme.colors.warnSolid.copy(alpha = 0.55f), outer),
@@ -336,8 +309,6 @@ private fun PipWindow(
                 .border(0.5.dp, AnztdroidTheme.colors.glassEdge, outer)
                 .then(if (operate) Modifier else Modifier.pointerInput(Unit) {
                     val tracker = VelocityTracker()
-                    // 自己数位移而不用 detectDragGestures:越过触摸阈值时把阈值内的那段也补上,
-                    // 窗口始终保持按下时的抓取位置,真正 1:1 跟手
                     awaitEachGesture {
                         val down = awaitFirstDown(requireUnconsumed = false)
                         val origin = free ?: currentBounds.position(corner).let { (x, y) -> Offset(x, y) }
@@ -386,7 +357,6 @@ private fun PipWindow(
                 .then(if (operate) Modifier else Modifier.pointerInput(Unit) { detectTapGestures { if (needsYou) attend() else if (!expanded) expand() } })
                 .padding(insetDp),
         ) {
-            // 画面按长宽比塞满整个内框;直接操作时把点/滑按内框归一化坐标换算成虚拟屏坐标注入
             Box(
                 Modifier.fillMaxSize().clip(inner).background(AnztdroidTheme.colors.surface),
                 contentAlignment = Alignment.Center,
@@ -422,7 +392,6 @@ private fun PipWindow(
                     }
                     PipSizeButton("↺", stringResource(R.string.pip_size_reset), "pip-size-reset") { expandedScale = 1f }
                 }
-                // 左上角:返回(直接操作时)、声音开关(恢复/再静,方向跟着任务里的真实音频记录)、关掉小画面;不伪造与真实音频无关的开关状态
                 Row(Modifier.align(Alignment.TopStart).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (operateInput != null) {
                         PipButton(
@@ -453,7 +422,6 @@ private fun PipWindow(
                 ) { Icon(AnztdroidIcons.Close, stringResource(R.string.collapse), Modifier.size(12.dp), tint = AnztdroidTheme.colors.ink) }
             }
         }
-        // 边框光画在玻璃框外沿
         val glow = when (pip.mode) {
             PipMode.Running -> AnztdroidTheme.colors.ok to 2.dp
             PipMode.NeedsYou -> AnztdroidTheme.colors.warnSolid.copy(alpha = breath) to 2.dp
@@ -474,7 +442,6 @@ private fun PipButton(icon: androidx.compose.ui.graphics.vector.ImageVector, lab
     ) { Icon(icon, label, Modifier.size(13.dp), tint = AnztdroidTheme.colors.ink) }
 }
 
-/** 画面按长宽比塞进 innerW×innerH 后的尺寸(不裁、不拉伸),没画面或尺寸异常时退回整框。 */
 private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<Dp, Dp> {
     if (frameW <= 0 || frameH <= 0) return innerW to innerH
     val a = frameW.toFloat() / frameH
@@ -482,7 +449,6 @@ private fun fittedSize(frameW: Int, frameH: Int, innerW: Dp, innerH: Dp): Pair<D
     return w to w / a
 }
 
-/** 直接操作时小窗画面的触摸:按下没动就点一下,动了就按走过的点滑一笔;坐标按这个框归一化到 0..1。 */
 private fun operateInputModifier(input: PipInput, scope: CoroutineScope): Modifier = Modifier.pointerInput(input) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false)

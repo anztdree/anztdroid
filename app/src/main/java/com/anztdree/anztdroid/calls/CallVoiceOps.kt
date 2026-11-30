@@ -12,7 +12,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.calls.CallRuntime.Companion.STANDARD_PROFILE_ID
 
-// 电话运行时:语音档案、通话语音选择与试音
 fun CallRuntime.activeVoiceProfile(): CallVoiceProfile {
     val config = settings.state.value
     if (standardCalls) {
@@ -107,8 +106,6 @@ suspend fun CallRuntime.selectVoiceProfile(id: String): CallActionResult = onMai
 }
 
 /**
- * 迁移后选电话用的实时语音:[ref] 为 null 跟随「语音通话」,否则电话单独用 [ref](可带电话专用音色 [speaker])。
- * 实际用的模型变了就关掉自动接听,要用户在新模型上重新确认;凭据与验证镜像由目录同步。
  */
 suspend fun CallRuntime.selectCallVoice(ref: VoiceModelRef?, speaker: String = ""): CallActionResult = onMain {
     if (work != null || lockedDial != null) return@onMain fail("请先结束当前通话或锁屏拨出安排")

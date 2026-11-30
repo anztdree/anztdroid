@@ -82,8 +82,6 @@ import kotlinx.coroutines.launch
 import com.anztdree.anztdroid.settings.ui.models.edit
 
 /**
- * 设置 › 模型 › 语音模型:统一管理语音转文字、文字转语音和实时通话的模型。
- * 服务商、账号、每个能力各自的协议与接口在此声明;语音输入、朗读和通话设置页只负责选择与使用偏好。
  */
 
 /** Resource id for a built-in system model's localized name, or null for user-defined models. */
@@ -149,7 +147,6 @@ internal fun VoiceCatalogContent(viewModel: VoiceCatalogViewModel, onBack: () ->
             modifier = Modifier.fillMaxWidth().testTag("voice-catalog-add"),
         )
 
-        // 本机语音包由「离线语音包」页管(下载、删除),不在这里当普通服务编辑
         val services = snapshot.services.filter { it.id != OnDeviceCatalog.SERVICE_ID }
         val groups = snapshot.models.groupBy { it.serviceId }
         if (services.isEmpty() && snapshot.models.none { it.serviceId != OnDeviceCatalog.SERVICE_ID }) {
@@ -595,7 +592,6 @@ private fun VoiceCatalogSheet(
             if (form.sttOn) {
                 ProtocolBlock(
                     stringResource(R.string.voice_catalog_stt_protocol),
-                    // 本机离线识别只由「离线语音包」页登记,不能手填成自建服务的协议
                     SttProtocol.entries.filter { it != SttProtocol.OnDevice }.map { it to sttProtocolLabel(it) },
                     form.sttProtocol.name,
                     { name -> form.sttProtocol = SttProtocol.valueOf(name) },
@@ -693,8 +689,6 @@ private fun ProtocolBlock(
 }
 
 /*
- * 表单只露出协议和接口地址。编辑时协议没换,就在原绑定上只改地址,表单之外的参数
- * (计费方案、地域、工作空间、识别语言、音色)原样保留;换了协议,旧协议的参数不再适用,从头建。
  */
 internal fun editedSttBinding(saved: SttBinding?, protocol: SttProtocol, endpoint: String): SttBinding =
     if (saved?.protocol == protocol) saved.copy(endpoint = endpoint) else SttBinding(protocol, endpoint = endpoint)

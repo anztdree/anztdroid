@@ -1,27 +1,87 @@
 # anztdroid
 
-Asisten pribadi Android buatan anztdree — dibangun dengan **base penuh Mika** yang dimodif:
-seluruh mesin & fitur Mika dipertahankan, lalu disesuaikan identitas, tampilan, dan perilakunya
-untuk anztdroid (istilahnya: **merging**).
+**Asisten AI pribadi untuk ponsel Android — satu bahasa: Indonesia.**
 
-## Yang ada di dalamnya (base Mika, tidak dikurangi)
-- Mesin agent: alur kerja multi-langkah, tugas terjadwal, memori & pembelajaran, skills, knowledge
-- Suara: STT/TTS daring + suara luring (sherpa-onnx), voice call, voice interaction
-- Browser internal, terminal, sandbox Linux (rootfs), MCP, workflow, takeover
-- Kendali ponsel: telepon, SMS (baca), kontak, kalender, foto/berkas, lokasi, pengaturan, aksesibilitas
+anztdroid adalah asisten yang tinggal di ponselmu: dia bisa diajak obrolan, dipanggil suaranya,
+mengerjakan tugas di aplikasi yang benar-benar kamu pakai, mengendalikan ponsel, sampai menjalankan
+program Linux. Seluruh antarmuka, jawaban asisten, dan notifikasinya dalam Bahasa Indonesia.
 
-## Modif anztdroid di atas base
-- **Merging pesan**: kirim pesan = tulis pesan + kirim lewat WhatsApp (bukan SMS langsung)
-- **Visual**: tema gelap HUD navy + aksen hijau neon/sian sesuai logo, tipografi bundel, default dark
-- **Bahasa**: Indonesia otomatis (i18n 14 bahasa)
-- **Identitas**: `com.anztdree.anztdroid`, ikon dari logo repo ini
+> Aplikasi pribadi — cukup satu file APK untuk semua HP, tersedia di [Releases](https://github.com/anztdree/anztdroid/releases).
 
-## Build
-```
+---
+
+## Yang bisa dilakukan
+
+### Obrolan & suara
+- Chat bergaya pesan dengan AI (pilih penyedia & model sendiri di Pengaturan)
+- Suara: bicara langsung, voice call panggilan AI, plus **suara luring** (sherpa-onnx) yang tetap
+  bekerja tanpa internet
+- Asisten bisa minta konfirmasi sebelum aksi penting, dan menjelaskan kalau ada yang tidak jadi
+
+### Kendali ponsel
+- Telepon: panggil, baca status panggilan, panggilan suara AI
+- SMS: **dibaca penuh**; kirim pesan lewat **WhatsApp** (tulis pesan → kirim via wa.me, nomor
+  otomatis diubah 0 → 62; fallback ke WhatsApp Business/aplikasi lain)
+- Kontak, kalender, foto & berkas, clipboard, lokasi, penggunaan aplikasi, pengaturan, notifikasi
+- Aksesibilitas: baca layar, ketuk/geser/ketik di layar mana pun, takeover layar saat ditugaskan
+
+### Otomasi & otak asisten
+- Tugas multi-langkah: beri tujuan, asisten menyusun langkah, mengerjakan, dan melapor
+- Tugas terjadwal & mode proaktif (pengingat, digest, briefing)
+- Memori pribadi terenkripsi + pembelajaran dari percakapan
+- Skills & knowledge: asisten bisa belajar prosedur baru dan menyimpan pengetahuan
+- Workflow & checklist tersimpan, tugas berantai (chain)
+
+### Lingkungan kerja
+- **Sandbox Linux** lengkap (Alpine, Python 3, Node) — komputasi, berkas, dan skrip aman terisolasi
+- Browser internal (bisa login situs, dibaca/dikendalikan asisten)
+- Terminal penuh di dalam aplikasi
+- MCP: jadi server MCP untuk klien lain, dan klien ke server MCP lain
+- Perintah shell perangkat, dukungan root/Shizuku (opsional)
+
+---
+
+## Pasang
+
+1. Ambil APK terbaru di [Releases](https://github.com/anztdree/anztdroid/releases) —
+   satu file `anztdroid-v<versi>-<build>-<commit>.apk`, pasang langsung (tersimpan di memori HP).
+2. Buka **Pengaturan → Model**, isi API key penyedia AI pilihanmu.
+3. Beri izin yang diminta (kontak/SMS/aksesibilitas tergantung fitur yang dipakai).
+4. Untuk kirim pesan via WhatsApp, pastikan WhatsApp terpasang di HP yang sama.
+
+Persyaratan: **Android 11 (API 29) atau lebih baru**. Suara luring & sandbox hanya jalan di **arm64**
+(mayoritas HP sekarang); HP lain tetap bisa memakai fitur lainnya.
+
+## Bangun sendiri
+
+```bash
 ./gradlew :app:assembleRelease
+# hasil: app/build/outputs/apk/release/app-release.apk
 ```
-APK jadi tersedia di [Releases](https://github.com/anztdree/anztdroid/releases) (universal + arm64).
 
-## Dokumen proyek
-- `docs/MERGING-PLAN.md` — keputusan merging & status
-- `docs/MIKA-CAPABILITY-MAP.md` — peta kemampuan Mika (basis merging)
+Butuh JDK 17. Setiap push ke `main` dibangun otomatis oleh GitHub Actions dan APK-nya dipasang di
+Release `v2.1.0` (satu APK terbaru saja, nama file memuat versi + nomor build + hash commit).
+
+## Rilis
+
+- Rantai rilis: ubah `versionCode`/`versionName` di `app/build.gradle.kts` → push → CI jalan →
+  APK baru menggantikan APK lama di release (selalu tinggal satu).
+- Penandatanganan pakai tanda tangan debug agar APK bisa langsung dipasang tanpa konfigurasi tambahan.
+
+## Struktur repo
+
+| Folder | Isi |
+|---|---|
+| `app/` | Aplikasi Android (UI Compose, layanan, kendali ponsel, suara, browser, terminal) |
+| `core/` | Mesin asisten (JVM murni): agent loop, memori, skills, knowledge, sandbox, MCP |
+| `eval/` | Set tugas evaluasi |
+| `docs/` | Dokumen proyek |
+| `licenses/` | Catatan lisensi pihak ketiga |
+
+## Catatan teknis singkat
+
+- Data (memori, riwayat, kunci API) disimpan lokal dan terenkripsi di perangkat.
+- Rootfs sandbox (59 MB, xz) dibongkar saat pemakaian pertama; didapat dari lingkungan runtime
+  upstream yang tidak diubah — detail lisensinya dicantumkan di halaman **Lisensi** dalam aplikasi.
+- Bahasa antarmuka **terkunci ke Bahasa Indonesia** (folder `values/`); pilihan bahasa lain sudah
+  dihapus dari aplikasi dan dari per-atribut locale Android.

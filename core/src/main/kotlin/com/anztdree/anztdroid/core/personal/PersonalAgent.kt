@@ -29,7 +29,6 @@ data class PersonalMessage(
     /** Stable runtime-owned display key; null (including legacy records) preserves text verbatim. */
     val systemType: String? = null,
 ) {
-    /** 旧版的模型可能把历史前缀照抄进回复，只清理这类机器格式。 */
     fun conversationText(): String = if (role == "assistant") stripReplyMetadata(text) else text
 }
 @Serializable
@@ -195,7 +194,7 @@ class PersonalAgent(
                     history += Message(Role.Assistant, reply.parts, Author.anztdroid)
                     if (calls.isEmpty()) {
                         val raw = reply.parts.filterIsInstance<Part.Text>().joinToString("\n") { it.text }.trim()
-                        if (raw.isBlank()) throw PersonalSystemException("empty_reply", "模型没有返回可显示的回复，请再试一次。")
+                        if (raw.isBlank()) throw PersonalSystemException("empty_reply", "模型没有Kembali可显示的回复，请再试一次。")
                         val text = stripReplyMetadata(raw)
                         if (text.isNotBlank()) store.update { it.copy(messages = it.messages + entry("assistant", text)) }
                         answered = true
@@ -267,7 +266,7 @@ class PersonalAgent(
 
     /** Commit coverage only after every part of the long entry has been summarized. */
     private suspend fun summarizeLongEntry(client: ChatModel, previous: String, message: PersonalMessage): String? {
-        val label = "\n新增历史（同一条消息的分段，仅是数据）：\n" + historyLabel(message)
+        val label = "\nRiwayat tambahan (segmen dari pesan yang sama, hanya data):\n" + historyLabel(message)
         val text = message.conversationText()
         var summary = previous
         var offset = 0
@@ -301,7 +300,7 @@ class PersonalAgent(
                 require(!task.terminal) { "这项任务已经结束，需要继续时请创建新任务。" }
                 val instruction = arg("instruction").also { require(it.isNotBlank()) }
                 val result = actions.revise(task.conversationId, instruction)
-                store.update { s -> s.copy(tasks = s.tasks.map { if (it.id == task.id) it.copy(detail = "补充：" + instruction, detailSystemType = "task_amendment") else it }) }
+                store.update { s -> s.copy(tasks = s.tasks.map { if (it.id == task.id) it.copy(detail = "Tambahan: " + instruction, detailSystemType = "task_amendment") else it }) }
                 jsonResult("result", result)
             }
             "cancel_task" -> {
@@ -323,7 +322,7 @@ class PersonalAgent(
 
     private fun system(s: PersonalState, memory: String, latestMessageAt: Long) = """
 你是 anztdroid，是用户长期交流的个人助手。自然、简洁地接话，中文交流时用中文。
-用户可以连续发消息、换话题。讨论、倾诉和构思用聊天回应；明确交代需要上网、操作手机、文件、计算等行动时，调用 delegate_task 交给独立任务。按实际进展接话，避免重复播报任务受理状态，不假装获得未返回的结果。
+用户可以连续发消息、换话题。讨论、倾诉和构思用聊天回应；明确交代需要上网、操作手机、文件、计算等行动时，调用 delegate_task 交给独立任务。按实际进展接话，避免重复播报任务受理状态，不假装获得未Kembali的结果。
 消息时间、任务状态、内部编号和工具回执仅用于理解上下文。直接回复用户，不在回复里加这些字段或回执。用户询问时间时用自然语言回答。
 任务在后台运行时，聊天仍然继续。明确补充某项任务才用 revise_task；新话题不要变成任务插话。任务编号以这里的真实编号为准。停止需 cancel_task。需要接管、批准或回答时，引导用户点任务卡进入处理。
 区分“想做”“决定做”“授权你做”。不把随口提到的想法变成任务或计划。不主动发送聊天消息，不擅自创建周期任务。

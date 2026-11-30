@@ -14,7 +14,6 @@ data class SourceEntry(
 
 data class SourceUi(val legacyText: String?, val entries: List<SourceEntry>)
 
-/** 从已保存的运行记录还原回答来源；旧记录没有 Sources 时保留最后一组截图。 */
 class SourceViewModel(
     private val store: RunStore,
     private val runId: String?,
@@ -48,7 +47,7 @@ class SourceViewModel(
 }
 
 private fun evidencePlace(place: String, appLabel: (String) -> String): String = when {
-    place.startsWith("网站 ") -> place.removePrefix("网站 ")
+    place.startsWith("situs web ") -> place.removePrefix("situs web ")
     place.startsWith("http://") || place.startsWith("https://") -> runCatching { java.net.URI(place).host }.getOrNull() ?: place
     com.anztdree.anztdroid.core.tool.PACKAGE_NAME_RE.matches(place) -> appLabel(place)
     else -> place

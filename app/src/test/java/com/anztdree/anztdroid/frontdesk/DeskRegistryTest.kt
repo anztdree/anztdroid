@@ -75,7 +75,6 @@ class DeskRegistryTest {
         assertTrue(text.contains("喜欢靠窗"))
     }
 
-    // 会话删掉后它的前台也收掉,同一个编号再来是新的前台。
     @Test fun deletedConversationDropsItsDesk() {
         val store = ConversationStore(tmp.newFolder())
         val registry = DeskRegistry(store, FakePort(), NoSink, { null })

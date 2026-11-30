@@ -36,15 +36,12 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** 已接上的手机侧:shell、无障碍、虚拟屏、静音。 */
 internal class PhoneSide(
     val shell: IAnztdroidShell, val a11y: ScreenAccessibility, val screen: AndroidScreen,
     val display: LazyAgentDisplay, val audio: AppMuter,
 )
 
 /**
- * 小窗直接操作的口子:把预览画面上的归一化坐标换算成虚拟屏逻辑坐标,交给内置助手注入。
- * 注入走后台线程:injectStroke 会按笔迹时长逐点 sleep,不能占着界面线程。
  */
 internal class PipInputImpl(
     private val shell: IAnztdroidShell,
@@ -82,8 +79,6 @@ internal class PipInputImpl(
 }
 
 /**
- * 手机侧运行时:浮层声音、静音规则、目标 App 监视、浏览器页触摸暂停、以及若干手机侧小助手。
- * 原 TaskRun 里的对应函数整体搬到这里;需要读/写的 TaskRun 瞬时字段经 lambda 注入。
  */
 internal class PhoneRuntime(
     private val service: TaskService,
@@ -100,7 +95,6 @@ internal class PhoneRuntime(
     private val setMuteFailedFor: (String?) -> Unit,
     private val workspaceKey: () -> WorkspaceKey = { WorkspaceKey.Conversation(conversationId) },
 ) {
-    /** 浮层上的声音开关:恢复过声音的再按一次静回去,没恢复的按一次恢复(重复点击重试真实动作);没有手机侧或目标 App 时不动。 */
     fun togglePipSound() {
         scope.launch(Dispatchers.IO) {
             val restored = pipSoundRestored()
@@ -123,7 +117,6 @@ internal class PhoneRuntime(
         }
     }
 
-    /** 小窗当前目标的声音是否已被用户恢复过:接管中看交出去的包,否则看虚拟屏目标;键的取法与 unmute/muteAgain 一致。 */
     fun pipSoundRestored(): Boolean {
         val p = phone() ?: return false
         val target = p.screen.target.value
@@ -151,8 +144,6 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 这次任务的静音规则(见 [AppMuter]):anztdroid 自己不静;没有桌面入口的系统包不静(系统界面、选择框一类);
-     * 用户在主屏上看得见的不静;没静成的记下,任务进度上提示可能出声。
      */
     fun appMuter(shell: IAnztdroidShell, audio: AudioMute): AppMuter {
         val pm = service.packageManager
@@ -172,12 +163,9 @@ internal class PhoneRuntime(
         )
     }
 
-    /** 任务所属的用户 → 静音按哪一份:本来那份(或读不到)为 null,另一份用户里的为那个用户编号。 */
     fun copyUser(userId: Int): Int? = userId.takeIf { it >= 0 && it != AppCopyReader.myUser }
 
     /**
-     * 系统在用户主屏上问打开哪一个(见 [AndroidScreen.userPick]):停在这里,胶囊上请用户在屏幕上选一下,选好自动接着做;
-     * 选出来的 App 要用户亲手处理的,留在主屏,请用户处理好了点继续。不在等时直接返回。
      */
     suspend fun awaitUserPick(screen: AndroidScreen, gate: TaskGate, setWaiting: (TaskState?) -> Unit) {
         val pick = screen.userPick.value ?: return
@@ -188,7 +176,6 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 目标 App 换了就静音(启动前多半已静上,这里补上没静成的),并盯着它有没有被用户挪到主屏。
      */
     fun watchTarget(p: PhoneSide, states: DeviceStateWatcher) {
         val side = sideScope() ?: return
@@ -221,8 +208,6 @@ internal class PhoneRuntime(
     }
 
     /**
-     * 用户在浏览器页上亲手摸了借给这个任务的页面:正在干活时马上显示暂停,下一个会改动屏幕的工具之前停下,
-     * 用户点「继续」再接着做(见 [TaskGate.onUserOnPage])。等用户回答、接管中等别的状态不动。主线程。
      */
     fun userOnPage() {
         if (state._state.value !is TaskState.Running) return
@@ -231,14 +216,12 @@ internal class PhoneRuntime(
         publish(state._state.value)
     }
 
-    /** 主屏上该包最上面那个窗口的标题;窗口按从上到下排列。 */
     fun mainWindowTitle(a11y: ScreenAccessibility, packageName: String): String? = runCatching {
         a11y.windowsOn(Display.DEFAULT_DISPLAY).firstNotNullOfOrNull { w ->
             w.title?.toString()?.takeIf { it.isNotBlank() && w.root?.packageName?.toString() == packageName }
         }
     }.getOrNull()
 
-    /** 沙箱这一步的说明写到任务卡片上(当前这一步的 note)。 */
     fun sandboxNote(text: String) {
         val s = state._state.value as? TaskState.Running ?: return
         publish(s.copy(note = text))
@@ -247,8 +230,6 @@ internal class PhoneRuntime(
     fun sandboxOnline() = (sandbox().status() as? SandboxStatus.Ready)?.network == true
 
     /**
-     * 等另一个任务放开 [app] 的这段时间:对外的进展写「等另一个任务用完 [app]」,仍是 Running,不是暂停、也不要你处理;
-     * 等完(放开了、等不到、被停掉)把等之前那一句放回去。等之前不在干活(比如已经停下来要你处理)就不改。
      */
     suspend fun <T> waitingForApp(app: String, wait: suspend () -> T): T {
         val before = state._state.value as? TaskState.Running ?: return wait()
@@ -268,7 +249,6 @@ internal class PhoneRuntime(
 
     private companion object {
         const val TAG = "AnztdroidTask"
-        /** anztdroid 屏上的前台 App 两次重读之间至少隔这么久。 */
         const val FOREGROUND_GAP_MS = 300L
     }
 }

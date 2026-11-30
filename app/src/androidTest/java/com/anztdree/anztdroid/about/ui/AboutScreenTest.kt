@@ -87,7 +87,6 @@ class AboutScreenTest {
             scrollTo(t)
             compose.onNodeWithText(t).assertIsDisplayed()
         }
-        // 许可证只在页脚,不再单独一行
         compose.onAllNodesWithText("开源许可").assertCountEquals(0)
     }
 
@@ -120,7 +119,6 @@ class AboutScreenTest {
         assertEquals(listOf("issue://prefilled"), calls.urls)
     }
 
-    /** 「复制诊断信息」先打开预览:整段文字看得见,点「复制」才进剪贴板。 */
     @Test
     fun feedbackDiagnosticsPreviewsThenCopies() {
         about()
@@ -140,7 +138,6 @@ class AboutScreenTest {
         assertEquals(sampleDiagnostics, clip)
     }
 
-    /** 联系作者面板:作者微信码、提示和保存按钮都在,点保存走一次回调。 */
     @Test
     fun groupRowOpensGroupSheet() {
         val calls = about()
@@ -259,7 +256,6 @@ class AboutScreenTest {
         assertEquals(listOf(AnztdroidLinks.RELEASES), calls.urls)
     }
 
-    /** 侧栏最底下一行:设置靠左;有新版时右边才出现「更新」带红点(红点在最右边),点它进「关于 anztdroid」。 */
     @Test
     fun drawerFooterShowsUpdateOnlyWhenAvailable() {
         val calls = mutableListOf<String>()
@@ -277,14 +273,12 @@ class AboutScreenTest {
         compose.onNodeWithText("更新").assertIsDisplayed()
         compose.onNodeWithTag("update-dot", useUnmergedTree = true).assertExists()
         val footer = compose.onNodeWithTag("drawer-footer").getUnclippedBoundsInRoot()
-        // 量文字本身(未合并的树):合并后的可点行节点比文字宽,量它判断不了左右半边
         val settings = compose.onNodeWithText("设置", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val update = compose.onNodeWithText("更新", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val dot = compose.onNodeWithTag("update-dot", useUnmergedTree = true).getUnclippedBoundsInRoot()
         val mid = (footer.left + footer.right) / 2
         assertTrue(settings.right < mid)
         assertTrue(update.left > mid)
-        // 更新那一项贴着右边:红点离行的右边只隔两层内边距(行 12dp + 项 12dp)
         assertTrue(footer.right - dot.right <= 25.dp)
         compose.onNodeWithText("设置").performClick()
         compose.onNodeWithText("更新").performClick()
@@ -306,7 +300,6 @@ class AboutScreenTest {
         compose.onAllNodesWithTag("update-dot", useUnmergedTree = true).assertCountEquals(0)
     }
 
-    /** 设置首页「关于 anztdroid」一行:有新版写「x 可更新」带红点。 */
     @Test
     fun settingsAboutRowShowsUpdate() {
         compose.setContent {

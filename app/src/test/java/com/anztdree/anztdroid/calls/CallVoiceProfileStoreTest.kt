@@ -99,7 +99,6 @@ class CallVoiceProfileStoreTest {
         assertTrue(runCatching { store.save(openAi.copy(id = volc.id)) }.isFailure)
         assertTrue(runCatching { store.save(openAi, VolcRealtimeCredentials(appId = "app", accessKey = "legacy")) }.isFailure)
         val saved = store.save(openAi, credentials("openai-test"))
-        // 兼容 OpenAI Realtime 的服务(如阿里云 Token Plan)可以填自己的 wss 地址
         assertEquals("wss://voice.example.com", store.save(saved.copy(endpoint = "wss://voice.example.com")).endpoint)
         val reopened = store(backend)
         assertEquals(CallVoiceProtocol.VOLC_DUPLEX, reopened.get(volc.id)?.protocol)

@@ -3,9 +3,6 @@ package com.anztdree.anztdroid.core.model
 import com.anztdree.anztdroid.core.agent.AgentLoop
 
 /**
- * 插话打断流式回复之后发给模型的历史(见 AgentLoop.keepInterrupted):用户的话,
- * 被打断的那段只有文字的回复(句子可能断在半截,不带思考和调用),接着插话和运行时状态两条用户消息。
- * 各服务商的适配器都要把它原样转成合法的请求。
  */
 internal object InterruptedHistory {
     const val ASK = "详细介绍一下光合作用"

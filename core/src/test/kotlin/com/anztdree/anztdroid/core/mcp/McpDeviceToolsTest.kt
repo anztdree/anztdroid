@@ -77,7 +77,7 @@ class McpDeviceToolsTest {
         val unlock = """{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"mika_unlock_device","arguments":{}}}"""
         assertTrue(post(list, true).contains("mika_unlock_device"))
         val hidden = post(list, false)
-        assertTrue(hidden.contains("mika_run_task"))
+        assertTrue(hidden.contains("anztdroid_run_task"))
         for (name in listOf("mika_device_state", "mika_wake_device", "mika_unlock_device")) assertFalse(hidden.contains(name))
         assertFalse(post(unlock, false).contains("\"unlocked\""))
         assertFalse(get("/api/v1", false).body.toString(Charsets.UTF_8).contains("device_state"))

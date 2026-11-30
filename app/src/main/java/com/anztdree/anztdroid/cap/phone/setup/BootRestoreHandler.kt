@@ -7,8 +7,6 @@ import com.anztdree.anztdroid.cap.phone.PhoneServices
 import kotlinx.coroutines.launch
 
 /**
- * 开机广播。只有用户打开了「重启后自动恢复」、并且 anztdroid 还拿着修改系统设置的授权时才动手,
- * 其余情况什么都不做(判断在 [BuiltinShellRecovery.restoreAfterBoot])。
  */
 open class BootRestoreHandler : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {

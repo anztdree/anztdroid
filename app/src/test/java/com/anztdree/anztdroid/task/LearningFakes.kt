@@ -14,7 +14,6 @@ import com.anztdree.anztdroid.core.learn.skills.PersonalSkill
 import com.anztdree.anztdroid.core.learn.skills.PersonalSkills
 import com.anztdree.anztdroid.core.learn.skills.SkillStatus
 
-/** 按顺序回复固定文字的模型;记下每次请求。 */
 class TextModel(vararg replies: String) : ChatModel {
     override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 64_000, reasoning = false)
     private val queue = replies.toMutableList()

@@ -49,8 +49,6 @@ import com.anztdree.anztdroid.settings.ui.models.refresh
 private val allowanceClient by lazy { ProviderAllowanceClient(ProviderStore.modelHttp) }
 
 /**
- * 一家服务商一次余额查询的状态:从加载中到有值(或查不到为 null)。
- * [updated] 是上次查到的时刻,跨手动刷新保留(刷新中、刷新失败都还显示上一次的时间),换 Key 才清掉。
  */
 internal class AllowanceQuery internal constructor(source: AllowanceSource?, lastUpdated: MutableState<Instant?>) {
     var value: ProviderAllowance? by mutableStateOf(null)
@@ -59,9 +57,6 @@ internal class AllowanceQuery internal constructor(source: AllowanceSource?, las
 }
 
 /**
- * 挂在组合上查一遍这家服务商的额度:打开所在界面才跑,Key 版本([revision])或手动 [refresh]
- * 变了作废重来;列表和密钥可能已更新、界面还没来得及重组时,结果经 [ProviderStore.matchesAllowanceConnection]
- * 核对后才落地。没有查询源([source] 为 null)不跑,loading 保持 false。
  */
 @Composable
 internal fun rememberAllowanceQuery(
@@ -82,7 +77,6 @@ internal fun rememberAllowanceQuery(
                 Log.w("AnztdroidAllowance", "服务商额度请求无效（${source.name}）")
                 null
             }
-            // 列表和密钥版本可能已更新，但界面还没来得及重组。
             if (store.matchesAllowanceConnection(provider, revision)) {
                 query.value = result
                 if (result != null) query.updated = Instant.now()

@@ -26,14 +26,7 @@ import java.lang.reflect.Proxy
 import kotlin.system.exitProcess
 
 /**
- * 内置助手进程的入口。anztdroid 经本机无线调试(adbd 的 exec: 服务)以 shell 身份启动它:
- * `CLASSPATH=<base.apk> app_process /system/bin --nice-name=<包名>:helper com.anztdree.anztdroid.shell.HelperMain <包名> <anztdroid 的 uid> <签名指纹>`,
- * 一次性口令从标准输入读一行(见 [HelperHandoff.command])。电脑经 USB 调试跑「用电脑启动」脚本时起的也是它,命令和参数相同
- * (见 [HelperHandoff.usbScript]);已 root 的手机上经 `su 2000 -c` 以 shell 身份起的也是它(见 [HelperHandoff.rootCommand])。
  *
- * 特权逻辑全在 [ShellService];这里只负责把它的 Binder 交给 anztdroid,并且在 anztdroid 进程结束后不退出:
- * 撤掉 anztdroid 留下的改动,等 anztdroid 再起来时重新交接。anztdroid 死后一会儿还没回来、而它交来的心愿([RestoreWish])要拉起来时,
- * 把它的无障碍服务写回系统列表,再经交接用的 provider 把它的进程拉起来(见 [HelperRestorePolicy])。
  */
 object HelperProcess {
     private const val TAG = "AnztdroidHelper"
@@ -47,7 +40,6 @@ object HelperProcess {
         val packageName = args[0]
         val appUid = args[1].toIntOrNull() ?: exitProcess(2)
         val certPin = args[2]
-        // 读完就关:标准输入只用来递口令
         val launchNonce = runCatching { System.`in`.bufferedReader().readLine()?.trim() }.getOrNull()
         runCatching { System.`in`.close() }
         if (launchNonce.isNullOrEmpty()) {
@@ -55,10 +47,8 @@ object HelperProcess {
             exitProcess(2)
         }
         if (Process.myUid() == ROOT_UID) relaunchAsShell(args, launchNonce)
-        // ShellContext 自建 ActivityThread 时要有主线程 Looper
         Looper.prepareMainLooper()
         val service = ShellService(allowedUid = appUid)
-        // 上次在静音中被杀、没来得及恢复的 App,先把声音还回去
         service.recoverMuted()
         val helper = Helper(service, packageName, appUid, certPin)
         helper.start(launchNonce)
@@ -68,8 +58,6 @@ object HelperProcess {
     private const val ROOT_UID = 0
 
     /**
-     * adbd 本身是 root(adb root、ROM 开了 root 调试)时,无线调试拉起来的助手是 uid 0;anztdroid 只收 shell 交来的助手。
-     * Binder 认的是进程打开 /dev/binder 时的身份,本进程里改 uid 不算数:先降成 shell,再以 shell 身份另起一个助手,把口令交给它。
      */
     private fun relaunchAsShell(args: Array<String>, nonce: String): Nothing {
         try {
@@ -96,17 +84,12 @@ object HelperProcess {
         private val context: Context = ShellContext.create()
         private val authority = HelperHandoff.authority(packageName)
         private val userId = appUid / PER_USER_RANGE
-        /** 交接、anztdroid 死亡处理都排在这一条线程上,彼此不交错,也不堵主线程。 */
         private val worker = Handler(HandlerThread("helper-handoff").apply { start() }.looper)
-        /** 下次交接用的口令(anztdroid 上次收下时换发的)。 */
         private var nonce: String? = null
-        /** anztdroid 进程交给我们的令牌;为 null 表示 anztdroid 现在不在。 */
         private var appToken: IBinder? = null
         private var retrying = false
-        /** anztdroid 最后交来的心愿;助手刚起来时什么都不做。 */
         private var wish = RestoreWish.NONE
         private val restorePolicy = HelperRestorePolicy()
-        /** 每次 anztdroid 死去加一:等的这一会儿里 anztdroid 回来又死了,前一次的等待作废。 */
         private var deaths = 0
 
         init {
@@ -122,7 +105,6 @@ object HelperProcess {
         fun start(launchNonce: String) = worker.post {
             when (deliver(launchNonce)) {
                 Outcome.Accepted -> {
-                    // anztdroid 收下了这一个:之前起的(或残留的)助手实例都该走了
                     killOtherInstances()
                     watchUid()
                 }
@@ -133,11 +115,9 @@ object HelperProcess {
 
         private enum class Outcome { Accepted, Rejected, Failed }
 
-        /** 经 ActivityManager 拿 anztdroid 的 provider(同 `content call` 的做法),把 Binder 和自报的 uid/pid 交过去。 */
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         private fun deliver(n: String?): Outcome {
             if (n == null) return Outcome.Rejected
-            // 包名和 uid 可能被重装的别的 App 占用:签名对不上就不交 Binder,撤掉改动退出
             if (!signedAsPinned()) {
                 Log.e(TAG, "$packageName is missing or not signed with the pinned certificate; exiting")
                 runCatching { service.releaseAll() }
@@ -155,7 +135,6 @@ object HelperProcess {
                 return Outcome.Failed
             } ?: return Outcome.Failed
             try {
-                // 同名 authority 只可能属于一个包;还是核对一下,不把 Binder 交给 anztdroid 以外的 App
                 val info = holder.javaClass.getField("info").get(holder) as? ProviderInfo
                 if (info == null || info.packageName != packageName || info.applicationInfo?.uid != appUid) {
                     Log.e(TAG, "provider $authority does not belong to $packageName/$appUid")
@@ -174,7 +153,6 @@ object HelperProcess {
                         putLong(HelperHandoff.KEY_GAVE_UP_AT, r.gaveUpAtMs)
                     }
                 }
-                // 带 AttributionSource 的 provider 调用从 Android 12 起才有;更早的系统交接不了
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                     Log.w(TAG, "handoff needs Android 12+")
                     return Outcome.Failed
@@ -210,7 +188,6 @@ object HelperProcess {
             }
         }
 
-        /** anztdroid 进程没了:它建的屏、静音、剪贴板改动跟着撤掉(和服务结束时一样),助手本身留着。 */
         private fun onAppDied(token: IBinder) {
             if (appToken !== token) return
             appToken = null
@@ -225,9 +202,6 @@ object HelperProcess {
         }
 
         /**
-         * anztdroid 死了一会儿还没回来:按它最后交来的心愿决定拉不拉。拉的话先写回无障碍服务(被强行停止时系统会把它拿掉),
-         * 再重新交接:拿 anztdroid 的 provider 时系统会把它的进程起来(provider 不受后台启动限制,也不显示界面),
-         * Application 照常创建,胶囊和别的服务跟着起来。shell 能拿任意 App 的 provider(`content` 命令用的同一条路)。
          */
         private fun maybeRestore() {
             val now = System.currentTimeMillis()
@@ -245,7 +219,6 @@ object HelperProcess {
             redeliver(0)
         }
 
-        /** 强行停止会由系统记下 stopped 标记;读取失败时不猜,维持原有的异常恢复路径。 */
         private fun forceStopped(): Boolean = runCatching {
             val info = context.packageManager.getApplicationInfo(packageName, 0)
             info.flags and android.content.pm.ApplicationInfo.FLAG_STOPPED != 0
@@ -254,7 +227,6 @@ object HelperProcess {
             false
         }
 
-        /** 把 anztdroid 的无障碍服务追加回系统列表、打开总开关;别的服务不动。失败只记日志,照样去拉 anztdroid(它起来后自己还会修)。 */
         private fun restoreAccessibility() {
             val me = PermissionCommands.accessibilityService(packageName)
             val current = service.runCommand(PermissionCommands.READ_ACCESSIBILITY).getString("output")
@@ -274,20 +246,15 @@ object HelperProcess {
                 .invoke(context.packageManager, packageName, 0, userId)
             true
         }.getOrElse { t ->
-            // 包不在了才退出;反射不可用时看不清,当作还在
             val cause = (t as? java.lang.reflect.InvocationTargetException)?.targetException ?: t
             cause !is android.content.pm.PackageManager.NameNotFoundException
         }
 
         /**
-         * 盯着 anztdroid 的 uid:进程重新起来时(从不存在变成任一状态)系统会报一次,这时把 Binder 再交过去。
-         * 用的是 ActivityManager 的 uid 重要性监听(要 PACKAGE_USAGE_STATS,shell 有),回调在 binder 线程。
-         * 注册不上时由 anztdroid 那边兜底:等不到交接就经 adbd 另起一个助手,新的收下后会结束这个。
          */
         @SuppressLint("PrivateApi", "DiscouragedPrivateApi")
         private fun watchUid() {
             runCatching {
-                // 用 shell 包名的上下文建 ActivityManager:注册时系统按调用方包名核对权限
                 val manager = ActivityManager::class.java.getDeclaredConstructor(Context::class.java, Handler::class.java)
                     .apply { isAccessible = true }.newInstance(context, worker)
                 val listenerClass = Class.forName("android.app.ActivityManager\$OnUidImportanceListener")
@@ -310,12 +277,10 @@ object HelperProcess {
             worker.post { if (appToken == null && !retrying) redeliver(0) }
         }
 
-        /** 重新交接;provider 暂时不可用时隔一会儿再试几次,还不行就等下一次 anztdroid 起来。 */
         private fun redeliver(attempt: Int) {
             if (appToken != null) return
             when (deliver(nonce)) {
                 Outcome.Accepted -> retrying = false
-                // anztdroid 不认这个助手了(重装过、解除了配对、或者已经换了新的):退出
                 Outcome.Rejected -> exitProcess(0)
                 Outcome.Failed -> {
                     retrying = attempt + 1 < RETRY_DELAYS_MS.size
@@ -324,7 +289,6 @@ object HelperProcess {
             }
         }
 
-        /** 现在装着的 [packageName] 仍是这个 uid、签名证书指纹与启动时 anztdroid 给的一致。看不清一律当不一致。 */
         @SuppressLint("DiscouragedPrivateApi")
         private fun signedAsPinned(): Boolean = runCatching {
             val pm = context.packageManager
@@ -339,7 +303,6 @@ object HelperProcess {
             false
         }
 
-        /** 只认进程名完全相同的同 uid 进程:别的 app_process 不能误伤。 */
         private fun killOtherInstances() {
             val me = Process.myPid()
             val name = HelperHandoff.processName(packageName)

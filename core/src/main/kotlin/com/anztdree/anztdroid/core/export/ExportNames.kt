@@ -1,6 +1,5 @@
 package com.anztdree.anztdroid.core.export
 
-/** 文件名与包内路径的清洗;规则和现有分享/附件保持同一方向,但这里不依赖沙箱能力包。 */
 object ExportNames {
     const val MAX_NAME = 120
     const val MAX_NAME_BYTES = 240
@@ -19,7 +18,6 @@ object ExportNames {
         return fit(cleaned)
     }
 
-    /** 按字符数和 UTF-8 字节数截短,保留扩展名和字符边界。 */
     fun fit(name: String): String = fit(name, "")
 
     private fun fit(name: String, suffix: String): String {
@@ -40,7 +38,6 @@ object ExportNames {
         return prefix.trimEnd() + suffix + ext
     }
 
-    /** 同名时加「 (2)」「 (3)」……,扩展名留在最后。 */
     fun unique(name: String, used: MutableSet<String>): String {
         val fitted = fit(name)
         if (used.add(fitted)) return fitted
@@ -74,7 +71,6 @@ object ExportNames {
         return out.toString()
     }
 
-    /** zip 条目只接受相对路径;拒绝绝对路径、反斜杠、`.`/`..` 段、盘符和空段。 */
     fun entryPath(path: String): String {
         require(path.isNotBlank()) { "empty entry path" }
         require(!path.startsWith("/") && !path.startsWith("\\")) { "absolute entry path: $path" }

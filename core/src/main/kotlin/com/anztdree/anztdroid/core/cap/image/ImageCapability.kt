@@ -8,7 +8,6 @@ import com.anztdree.anztdroid.core.prompt.Prompts
 import com.anztdree.anztdroid.core.tool.AgentTool
 import com.anztdree.anztdroid.core.tool.ToolContext
 
-/** 图片能力:生成、改图、存相册。没有配置图片模型时整个能力不装,工具也不发给模型。 */
 const val IMAGE = "image"
 
 internal class ImageCapability(
@@ -34,7 +33,6 @@ internal class ImageCapability(
         ctx[KEY] = this
     }
 
-    /** 本任务已经生成/要生成的张数;超过上限时工具直接拒绝,不去花服务商的钱。 */
     @Synchronized fun reserve(count: Int): Boolean {
         if (count < 1 || used + count > maxPerTask) return false
         used += count

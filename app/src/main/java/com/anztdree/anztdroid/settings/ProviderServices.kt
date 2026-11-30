@@ -50,34 +50,25 @@ import com.anztdree.anztdroid.settings.ProviderStore.Companion.PROBE_MAX_TOKENS
 import com.anztdree.anztdroid.settings.ProviderStore.Companion.adapterFor
 import com.anztdree.anztdroid.settings.ProviderStore.Companion.get
 
-// 服务商存储:主动任务计量、搜索接地、语音与图像模型、探测与列模型
 /**
- * 主动能力用的模型:轻量模型,没有时用主模型;用量记在 [UsagePurpose.Proactive] 名下。
- * 每次请求前只查主动能力自己的每日预算(见 [ProactiveBudget]),不查也不占服务商的每日预算。
  */
 fun ProviderStore.proactiveModel(session: ModelSession = ModelSession.fresh(), call: ProactiveCall = ProactiveCall.Triage): ChatModel? =
     proactiveTargeted(call, session)?.model
 
-/** [proactiveModel] 实际会用的服务商和模型(同样先轻量、后主模型);不建模型、不读 Key。界面据此请用户确认。 */
 fun ProviderStore.proactiveTarget(): TriageTarget? = proactiveConfig()?.let { (_, cfg) -> targetOf(cfg) }
 
 /**
- * 主动能力的模型(同 [proactiveModel]),连同建它用的那条配置对应的服务商和模型:两样出自同一次读配置。
- * 发请求前对着这个目标查同意,中间换了模型也不会把通知文字发给没同意过的那个。
- * [call] 是这次要发哪一种请求:回复上限跟着它定(见 [ProactiveModelSetup])。没有默认值:漏了它,回复长的那几种就会悄悄用上短上限。
  */
 fun ProviderStore.proactiveTargeted(call: ProactiveCall, session: ModelSession = ModelSession.fresh()): TargetedModel? =
     proactiveConfig()?.let { (role, cfg) ->
         TargetedModel(targetOf(cfg), meteredWith(cfg, role, session, UsagePurpose.Proactive, ::checkProactiveBudget, call, ::checkProactiveRetry))
     }
 
-/** 主动能力用的那条配置和它的用途:轻量模型,没有时用主模型。只读一次配置。 */
 internal fun ProviderStore.proactiveConfig(): Pair<ModelRole, ProviderConfig>? =
     configFor(ModelRole.Light)?.let { ModelRole.Light to it } ?: configFor(ModelRole.Main)?.let { ModelRole.Main to it }
 
 internal fun ProviderStore.targetOf(cfg: ProviderConfig) = TriageTarget(cfg.providerId, provider(cfg.providerId)?.name ?: cfg.name, cfg.model)
 
-/** 用 [cfg](已按 [role] 取出的那条配置)建模型,套好计量。[effortOverride] 为组里成员各自的思考档位。 */
 internal fun ProviderStore.meteredWith(
     cfg: ProviderConfig, role: ModelRole, session: ModelSession, purpose: UsagePurpose, beforeCall: (UsageSource) -> Unit,
     call: ProactiveCall = ProactiveCall.Triage,
@@ -98,7 +89,6 @@ internal fun ProviderStore.meteredWith(
         compactionEveryRounds = TEMP_COMPACTION_EVERY_ROUNDS,
     ))
     val roleEffort = if (useRoleEffort) effortOverride ?: _roles.value.reasoningEffort(role) else effortOverride
-    // 主动能力:思考取服务商写明的最低档;回复短的那两种请求另设上限(见 ProactiveModelSetup)
     val (effort, cap) = if (purpose == UsagePurpose.Proactive) {
         ProactiveModelSetup.of(adapterFor(cfg, listed?.endpoint).first, ReasoningOptions.of(cfg, listed), roleEffort, call)
     } else roleEffort to null
@@ -110,15 +100,11 @@ internal fun ProviderStore.meteredWith(
 }
 
 /**
- * 主动能力的调用只查它自己的每日预算:整份的硬上限(Token 上限,和跟着它算的请求次数上限,见 [ProactiveBudget.check])。
- * 判定只用其中的一部分,那是 [com.anztdree.anztdroid.proactive.TriageRunner] 自己先停,不在这里。
  */
 @Suppress("UNUSED_PARAMETER")
 internal fun ProviderStore.checkProactiveBudget(source: UsageSource) = ProactiveBudget.check(proactiveUsage(), proactiveLimit(), proactiveCalls())
 
 /**
- * 同一次调用里再发一个请求之前:这次调用已经发出的 [started] 个还没记进账本,加上再查。
- * 不然只剩最后一次额度时,一次调用里的兼容重试会把次数上限顶过去。
  */
 @Suppress("UNUSED_PARAMETER")
 internal fun ProviderStore.checkProactiveRetry(source: UsageSource, started: Int) =
@@ -186,8 +172,6 @@ fun ProviderStore.googleGroundingSearch(session: ModelSession = ModelSession.fre
     }
 
 /**
- * 声音模型:地址、Key、请求头取这家服务商;不套对话模型的计量(朗读用量由调用方另记)。
- * 服务商不存在或地址不合法时为 null。合成比一句话慢，读超时放到 120 秒。
  */
 fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): TtsModel? {
     val p = provider(choice.providerId) ?: return null
@@ -204,8 +188,6 @@ fun ProviderStore.ttsModel(choice: VoiceChoice, capabilities: TtsCapabilities): 
 }
 
 /**
- * 图片生成用的模型:地址、Key、请求头都取这家服务商;不套对话模型的计量(图片用量由调用方另记)。
- * 服务商、模型或协议缺失时为 null。图比一句话慢,读超时放到 180 秒。
  */
 fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilities): ImageModel? {
     val p = provider(choice.providerId) ?: return null
@@ -220,9 +202,6 @@ fun ProviderStore.imageModel(choice: ImageChoice, capabilities: ImageCapabilitie
 }
 
 /**
- * 视频生成用的模型:只有选择对得上一家能生成视频的服务商([VideoProviders.resolve] 为 Ready)才建;
- * 地址、Key、请求头取这家服务商,协议和模型能力由它的 [com.anztdree.anztdroid.core.model.VideoBackend] 决定。
- * 不套对话模型的计量。没有 Key 或 Key 含有不能放进请求头的字符时为 null。提交和轮询都是短请求,结果另行下载。
  */
 fun ProviderStore.videoModel(choice: VideoChoice?): VideoModel? {
     val ready = VideoProviders.resolve(choice, providers.value) as? VideoSelection.Ready ?: return null
@@ -235,10 +214,6 @@ fun ProviderStore.videoModel(choice: VideoChoice?): VideoModel? {
 }
 
 /**
- * 用户确认测试指定模型后，按真实任务的适配器和请求头建出 [model]，
- * 带一个无参数的工具([PROBE_TOOL])、请它调用;回复限得很短(协议允许的话,见 [buildModel])。
- * 回了工具调用为 [ProbeResult.ToolCalled],只回了话为 [ProbeResult.NoToolCall],请求失败带着服务端的报错原样返回。
- * 不计量:这几个 token 不属于任何用途。会话号用新的,不属于任何对话。超时由调用方管。
  */
 suspend fun ProviderStore.probe(
     kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String?,
@@ -260,17 +235,14 @@ suspend fun ProviderStore.probe(
     }
 }
 
-/** 服务商最近一次列出的这个模型(单独指定的接口、写明的思考方式等);每次建模型时现查,重新列过就用新的。 */
 internal fun ProviderStore.listedOf(cfg: ProviderConfig): ListedModel? =
     provider(cfg.providerId)?.models?.firstOrNull { it.id == cfg.model }
 
-/** 列出这个服务商的可用模型(见 [ModelCatalog]);不属于任何对话,声明了会话头的用新的会话号。 */
 suspend fun ProviderStore.listModels(kind: ProviderConfig.Kind, baseUrl: String, apiKey: String?, sessionHeader: String? = null): ModelListResult {
     val probeKey = apiKey?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() ?: it }
     return modelLister(kind, baseUrl, probeKey, headers(sessionHeader, ModelSession.fresh()))
 }
 
-/** 重新列一个已连接服务商的模型:用存着的 Key;订阅登录用访问令牌(快过期先换新的)。 */
 suspend fun ProviderStore.listModels(p: Provider): ModelListResult {
     if (p.kind != ProviderConfig.Kind.ChatGpt && p.kind != ProviderConfig.Kind.Xai) {
         val key = activeApiKey(p.id) ?: providerKey(p.id)?.let { KeyPoolManager.shared.parseKeys(it).firstOrNull() }

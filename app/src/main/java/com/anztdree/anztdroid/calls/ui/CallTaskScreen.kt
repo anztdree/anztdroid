@@ -203,7 +203,6 @@ internal fun CallTaskScreen(
         }
     }
 
-    // 三个可选项收在一行里;填过的草稿(例如从记录里复用)直接展开
     val filledExtras = listOf(questions.isNotEmpty(), draft.context.isNotBlank(), draft.constraints.isNotBlank()).count { it }
     val anyExtra = filledExtras > 0
     var extrasOpen by rememberSaveable { mutableStateOf(false) }
@@ -311,8 +310,6 @@ internal fun CallTaskScreen(
 }
 
 /**
- * 分组里的输入行:左边图标块,右边无边框的输入框(空时显示 [placeholder]),出错时下面一行红字。
- * 和同组的 [ListRow] 共用一条左边线。
  */
 @Composable
 private fun CallFieldRow(

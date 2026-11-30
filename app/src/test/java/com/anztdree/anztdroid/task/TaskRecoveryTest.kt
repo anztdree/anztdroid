@@ -14,7 +14,6 @@ class TaskRecoveryTest {
         override fun setMode(packageName: String, mode: String): Boolean { modes[packageName] = mode; return true }
     }
 
-    // Review Focus 5:两个任务各自静音了自己的 App,进程被杀;下次启动两份记录都要恢复
     @Test fun restoresAllMutedPackagesOfAllRuns() {
         val audio = FakeAudio(mutableMapOf("settings.app" to "allow", "clock.app" to "default"))
         val a = MemoryMarker()
@@ -29,7 +28,6 @@ class TaskRecoveryTest {
         assertNull(b.saved)
     }
 
-    // 第二个任务开工时的恢复不能动还在跑的第一个任务的静音
     @Test fun leavesLiveRunsAlone() {
         val audio = FakeAudio(mutableMapOf("settings.app" to "allow"))
         val a = MemoryMarker()
@@ -78,7 +76,6 @@ class TaskRecoveryTest {
         override fun decrypt(data: ByteArray) = encrypt(data)
     }
 
-    // Focus 5 的剪贴板一半:anztdroid 借着剪贴板粘贴时被杀,下次启动把用户原来的文字还回去;留底是加密的,用完即删
     @Test fun restoresClipboardFromEncryptedBackupAfterKill() {
         var stored: String? = null
         val backup = ClipBackup({ stored }, { stored = it }, XorCipher())
@@ -92,7 +89,6 @@ class TaskRecoveryTest {
         })
         assertEquals(listOf("用户原来的文字" to "anztdroid 要粘贴的"), restored)
         assertNull(stored)
-        // 没有留底就什么也不做
         assertTrue(TaskRecovery.restoreClip(backup) { _, _ -> error("nothing to restore") })
     }
 

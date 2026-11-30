@@ -11,20 +11,19 @@ class BrowserIdentityTest {
 
     @Test
     fun userBrowsingDefaultsToMobile() {
-        assertTrue(BrowserIdentity.mobile(loginForMika = false, agentMobile = false, userDesktop = false))
-        // Agent 那边用哪一版不影响平常浏览
-        assertTrue(BrowserIdentity.mobile(loginForMika = false, agentMobile = true, userDesktop = false))
+        assertTrue(BrowserIdentity.mobile(loginForAssistant = false, agentMobile = false, userDesktop = false))
+        assertTrue(BrowserIdentity.mobile(loginForAssistant = false, agentMobile = true, userDesktop = false))
     }
 
     @Test
     fun perSiteOverrideSwitchesToDesktop() {
-        assertFalse(BrowserIdentity.mobile(loginForMika = false, agentMobile = true, userDesktop = true))
+        assertFalse(BrowserIdentity.mobile(loginForAssistant = false, agentMobile = true, userDesktop = true))
     }
 
     @Test
     fun loginForAnztdroidUsesTheAgentIdentity() {
-        assertFalse(BrowserIdentity.mobile(loginForMika = true, agentMobile = false, userDesktop = false))
-        assertTrue(BrowserIdentity.mobile(loginForMika = true, agentMobile = true, userDesktop = true))
+        assertFalse(BrowserIdentity.mobile(loginForAssistant = true, agentMobile = false, userDesktop = false))
+        assertTrue(BrowserIdentity.mobile(loginForAssistant = true, agentMobile = true, userDesktop = true))
     }
 
     @Test
@@ -42,7 +41,6 @@ class BrowserIdentityTest {
         assertTrue(m.isDesktop("m.example.com"))
         assertFalse(m.isDesktop("example.org"))
         assertTrue(UserSiteModes(tmp.root).isDesktop("shop.example.com"))
-        // 在子域名上换回手机版:连上级的记录一起去掉
         m.set("m.example.com", false)
         assertFalse(m.isDesktop("example.com"))
         assertFalse(UserSiteModes(tmp.root).isDesktop("m.example.com"))

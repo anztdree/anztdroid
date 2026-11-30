@@ -8,7 +8,6 @@ class NebulaColorTest {
     private fun argb(r: Int, g: Int, b: Int, a: Int = 255) = (a shl 24) or (r shl 16) or (g shl 8) or b
 
     @Test fun vividPixelsWinOverWhiteBackground() {
-        // 白底上一块红:取红,不被白底冲淡
         val px = IntArray(100) { if (it < 30) argb(230, 40, 50) else argb(255, 255, 255) }
         val c = dominantColor(px)
         assertEquals(230, (c shr 16) and 0xFF)

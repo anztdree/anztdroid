@@ -20,7 +20,6 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
-/** 电脑能用的工具:只给高层的「把事交给 anztdroid」,具体怎么做由手机上的 anztdroid 自己决定。 */
 class McpTaskTools(
     private val service: RemoteTaskService,
     device: DeviceAccess? = null,
@@ -38,7 +37,7 @@ class McpTaskTools(
     val tools: List<Tool> = listOf(
         Tool(RUN, "Hand anztdroid a task to do on the Android phone. anztdroid runs its own agent on the phone (apps, web, files) " +
             "and records the task in a conversation the user can see in the app. Returns a task_id right away; " +
-            "follow it with mika_wait_task. Payments and confirmations are never approved over MCP.",
+            "follow it with anztdroid_wait_task. Payments and confirmations are never approved over MCP.",
             schema(required = listOf("goal")) {
                 putJsonObject("goal") { put("type", "string"); put("description", "What to get done, in plain words, as you would tell a person.") }
                 putJsonObject("request_id") {
@@ -68,7 +67,7 @@ class McpTaskTools(
                 putJsonObject("text") { put("type", "string"); put("description", "The answer.") }
             }, readOnly = false),
         Tool(STEER, "Add instructions to a running remote task, keeping its task_id and context. " +
-            "Accepted means queued, not executed; check steers in mika_task_status for the message_id. " +
+            "Accepted means queued, not executed; check steers in anztdroid_task_status for the message_id. " +
             "Does not answer questions, approve payments, resume paused tasks, or start a new task.",
             schema(required = listOf("task_id", "text")) {
                 taskIdProp()
@@ -82,7 +81,6 @@ class McpTaskTools(
             }, readOnly = true),
     ) + deviceTools?.tools.orEmpty() + callTools?.tools.orEmpty()
 
-    /** MCP 的工具定义(tools/list 的一项)。 */
     fun definitions(): JsonArray = buildJsonArray {
         tools.forEach { t ->
             add(buildJsonObject {
@@ -100,7 +98,6 @@ class McpTaskTools(
 
     fun has(name: String) = tools.any { it.name == name }
 
-    /** 只做协议参数转换和 MCP 展示;业务规则由两个入口共用的 service 执行。 */
     suspend fun call(name: String, args: JsonObject): JsonObject = try {
         when (name) {
             RUN -> {
@@ -136,7 +133,6 @@ class McpTaskTools(
                 }
             }
             else -> {
-                // 会动手机的设备与通话工具:暂停时和任务工具同样拒;读状态、挂断、交还听筒照常
                 if (name in PAUSE_REFUSED) service.paused.refuseRemote()
                 if (deviceTools?.tools?.any { it.name == name } == true) deviceTools.call(name, args)
                 else if (callTools?.tools?.any { it.name == name } == true) callTools.call(name, args)
@@ -144,13 +140,12 @@ class McpTaskTools(
             }
         }
     } catch (e: RemoteTaskError) {
-        // 按错误类型换回原 MCP 客户端看到的说法(带 MCP 工具名);共用服务不包含 MCP 命令名。
         throw ToolError(when (e) {
             is RemoteTaskError.NoSuchTask -> "No MCP task with id ${e.id}"
             is RemoteTaskError.NoSuchRecord -> e.message.orEmpty()
             is RemoteTaskError.BadConversation -> "conversation must be one returned by an earlier MCP task (looks like mcp-<uuid>)"
             is RemoteTaskError.NeedsPhone -> ON_PHONE_NOTE
-            is RemoteTaskError.QuestionClosed -> "The question is no longer open; check mika_task_status."
+            is RemoteTaskError.QuestionClosed -> "The question is no longer open; check anztdroid_task_status."
             is RemoteTaskError.General -> e.message.orEmpty()
         })
     }
@@ -161,7 +156,7 @@ class McpTaskTools(
         RemoteStatus.describe(task).forEach { (k, v) -> put(k, v) }
         when (RemoteStatus.of(task.state)) {
             RemoteStatus.WAITING_ON_PHONE -> put("note", ON_PHONE_NOTE)
-            RemoteStatus.WAITING_FOR_ANSWER -> put("note", "anztdroid is asking a question. Reply with mika_answer; the user can also answer on the phone.")
+            RemoteStatus.WAITING_FOR_ANSWER -> put("note", "anztdroid is asking a question. Reply with anztdroid_answer; the user can also answer on the phone.")
         }
     }
 
@@ -182,13 +177,12 @@ class McpTaskTools(
     }
 
     companion object {
-        /** 暂停时拒绝的设备与通话工具(任务工具的拒绝在 [RemoteTaskService] 与任务入口里)。 */
         private val PAUSE_REFUSED = setOf(McpDeviceTools.WAKE, McpDeviceTools.UNLOCK, McpCallTools.DIAL, McpCallTools.ANSWER)
-        const val RUN = "mika_run_task"
+        const val RUN = "anztdroid_run_task"
         const val STEER = "mika_steer_task"
-        const val STATUS = "mika_task_status"
-        const val WAIT = "mika_wait_task"
-        const val ANSWER = "mika_answer"
+        const val STATUS = "anztdroid_task_status"
+        const val WAIT = "anztdroid_wait_task"
+        const val ANSWER = "anztdroid_answer"
         const val CANCEL = "mika_cancel_task"
         const val LIST = "mika_list_tasks"
         const val DEFAULT_WAIT_S = RemoteTaskService.DEFAULT_WAIT_S
@@ -198,7 +192,7 @@ class McpTaskTools(
         const val MAX_GOAL = RemoteTaskService.MAX_GOAL
         const val MAX_ANSWER = RemoteTaskService.MAX_ANSWER
         private const val ON_PHONE_NOTE = "This step needs the user on the phone and cannot be answered over MCP. " +
-            "anztdroid has shown its usual notification there; keep waiting with mika_wait_task or cancel the task."
+            "anztdroid has shown its usual notification there; keep waiting with anztdroid_wait_task or cancel the task."
 
         fun newConversation(): String = RemoteTaskService.newConversation()
         fun isConversation(id: String): Boolean = RemoteTaskService.isConversation(id)
@@ -211,6 +205,6 @@ class McpTaskTools(
         }
 
         private fun kotlinx.serialization.json.JsonObjectBuilder.taskIdProp() =
-            putJsonObject("task_id") { put("type", "string"); put("description", "The task_id returned by mika_run_task.") }
+            putJsonObject("task_id") { put("type", "string"); put("description", "The task_id returned by anztdroid_run_task.") }
     }
 }

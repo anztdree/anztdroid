@@ -51,8 +51,6 @@ internal object SttSilencePolicy {
     const val HARD_TIMEOUT_MS = 15_000L
 
     /**
-     * 多久判一次静音。录音电平是 StateFlow,电平不变就不再发事件(比如麦克风被系统静音、一直是 0),
-     * 只靠电平事件判断时超时永远到不了,所以按固定间隔判。
      */
     const val TICK_MS = 200L
 
@@ -124,12 +122,9 @@ class VoiceCatalogViewModel(
     private val activeSttRuns = mutableMapOf<String, SttRun>()
 
     /**
-     * 每次测试的身份。同一配置连点两次「测试」时,旧测试被取消后收尾是异步跑的,
-     * 收尾只在登记的还是自己时才动登记表和状态,不会把新测试的任务、录音删掉。
      */
     private val probeTokens = mutableMapOf<String, Any>()
 
-    /** 一次识别测试的录音会话;结束录音(静音自动结束、点「完成」)只发生一次。 */
     private class SttRun(val session: SpeechSession) {
         var released = false
             private set
@@ -241,7 +236,6 @@ class VoiceCatalogViewModel(
         onStopAudio()
     }
 
-    /** 当场放掉这个配置正在进行的测试:录音立即取消(麦克风马上释放),任务取消,收尾不再回写状态。 */
     private fun stopFingerprint(fingerprint: String) {
         probeTokens.remove(fingerprint)
         activeSttRuns.remove(fingerprint)?.abandon()
@@ -309,8 +303,6 @@ class VoiceCatalogViewModel(
                     converting = run.released,
                 ),
             )
-            // 非实时识别要等 release() 才出结果:按固定间隔判静音,没说话就超时报错,说完停顿就自动结束录音。
-            // 计时用累计的间隔而不是墙钟,测试里虚拟时间也能推进。
             var heardSpeech = false
             var loud = false
             val silence = if (session.live) null else launch {

@@ -6,8 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 注入方式:按键等系统定下投给谁,没投出去就报失败(调用方才会退回);触摸照旧不等。
- * 一对按下/抬起:按下没成才退回,按下成了只补抬起。
  */
 class InjectModeTest {
     // InputManager.INJECT_INPUT_EVENT_MODE_*

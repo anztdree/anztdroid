@@ -29,18 +29,14 @@ import okio.ByteString
 import okio.ByteString.Companion.toByteString
 
 /**
- * 流式识别(豆包、自建 Fun-ASR、百炼)共用的一个 client,也就只有一个连接池。
- * 独立于对话模型的 client:不跟随重定向(凭据只发往填的那个地址),读不设超时(说话时可能很久没有结果),不自动重试。
  */
 internal val streamingAsrHttp: OkHttpClient = OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS)
     .readTimeout(0, TimeUnit.MILLISECONDS).followRedirects(false).followSslRedirects(false)
     .retryOnConnectionFailure(false).build()
 
-/** 连好的识别 WebSocket:服务端消息进有界的 [incoming],连接断了就关上(异常断开时带着原因)。 */
 internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: WebSocket) {
     fun sendText(text: String) { if (!socket.send(text)) throw IOException("ASR send failed") }
 
-    /** 发送队列积压超过 256 KiB(网络卡住了)就算失败,不无限攒音频。 */
     fun sendBinary(data: ByteArray) {
         if (socket.queueSize() > MAX_QUEUE || !socket.send(data.toByteString())) throw IOException("ASR send failed")
     }
@@ -51,8 +47,6 @@ internal class AsrWebSocket<T>(val incoming: Channel<T>, private val socket: Web
 }
 
 /**
- * 连上就返回;握手失败时 401/403 报 [ModelError.Auth]、429 报 [ModelError.RateLimited],其余算网络错误,都不带服务端原话。
- * 收到的消息经 [fromText]/[fromBytes] 转成 [T](可以抛 IOException 拒收);单条超过 1 MiB([size] 量)或缓冲满了就断开。
  */
 internal suspend fun <T> openAsrWebSocket(
     client: OkHttpClient,
@@ -96,56 +90,38 @@ internal suspend fun <T> openAsrWebSocket(
 private const val MAX_MESSAGE = 1024 * 1024
 
 /**
- * 一种流式识别协议在一次会话里要做的事:连接、开场、等开始、读结果、送音频、收尾。每次会话一个新的实例(可以带状态)。
- * 录音、上传和收结果并行、各段时限、出错怎么报,都由 [StreamingAsrSession] 管。
  */
 internal interface AsrStream {
-    /** 一包多少个采样。 */
     val packetSamples: Int
 
-    /** 两包音频之间至少隔多少毫秒;0 表示来多少送多少。 */
     val packetGapMs: Long
 
-    /** 最后一包是空的也要发(协议靠它标记音频结束);否则没有剩余音频就不发。 */
     val sendsEmptyLast: Boolean get() = false
 
-    /** 整次会话(连接到终结果)的上限;null 不设。 */
     val totalTimeoutMs: Long? get() = null
 
-    /** 读不懂服务端回复时报的说法。 */
     val invalidResponse: String
 
-    /** 协议自己的错误(服务端报的错误码)报成什么;不是这类错误返回 null。 */
     fun serviceError(e: Exception): ModelError?
 
     suspend fun connect()
 
-    /** 连上后先发的消息。 */
     fun open()
 
     /**
-     * 等服务端确认可以送音频(在连接时限内);中途的文字经 [partial] 交出。
-     * 返回非 null 表示服务端已经给了终结果,不再送音频。
      */
     suspend fun awaitStart(partial: (stable: String, tail: String) -> Unit): String?
 
-    /** 读到服务端说结束为止,返回最终文字;连接先断了抛 IOException。 */
     suspend fun awaitFinal(partial: (stable: String, tail: String) -> Unit): String
 
-    /** 送 [pcm] 的前 [count] 个采样;[last] 是录音结束后的最后一包。 */
     fun sendAudio(pcm: ShortArray, count: Int, last: Boolean)
 
-    /** 音频全部送完之后要发的收尾消息。 */
     fun endAudio() {}
 
-    /** 断开;还没连上也可以调。 */
     fun close()
 }
 
 /**
- * 一次按住说话:录音和上传、收结果同时进行;松开后送完剩下的音频和收尾消息,等服务端说结束才给 Final。
- * 断开、超时都算失败,不把没收完的中间结果当最终文字交出去(交出去的字会接着发给模型)。
- * 连接、等开始、等终结果各有时限;整次会话的上限看协议([AsrStream.totalTimeoutMs])。
  */
 internal class StreamingAsrSession(
     private val recorder: StreamingRecorder,
@@ -199,7 +175,6 @@ internal class StreamingAsrSession(
     private suspend fun converse() {
         withTimeout(connectTimeoutMs) { stream.connect() }
         stream.open()
-        // 服务端确认前不送音频;这期间的录音留在录音器的队列里
         val early = withTimeout(connectTimeoutMs) { stream.awaitStart(::partial) }
         if (early != null) { out.finish(SpeechEvent.Final(early)); return }
         coroutineScope {

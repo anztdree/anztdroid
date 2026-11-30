@@ -31,20 +31,14 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 class RolePickerActions(
-    /** (服务商 id, 模型名) */
     val pick: (String, String) -> Unit = { _, _ -> },
-    /** 手填的模型名(服务商 id, 模型名):先试调用,通了才选。 */
     val pickManual: (String, String) -> Unit = { _, _ -> },
-    /** 看图、轻量的固定选项(用主模型、不用)。 */
     val choose: (RoleChoice) -> Unit = {},
-    /** 选一个模型组。 */
     val chooseGroup: (String) -> Unit = {},
-    /** 打开模型组管理页。 */
     val manageGroups: () -> Unit = {},
     val addProvider: () -> Unit = {},
 )
 
-/** 选择页顶上的固定选项:看图「用主模型」「不用」,轻量「用主模型」;主模型没有。 */
 internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
     ModelRole.Main -> emptyList()
     ModelRole.Vision -> listOf(RoleChoice.SameAsMain, RoleChoice.Off)
@@ -52,8 +46,6 @@ internal fun fixedChoices(role: ModelRole): List<RoleChoice> = when (role) {
 }
 
 /**
- * 选择对话用途，按服务商分组展示可选模型。看图、轻量还提供固定选项。
- * 选主模型时先试调用(见 [ModelSetupViewModel.pick]),进度和原因显示在那一家下面。
  */
 @Composable
 fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActions, onBack: () -> Unit,
@@ -121,7 +113,6 @@ fun RolePickerContent(ui: ModelSetupUi, role: ModelRole, actions: RolePickerActi
     }
 }
 
-/** 按服务商分组的单选列表。 */
 @Composable
 internal fun ModelPickerRows(
     groups: List<Pair<Provider, List<ModelOption>>>,
@@ -165,7 +156,6 @@ internal fun ModelPickerRows(
         val state = listing[provider.id]
         when {
             manual is ListState.Failed -> FooterNote(manual.message, Modifier.testTag("manual-model-failed"), color = c.bad)
-            // 选主模型先试调用;手填那一行自己显示进度
             manual == ListState.Running && shown.isNotEmpty() -> FooterNote(ModelSetupCopy.TESTING, Modifier.testTag("pick-probe-running"))
             state == ListState.Running -> FooterNote(ModelsCopy.LISTING)
             state is ListState.Failed -> FooterNote(ModelSetupCopy.failed(state.message), color = c.bad)
@@ -175,7 +165,6 @@ internal fun ModelPickerRows(
     if (q.isNotEmpty() && !anyShown) FooterNote(ModelsCopy.NO_MATCH)
 }
 
-/** 手填列表里找不到的模型名，由调用方处理提交;[state] 是进度(设主模型时先试调用)。 */
 @Composable
 internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: (String) -> Unit) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -193,7 +182,5 @@ internal fun ManualModel(p: Provider, state: ListState?, first: Boolean, onUse: 
 private const val FILTER_FROM = 8
 private const val PICK_AT_MOST = 80
 
-/** 服务商详情里最多放几个模型;其余进「全部模型」页。 */
 internal const val MODEL_PREVIEW = 3
 
-// ---------- 一个服务商 ----------

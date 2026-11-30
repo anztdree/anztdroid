@@ -36,8 +36,6 @@ internal const val SANDBOX = "sandbox"
 private const val TIMEOUT = "Time limit in seconds, 1-600 (default 60). The command is stopped when it runs out."
 
 /**
- * 沙箱一组:设备支持时提供(运行环境没准备好时工具调用会等它)。路径都是沙箱里的路径;
- * 不是屏幕操作,不过锁屏关卡,也不进屏幕守卫(沙箱守卫另管)。执行在 [com.anztdree.anztdroid.core.cap.sandbox.SandboxTools] 里。
  */
 internal interface SandboxTool : AgentTool {
     override val capability: String get() = SANDBOX
@@ -46,13 +44,12 @@ internal interface SandboxTool : AgentTool {
     override fun offered(ctx: ToolContext) = ctx.sandboxAvailable()
 }
 
-/** 命令与脚本的输出(失败的输出也是事实,照样记)、读到的文件、写入与导出的路径,都是模型可能引用的事实。 */
 private fun res(r: ToolExecution, k: String) = (r.content[k] as? JsonPrimitive)?.contentOrNull
 private fun ok(r: ToolExecution) = r.content["ok"] == JsonPrimitive(true)
 
 internal object RunCommand : SandboxTool {
     override val verb = Verb.RunCommand
-    override val label = "处理文件"
+    override val label = "Olah berkas"
     override val risk = Risk.Write
     override val entry = Entry.Opens
     override val composite = true
@@ -70,13 +67,12 @@ internal object RunCommand : SandboxTool {
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> runCommand(a, ws, ctx.callId, ctx.sub, ctx.tools) }
     override fun logTarget(o: JsonObject, r: ToolExecution, ctx: ToolContext) = o.argStr("command")
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        // 命令是助手自己写的:放在来处里,不当证据;输出里原样是命令里的字的行(echo 回显)也不算
         listOfNotNull(res(r, "output")?.let { output("退出码 ${res(r, "exitCode")}:\n$it", Place.command("run_command「${o.argStr("command")?.take(200)}」"), o.argStr("command")) })
 }
 
 internal object RunBundledScript : SandboxTool {
     override val verb = Verb.RunBundledScript
-    override val label = "运行自带脚本"
+    override val label = "Jalankan skrip bawaan"
     override val risk = Risk.Write
     override val composite = true
     override val logged = true
@@ -84,7 +80,7 @@ internal object RunBundledScript : SandboxTool {
     override val def = ToolDef("run_bundled_script",
         Prompts.tool("run_bundled_script"),
         mapOf(
-            "source" to str("Directory the script ships in, under /opt/mika/skills: the scriptSource from knowledge_read or skill_read, e.g. skills/documents."),
+            "source" to str("Directory the script ships in, under /opt/anztdroid/skills: the scriptSource from knowledge_read or skill_read, e.g. skills/documents."),
             "script" to str("Path of the script inside that directory, e.g. scripts/extract_pdf.py."),
             "args" to strArray("Arguments, at most 50, each passed unchanged.", 50),
             "timeoutSec" to int(TIMEOUT, 1, 600),
@@ -98,7 +94,7 @@ internal object RunBundledScript : SandboxTool {
 
 internal object ReadFile : SandboxTool {
     override val verb = Verb.ReadFile
-    override val label = "读文件"
+    override val label = "Baca berkas"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("read_file",
@@ -113,13 +109,12 @@ internal object ReadFile : SandboxTool {
 
     override suspend fun execute(a: Args, ctx: ToolContext) = ctx.sandboxRunner!!.run { ws, _ -> withContext(Dispatchers.IO) { readFile(a, ws) } }
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog) =
-        // 读回助手自己用 write_file 写的文件,读到的是它自己写的字,不算证据
         listOfNotNull(if (ok(r) && res(r, "path") !in log.writtenPaths) res(r, "content")?.let { output(it, Place.file("read_file ${res(r, "path")}")) } else null)
 }
 
 internal object WriteFile : SandboxTool {
     override val verb = Verb.WriteFile
-    override val label = "写文件"
+    override val label = "Tulis berkas"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -143,7 +138,7 @@ internal object WriteFile : SandboxTool {
 
 internal object EditFile : SandboxTool {
     override val verb = Verb.EditFile
-    override val label = "改文件"
+    override val label = "Ubah berkas"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -168,13 +163,13 @@ internal object EditFile : SandboxTool {
 
 internal object ListFiles : SandboxTool {
     override val verb = Verb.ListFiles
-    override val label = "列出文件"
+    override val label = "Daftar berkas"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("list_files",
         Prompts.tool("list_files"),
         mapOf(
-            "path" to str("Directory to list (default /workspace), under /workspace or /opt/mika/skills."),
+            "path" to str("Directory to list (default /workspace), under /workspace or /opt/anztdroid/skills."),
             "glob" to str("Optional name filter, e.g. *.csv; with a slash it matches the path relative to path, e.g. **/*.py."),
             "recursive" to bool("Include subdirectories (default false)."),
             "maxEntries" to int("At most this many entries, 1-$MAX_LIST (default 200).", 1, MAX_LIST),
@@ -187,7 +182,7 @@ private const val JOB_ID = "jobId returned by run_command with background true."
 
 internal object JobStatus : SandboxTool {
     override val verb = Verb.JobStatus
-    override val label = "查看后台命令"
+    override val label = "Lihat perintah latar"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_status", Prompts.tool("job_status"), mapOf(
@@ -199,7 +194,7 @@ internal object JobStatus : SandboxTool {
 
 internal object JobOutput : SandboxTool {
     override val verb = Verb.JobOutput
-    override val label = "读后台命令输出"
+    override val label = "Baca keluaran perintah latar"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("job_output", Prompts.tool("job_output"), mapOf(
@@ -216,7 +211,7 @@ internal object JobOutput : SandboxTool {
 
 internal object JobStop : SandboxTool {
     override val verb = Verb.JobStop
-    override val label = "停止后台命令"
+    override val label = "Hentikan perintah latar"
     override val risk = Risk.Write
     override val def = ToolDef("job_stop", Prompts.tool("job_stop"), mapOf(
         "jobId" to str(JOB_ID),
@@ -228,7 +223,7 @@ internal object JobStop : SandboxTool {
 
 internal object SearchFiles : SandboxTool {
     override val verb = Verb.SearchFiles
-    override val label = "搜索文件"
+    override val label = "Cari berkas"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("search_files",
@@ -251,7 +246,7 @@ internal object SearchFiles : SandboxTool {
 
 internal object ShareFile : SandboxTool {
     override val verb = Verb.ShareFile
-    override val label = "导出文件"
+    override val label = "Ekspor berkas"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -270,17 +265,14 @@ internal object ShareFile : SandboxTool {
         listOfNotNull(if (ok(r)) output("share_file 已存到 ${res(r, "savedAs")}") else null)
 }
 
-/** 沙箱给出的一条观察:命令输出、文件内容、写入与导出的路径。[authored] 是助手自己写的命令(输出里的回显不记)。 */
 private fun output(text: String, place: Place? = null, authored: String? = null) =
     Observation(ObsKind.Output, text, source = SANDBOX, place = place, authored = authored)
 
 /**
- * 用看图模型读一张工作区里的图。主模型看不到图、但设置里配了看图模型时,附件里的截图、照片靠它认字、说内容;
- * 主模型自己能看到图时用 read_file 直接把图带回来。没配看图模型不提供。
  */
 internal object ViewImage : SandboxTool {
     override val verb = Verb.ViewImage
-    override val label = "看图"
+    override val label = "Lihat gambar"
     override val risk = Risk.Read
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("view_image",
@@ -313,7 +305,7 @@ internal object ViewImage : SandboxTool {
 
 internal object ListFolderFiles : SandboxTool {
     override val verb = Verb.ListFolderFiles
-    override val label = "查看授权文件夹"
+    override val label = "Lihat folder berizin"
     override val risk = Risk.Read
     override val entry = Entry.Opens
     override val def = ToolDef("list_folder_files", Prompts.tool("list_folder_files"), mapOf(

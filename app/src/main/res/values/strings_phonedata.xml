@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="phone_data_group">Phone data</string>
-    <string name="phone_data_grant">Grant all at once</string>
-    <string name="phone_data_grant_sub">%1$d of %2$d data groups ready</string>
-    <string name="phone_data_grant_done">All granted</string>
-    <string name="phone_data_grant_missing">Not granted: %1$s</string>
-    <string name="phone_data_footer">Lets anztdroid read and change SMS, call log, contacts, calendar, health, files, location, usage and settings directly. The built-in helper grants the permissions once; without them anztdroid still works through the apps\' screens.</string>
+    <string name="phone_data_group">Data ponsel</string>
+    <string name="phone_data_grant">Beri semua sekaligus</string>
+    <string name="phone_data_grant_sub">%1$d dari %2$d grup data siap</string>
+    <string name="phone_data_grant_done">Semua diberikan</string>
+    <string name="phone_data_grant_missing">Belum diberikan: %1$s</string>
+    <string name="phone_data_footer">anztdroid dapat membaca dan mengubah SMS, log panggilan, kontak, kalender, kesehatan, file, lokasi, penggunaan, dan setelan secara langsung. Asisten bawaan memberi izin sekali; tanpa izin itu anztdroid tetap bekerja lewat layar aplikasi.</string>
 </resources>

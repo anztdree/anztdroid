@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class HantTest {
-    // 两串逐字配对:长度不等会悄悄截断、整张表错位;一个繁体字只能对一个简体字
     @Test fun tableLinesUp() {
         assertEquals(Hant.TRADITIONAL.length, Hant.SIMPLIFIED.length)
         assertEquals(Hant.TRADITIONAL.length, Hant.TRADITIONAL.toSet().size)

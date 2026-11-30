@@ -61,14 +61,13 @@ internal fun RelaySection(runtime: McpRuntime, mcp: Boolean, onCopy: (String) ->
         onCopyConfig = { change {
             runtime.relaySettings.pairing()?.let { p ->
                 val text = if (mcp) McpRuntime.clientConfig(RelayGateway.parse(p.gateway).newBuilder().encodedPath("/mcp").build().toString(), runtime.settings.token())
-                else "mika connect --url ${p.gateway.removeSuffix("/")} --token-file /path/to/token"
+                else "anztdroid connect --url ${p.gateway.removeSuffix("/")} --token-file /path/to/token"
                 withContext(Dispatchers.Main) { onCopy(text) }
             }
         } }, mcp = mcp,
         onCopyToken = { change { val token = runtime.settings.token(); withContext(Dispatchers.Main) { onCopy(token) } } })
 }
 
-/** 纯展示与用户动作回调,测试不依赖真实网关。配对码不进可恢复状态;旧令牌不显示。 */
 @Composable
 internal fun RelayControls(config: RelayConfig, state: RelayState, busy: Boolean, failed: Boolean,
     onPair: (String, String) -> Unit, onEnabled: (Boolean) -> Unit, onUnpair: () -> Unit,
@@ -119,7 +118,7 @@ internal fun RelayControls(config: RelayConfig, state: RelayState, busy: Boolean
                 AnztdroidButton(stringResource(R.string.relay_unpair), { confirm = true }, kind = ButtonKind.Text, size = ButtonSize.Small, enabled = !busy)
             }
         }
-        if (!mcp) CommandText("mika connect --url ${config.gateway!!.removeSuffix("/")} --token-file /path/to/token")
+        if (!mcp) CommandText("anztdroid connect --url ${config.gateway!!.removeSuffix("/")} --token-file /path/to/token")
         FooterNote(stringResource(if (mcp) R.string.relay_client_help else R.string.relay_cli_help))
     }
     FooterNote(stringResource(R.string.relay_intro))

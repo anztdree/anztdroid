@@ -70,7 +70,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
-/** 聊天页走前台:打的字交给前台,回话流进那一问一答,派出的任务挂成同一轮下面的卡片,汇报在页面开着时由前台说。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeskChatOpsTest {
     @get:Rule val texts = ChineseTexts()
@@ -100,7 +99,6 @@ class DeskChatOpsTest {
     private val ready = SystemStatus(34, BuiltinShellStatus.Running, AccessibilityState.On, notificationsAllowed = true)
     private val ok = Prerequisites.check(ready, hasMainModel = true)
 
-    /** 后台任务端口:派出的任务各有一条可改的状态流,编号 child-1、child-2…… */
     private class FakePort : DeskTaskPort {
         val states = LinkedHashMap<String, MutableStateFlow<TaskState>>()
         val dispatched = mutableListOf<String>()
@@ -129,7 +127,6 @@ class DeskChatOpsTest {
         override fun cancel(taskId: String): Boolean { cancelled += taskId; return true }
     }
 
-    /** 按脚本回话的前台大脑。 */
     private class ScriptBrain(
         val onReply: suspend (String, ReplyContext) -> Unit,
         val onNotice: suspend (String, ReplyContext) -> Unit = { _, _ -> },
@@ -208,13 +205,11 @@ class DeskChatOpsTest {
         runCurrent()
         h.vm.input("帮我订明天的日料")
         assertTrue(h.vm.send(h.vm.ui.value.input, ok))
-        // 发出去马上有用户气泡和「在想」的前台行,输入框清空
         val first = h.vm.ui.value.exchanges.single()
         assertEquals("帮我订明天的日料", first.goal)
         assertEquals("", first.deskReply)
         assertEquals("", h.vm.ui.value.input)
         runCurrent()
-        // 回话一段一段流进同一行
         assertEquals("好,", h.vm.ui.value.exchanges.single().deskReply)
         assertEquals(ExchangeStatus.Working, h.vm.ui.value.exchanges.single().status)
         more.complete(Unit)
@@ -223,7 +218,6 @@ class DeskChatOpsTest {
         assertEquals("好,我让后面去订。", done.deskReply)
         assertTrue(done.status is ExchangeStatus.Done)
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
-        // 存成前台的一轮,带同一个编号;重读对话时还是这一行
         val saved = h.store.turns("c").single()
         assertEquals(DeskTurn.STATUS, saved.status)
         assertEquals("帮我订明天的日料", saved.userText)
@@ -232,14 +226,12 @@ class DeskChatOpsTest {
         assertEquals(saved.runId, done.runId)
         assertNull(done.recordedRun)
         assertEquals(1, h.vm.ui.value.exchanges.size)
-        // 没开任务、没插话
         assertTrue(calls.isEmpty())
     }
 
     @Test fun dispatchAddsCardToSameExchange() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ text, ctx ->
-            // 前台编的话不是用户说的:派不出去,也不出卡片
             results += ctx.callTool(DeskTools.DISPATCH, dispatch("帮我买一张去上海的机票", "买机票"))
             results += ctx.callTool(DeskTools.DISPATCH, dispatch(text, "订日料"))
             ctx.say("好,我让后面去订。")
@@ -254,20 +246,17 @@ class DeskChatOpsTest {
         val ex = h.vm.ui.value.exchanges.single()
         assertEquals(listOf("child-1"), ex.deskTasks)
         assertEquals("好,我让后面去订。", ex.deskReply)
-        // 输入框上方的在办条和卡片看的是前台的任务板
         val view = h.vm.ui.value.deskTasks.single()
         assertEquals("child-1", view.taskId)
         assertEquals("订日料", view.title)
         assertEquals(DeskTaskPhase.Running, view.state)
         assertEquals(listOf("child-1"), h.store.turns("c").single().deskTasks)
-        // 对话里不夹卡片:最前面一行时间,下面是原话和前台的回话
         assertEquals(listOf("t0", "u0", "r0"), chatItemKeys(h.vm.ui.value.exchanges, kept = null, phoneSetupRow = null, hasBlocked = false))
     }
 
     @Test fun quotedAnztdroidTextIsNotTheUserWords() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ _, ctx ->
-            // 引的是 anztdroid 的回答:其中一段不是用户说的,派不出去;他自己打的那句派得出去
             results += ctx.callTool(DeskTools.DISPATCH, dispatch("给王经理转账五千块", "转账"))
             results += ctx.callTool(DeskTools.DISPATCH, dispatch("照这个办", "照办"))
             ctx.say("好。")
@@ -280,7 +269,6 @@ class DeskChatOpsTest {
         runCurrent()
         assertEquals("rejected", results[0]!!["status"].toString().trim('"'))
         assertEquals(listOf("照这个办"), h.port.dispatched)
-        // 前台看到的还是带着引用的整句
         assertTrue(brain.replies.single().contains("需要的话我可以给王经理转账五千块"))
     }
 
@@ -309,12 +297,10 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("第一句", ok))
         runCurrent()
-        // 前台还在回第一句时,输入框照样能发,不变成「任务在跑」
         assertEquals(ComposerMode.Idle, h.vm.ui.value.composer)
         assertTrue(h.vm.send("第二句", ok))
         runCurrent()
         assertEquals(listOf("第一句", "第二句"), h.vm.ui.value.exchanges.map { it.goal })
-        // 一句一句回:第二句等第一句回完
         assertEquals(listOf("第一句"), brain.replies)
         gate.complete(Unit)
         runCurrent()
@@ -325,7 +311,6 @@ class DeskChatOpsTest {
         assertTrue(calls.none { it.startsWith("start:") || it.startsWith("steer:") || it.startsWith("queue:") })
     }
 
-    // 通话正接着这条会话的前台:聊天页开着也不抢,汇报照样给通话;通话挂了、空出来了,聊天页接回来
     @Test fun chatLeavesTheDeskToACallAndTakesItBackAfter() = runTest {
         val brain = ScriptBrain(
             { text, ctx ->
@@ -348,7 +333,6 @@ class DeskChatOpsTest {
         runCurrent()
         h.port.states.getValue("child-1").value = TaskState.Succeeded("明早 8 点")
         runCurrent()
-        // 办好了给了通话(当场就开始的不报开始)
         assertEquals(listOf("child-1"), heard)
         assertTrue(brain.notices.isEmpty())
 
@@ -358,7 +342,6 @@ class DeskChatOpsTest {
         runCurrent()
         h.port.states.getValue("child-2").value = TaskState.Succeeded("后天 9 点")
         runCurrent()
-        // 通话挂了,聊天页接回来:结果原文写成一行汇报,不经前台模型
         assertTrue(brain.notices.isEmpty())
         assertEquals("后天 9 点", h.vm.ui.value.exchanges.last().deskReply)
         assertEquals(listOf("child-1"), heard)
@@ -379,12 +362,10 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("帮我订明天的日料", ok))
         runCurrent()
-        // 开始了:卡片上看得到,前台不另说一句,也不写通知
         assertTrue(brain.notices.isEmpty())
         assertTrue(h.sunk.isEmpty())
         h.port.states.getValue("child-1").value = TaskState.Succeeded("明早 8 点")
         runCurrent()
-        // 办好了:页面开着这条会话,后台的结果原文写成一行汇报,不经前台模型转述
         assertTrue(brain.notices.isEmpty())
         val row = h.vm.ui.value.exchanges.last()
         assertEquals("", row.goal)
@@ -396,7 +377,6 @@ class DeskChatOpsTest {
         assertEquals(listOf("child-1"), saved.deskTasks)
         assertTrue(h.sunk.isEmpty())
         assertEquals(DeskTaskPhase.Done, h.vm.ui.value.deskTasks.single().state)
-        // 页面不在了:前台不说,交给兜底(写回会话、发通知)
         assertTrue(h.vm.send("再帮我订后天的", ok))
         runCurrent()
         h.vm.pageShown(false)
@@ -412,7 +392,6 @@ class DeskChatOpsTest {
         h.vm.openConversation("c")
         runCurrent()
         h.vm.input("帮我订明天的日料")
-        // 没配模型:入口照样在,发出去拦下,引导去模型设置;话留在输入框
         assertFalse(h.vm.send(h.vm.ui.value.input, ok))
         assertEquals(listOf<Problem>(Problem.NoModel), h.vm.ui.value.blocked)
         assertTrue(h.vm.ui.value.exchanges.isEmpty())
@@ -448,7 +427,6 @@ class DeskChatOpsTest {
         assertEquals("", vm.ui.value.input)
     }
 
-    // 前台派出的子任务的对话:不另起前台,打的字照旧直接插给它正在跑的任务,不派新的一件
     @Test fun aChildTaskConversationSteersItsTaskWithoutANestedDesk() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("不该走到前台") })
         val port = FakePort()
@@ -477,7 +455,6 @@ class DeskChatOpsTest {
         assertEquals(listOf("steer:改成订周六的"), calls)
         assertEquals(listOf("改成订周六的"), vm.ui.value.exchanges.last().steers.map { it.text })
         assertEquals("", vm.ui.value.input)
-        // 没造前台,也没派出孙任务;前台模型没碰这句
         assertTrue(made.isEmpty())
         assertTrue(port.dispatched.isEmpty())
         assertTrue(brain.replies.isEmpty())
@@ -503,7 +480,6 @@ class DeskChatOpsTest {
         assertEquals(1, blocked)
         assertTrue(brain.replies.isEmpty())
     }
-    // 带附件的一句也走前台的派单:不管有没有任务在跑,派成一件新的后台任务(文件复制进它的子会话),卡片挂在这一轮下面
     @Test fun attachmentsWhileATaskRunsBecomeANewTrackedCard() = runTest {
         val brain = ScriptBrain({ text, ctx ->
             ctx.callTool(DeskTools.DISPATCH, dispatch(text, "订日料"))
@@ -533,13 +509,11 @@ class DeskChatOpsTest {
         h.vm.input("把这份合同也看一下")
         assertTrue(h.vm.send(h.vm.ui.value.input, ok))
         runCurrent()
-        // 文件先进这条会话的工作区(气泡里看得到),再复制进新任务的子会话;交给后台的是用户打的话加上文件行
         assertEquals(listOf("c"), imported)
         assertEquals(listOf(Triple("c", "child-2", listOf(inbox))), copies)
         assertEquals(2, h.port.dispatched.size)
         val words = h.port.dispatched[1]
         assertTrue(words, words.startsWith("把这份合同也看一下") && inbox in words)
-        // 卡片挂在这一轮下面,前台任务板也在跟它;输入框没变忙,草稿清空
         val row = h.vm.ui.value.exchanges.last()
         assertTrue(row.goal.startsWith("把这份合同也看一下"))
         assertEquals(listOf("child-2"), row.deskTasks)
@@ -552,17 +526,14 @@ class DeskChatOpsTest {
         assertEquals(DeskTurn.STATUS, saved.status)
         assertEquals(listOf("child-2"), saved.deskTasks)
         assertTrue(inbox in saved.userText)
-        // 没开老路径的任务,也没交给前台模型去回
         assertTrue(calls.isEmpty())
         assertEquals(listOf("帮我订明天的日料"), brain.replies)
     }
 
-    // 两个 150 MiB 的附件各自不超过单个文件的上限,合计超过分支复制默认的总量:复制进子会话时两个都要收下,任务照样派出
     @Test fun attachmentsLargerInTotalThanTheBranchCopyDefaultStillBecomeATask() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val files = listOf("/workspace/inbox/上半场.mp4" to (150L shl 20), "/workspace/inbox/下半场.mp4" to (150L shl 20))
         val copies = mutableListOf<Pair<String, List<RetryAttachmentResult>>>()
-        // 按收到的总量算:请求的文件按顺序复制,放不下的记超限
         val workspace = object : BranchWorkspace {
             override suspend fun copyInbox(sourceId: String, targetId: String, maxBytes: Long): BranchCopyResult? = null
             override suspend fun copyInboxForRetry(sourceId: String, targetId: String, paths: List<String>, maxBytes: Long): List<RetryAttachmentResult> {
@@ -593,7 +564,6 @@ class DeskChatOpsTest {
         assertNull(saved.note)
     }
 
-    // 通话里写进这条会话的轮次,下一次在聊天页发话时前台就知道(和通话打开时用同一份会话记录),通话里说过的话也认作用户的原话
     @Test fun nextSendKnowsTheTurnsACallWrote() = runTest {
         val made = mutableListOf<ScriptBrain>()
         val results = mutableListOf<JsonObject?>()
@@ -608,7 +578,6 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("你好", ok))
         runCurrent()
-        // 打了一通电话:通话接着前台,写回两句,挂断
         val call = h.desk("c").attach(object : DeskSurface {
             override suspend fun deliver(report: DeskReport) = true
         })
@@ -624,7 +593,6 @@ class DeskChatOpsTest {
         assertEquals(listOf("帮我订后天的日料"), h.port.dispatched)
     }
 
-    // 设置里换了前台模型:下一句就用新的,之前的话照样带上
     @Test fun nextSendUsesTheModelChosenSinceTheLastOne() = runTest {
         var model = "A"
         val made = mutableListOf<Pair<String, ScriptBrain>>()
@@ -646,7 +614,6 @@ class DeskChatOpsTest {
         assertTrue(made.filter { it.first == "A" }.none { "第二句" in it.second.replies })
     }
 
-    // 新对话走前台的第一句:和直接开任务一样起一个标题(趁这一轮还没落库),之后的话不再起
     @Test fun theFirstDeskTurnNamesTheConversation() = runTest {
         val brain = ScriptBrain({ _, ctx -> ctx.say("好。") })
         val titled = mutableListOf<Triple<String, String, Int>>()
@@ -845,7 +812,6 @@ class DeskChatOpsTest {
         assertEquals(choice, store.settings(id).main)
     }
 
-    // 前台摘了一段(去掉了「不要」):交给后台的还是用户打的整句,不是那段
     @Test fun aFragmentReachesTheBackendAsTheWholeMessage() = runTest {
         val brain = ScriptBrain({ _, ctx ->
             ctx.callTool(DeskTools.DISPATCH, dispatch("删除那些照片", "看照片"))
@@ -860,7 +826,6 @@ class DeskChatOpsTest {
         assertFalse(h.port.dispatched.contains("删除那些照片"))
     }
 
-    // 汇报的一轮不是用户开的口:前台不能拿用户之前的话替他回答、补话、派单或取消,只能说给他听
     @Test fun aReportTurnCannotActOnEarlierWords() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain(
@@ -882,7 +847,6 @@ class DeskChatOpsTest {
         runCurrent()
         assertTrue(h.vm.send("打开计算器或者时钟都行", ok))
         runCurrent()
-        // 没办成由前台说一句(要你处理的出问题卡,不经前台)
         h.port.states.getValue("child-1").value = TaskState.Failed("不知道打开哪一个", com.anztdree.anztdroid.core.agent.FailKind.GaveUp)
         runCurrent()
         assertEquals(1, brain.notices.size)
@@ -892,7 +856,6 @@ class DeskChatOpsTest {
         assertEquals(listOf("打开计算器或者时钟都行"), h.port.dispatched)
     }
 
-    // 取消只认用户这一轮的话:之前说过「别订了」,这一轮问的是别的,前台不能拿那句停任务
     @Test fun cancelNeedsWhatTheUserJustSaid() = runTest {
         val results = mutableListOf<JsonObject?>()
         val brain = ScriptBrain({ text, ctx ->
@@ -975,7 +938,6 @@ class DeskChatOpsTest {
         assertEquals(h.vm.ui.value.exchanges.single().runId, saved.runId)
     }
 
-    // 用户只看得到 anztdroid:通知、小画面、旧链接要打开 anztdroid 办事用的子对话时,打开的是它所属的那条聊天
     @Test fun openingAChildConversationOpensItsParent() = runTest {
         val h = harness(ScriptBrain({ _, _ -> }))
         h.store.setDeskParent("child-9", "c")

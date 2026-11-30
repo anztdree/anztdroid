@@ -30,10 +30,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 判定和归纳共用一个请求位:主动能力的后台请求一次只发一个,两边都轮得到。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RequestSlotTest {
-    /** 两边各一个模型,在途数记在一起;每次调用都等测试放行。 */
     private class Gauge {
         var inFlight = 0
         var most = 0
@@ -95,7 +93,6 @@ class RequestSlotTest {
 
         var watches: List<kotlinx.coroutines.Job> = emptyList()
 
-        /** 开始看守(和 ProactiveRuntime 一样,两边在同一个作业下)。 */
         fun start() {
             watches = listOf(
                 scope.backgroundScope.launch { triage.watch(locked) { locked.value } },
@@ -104,7 +101,6 @@ class RequestSlotTest {
             scope.runCurrent()
         }
 
-        /** 停止看守(关掉功能、完全退出)。 */
         fun stop() {
             watches.forEach { it.cancel() }
             scope.runCurrent()
@@ -118,12 +114,9 @@ class RequestSlotTest {
         fun record(key: String = "k${++n}") = NoticeRecord(key, "com.chat", scope.testScheduler.currentTime + n, "title $key", "text $key")
     }
 
-    // 两边同时到点:一次只发一个(不是各发各的、同时两个请求),判定先发,发完归纳接着发,两边都轮得到
     @Test fun onlyOneBackgroundRequestAtATimeAndBothGetATurn() = runTest {
         val e = Env(this)
-        // 归纳先攒够一批(还没到判定的那一条)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }
-        // 同一刻:归纳攒够了,判定也有一条到点
         e.inbox.add(batch.first())
         batch.forEach(e.learn::capture)
         runCurrent()
@@ -131,7 +124,6 @@ class RequestSlotTest {
         assertEquals(listOf("triage"), e.gauge.order)
         assertTrue(e.triage.requestActive)
         assertFalse(e.learn.requestActive)
-        // 判定发完:归纳接着发
         e.judge.finish()
         runCurrent()
         assertEquals(listOf("triage", "learn"), e.gauge.order)
@@ -144,7 +136,6 @@ class RequestSlotTest {
         assertEquals(1, e.triage.state.value.counts.judged)
     }
 
-    // 归纳在发的时候判定到点:等着,不抢;归纳发完,判定先发,归纳的下一批排在后面
     @Test fun triageWaitsForLearningAndThenGoesFirst() = runTest {
         val e = Env(this)
         repeat(2 * LearnTuning.DUE_COUNT) { e.learn.capture(e.record()) }
@@ -166,7 +157,6 @@ class RequestSlotTest {
         assertEquals(1, e.gauge.most)
     }
 
-    // 在发的被取消(锁屏):位子放开;解锁后照常,一次还是只发一个
     @Test fun aCancelledRequestFreesTheSlot() = runTest {
         val e = Env(this)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }
@@ -190,7 +180,6 @@ class RequestSlotTest {
         assertEquals(0, e.learn.state.value.pending)
     }
 
-    // 对照:各用各的位子时,两边会同时各发一个——共用一个位子防的就是这个
     @Test fun withoutASharedSlotBothWouldSendAtOnce() = runTest {
         val e = Env(this, shared = false)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }
@@ -200,7 +189,6 @@ class RequestSlotTest {
         assertEquals(2, e.gauge.most)
     }
 
-    // 位子空着时两边同时到点:谁先看到谁先发(这里是归纳先攒够),另一边等它发完——一次还是只有一个
     @Test fun atATieWhoeverLooksFirstSendsFirst() = runTest {
         val e = Env(this)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }
@@ -217,7 +205,6 @@ class RequestSlotTest {
         assertEquals(1, e.gauge.most)
     }
 
-    // 看守停下(关掉功能、完全退出)时判定在发、归纳等着:两边都收住,不趁机多发一个;再开始看守,两边照常各轮一次
     @Test fun stoppingAndRestartingTheWatchKeepsOneAtATime() = runTest {
         val e = Env(this)
         val batch = (1..LearnTuning.DUE_COUNT).map { e.record() }
@@ -233,7 +220,6 @@ class RequestSlotTest {
         assertEquals(LearnTuning.DUE_COUNT, e.learn.state.value.pending)
         e.start()
         assertEquals(1, e.gauge.inFlight)
-        // 两边都发完:各轮到一次,没有同时在发的
         repeat(4) {
             e.judge.gates.lastOrNull()?.complete(Unit)
             e.distil.gates.lastOrNull()?.complete(Unit)

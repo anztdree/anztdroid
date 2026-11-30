@@ -25,7 +25,6 @@ import com.anztdree.anztdroid.ui.components.PageScaffold
 import com.anztdree.anztdroid.ui.components.RowChevron
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 
-/** 设置 › 环境变量:插件脚本(如 translate)读的名字=值键值对;增删改,空值即删除。 */
 @Composable
 fun EnvVarSettingsScreen(store: EnvVarStore, onBack: () -> Unit) {
     val vars by store.changes.collectAsState(initial = store.all())

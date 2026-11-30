@@ -32,7 +32,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidSize
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
-/** 设置首页顶上的搜索框。 */
 @Composable
 internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
     SearchField(
@@ -43,8 +42,6 @@ internal fun SettingsSearchBar(query: String, onQuery: (String) -> Unit) {
 }
 
 /**
- * 搜索结果:[available] 是此刻设置里看得到的条目,按当前界面语言取字后匹配 [query]。
- * 每行写标题和它在哪(组 › 上级页),命中的字高亮;点一行交给 [onOpen]。
  */
 @Composable
 internal fun SettingsSearchResults(
@@ -88,7 +85,6 @@ private fun SettingsSearchResultRow(hit: SettingsSearchHit, accent: Color, onCli
     }
 }
 
-/** 把 [ranges] 这几段标成强调色加粗。 */
 internal fun highlighted(text: String, ranges: List<IntRange>, color: Color): AnnotatedString = buildAnnotatedString {
     append(text)
     val style = SpanStyle(color = color, fontWeight = FontWeight.SemiBold)

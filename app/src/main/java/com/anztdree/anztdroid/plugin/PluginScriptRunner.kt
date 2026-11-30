@@ -9,8 +9,6 @@ import java.util.concurrent.CompletableFuture
 import java.util.concurrent.TimeUnit
 
 /**
- * 在 App 进程内跑插件脚本:`sh <script> <argsFile>`。stdout/stderr 全收,超时用 [destroyForcibly] 杀掉。
- * [shell] 默认 `/system/bin/sh`,测试里注入 `sh`;`MIKA_ARGS_FILE` 与 [envProvider] 的配置(环境变量页)都进进程环境。
  */
 class PluginScriptRunner(
     private val shell: String = "/system/bin/sh",
@@ -20,7 +18,7 @@ class PluginScriptRunner(
         withContext(Dispatchers.IO) {
             val pb = ProcessBuilder(shell, script.absolutePath, argsFile.absolutePath)
             pb.environment().apply {
-                put("MIKA_ARGS_FILE", argsFile.absolutePath)
+                put("ANZTDROID_ARGS_FILE", argsFile.absolutePath)
                 putAll(envProvider())
                 putAll(env)
             }
@@ -59,10 +57,8 @@ class PluginScriptRunner(
         }
 }
 
-/** 插件脚本输出最多进内存这么多;再多的丢弃(免得一个脚本把内存写爆)。 */
 private const val MAX_OUTPUT_BYTES = 1_000_000
 
-/** 读 [input] 最多 [maxBytes] 字节,其余读完丢弃后返回。 */
 internal fun readCapped(input: java.io.InputStream, maxBytes: Int): String {
     val out = java.io.ByteArrayOutputStream()
     val chunk = ByteArray(8192)

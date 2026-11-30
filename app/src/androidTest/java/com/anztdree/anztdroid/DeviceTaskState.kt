@@ -2,7 +2,7 @@ package com.anztdree.anztdroid
 
 import androidx.test.platform.app.InstrumentationRegistry
 
-/** 设备测试从 App 持有的 TaskCenter 读取状态；TaskService 只负责 Android 宿主。 */
+/** Perangkat membaca status dari TaskCenter yang dipegang oleh App; TaskService hanya bertanggung jawab atas Android host. */
 object DeviceTaskState {
     private val center get() = (InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as AnztdroidApp).taskState
     val state get() = center.state

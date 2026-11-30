@@ -17,8 +17,6 @@ import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.launch
 import com.anztdree.anztdroid.capsule.CapsuleController.Companion.IME_SHRINK_JUMP_DP
 
-// 胶囊:空闲对话的加载、翻历史与定时淡出
-/** 点开空闲图标:先读用户此刻在哪个对话([loadIdle]),再展开(来回由 [updateThread] 读)。 */
 internal fun CapsuleController.openIdle() {
     scope.launch {
         idle = loadIdle()
@@ -28,23 +26,18 @@ internal fun CapsuleController.openIdle() {
 }
 
 /**
- * 空闲卡片接着的那段对话:用户在 App 里所在的那个,没有记录时接着最近那个(见 [CapsuleIdle]);一个都没有时开新对话。
- * 不按对话文件的时间猜:新开的对话还没有文件,猜到的是上一个。
  */
 internal suspend fun CapsuleController.loadIdle(): CardView.Chat = withContext(Dispatchers.IO) {
     runCatching {
         val store = ConversationStore.shared(context)
         val recent = store.list().firstOrNull()?.let { CardView.Chat(it.id, title = it.title?.let(ScreenCopy::plain)) }
         CapsuleIdle.chat(store.currentChat(), recent) { id ->
-            // 和侧栏一样:用户起的名字或第一句话
             (store.title(id) ?: store.turns(id).firstOrNull()?.userText)?.let(ScreenCopy::plain)
         }
     }.getOrElse { CardView.Chat(null) }
 }
 
 /**
- * 对话卡片要的来回:换了对话从头读(先读最近 [CapsuleThreads.PAGE] 轮);这个对话里的任务出现、结束、拿掉时重读记下的轮次
- * (任务结束后那一轮才记进对话);其余时候只按此刻的任务重排(在回答的字跟着长)。不是对话卡片时清掉。
  */
 internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<CapsuleRun>) {
     val id = chat?.target
@@ -54,7 +47,6 @@ internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<Cap
         past = null
         threadMark = null
         shownTurns = CapsuleThreads.PAGE
-        // 空闲卡片的新对话:来回是空的
         thread = if (chat != null) ChatThread(emptyList()) else null
         return
     }
@@ -72,7 +64,6 @@ internal fun CapsuleController.updateThread(chat: CardView.Chat?, runs: List<Cap
     rebuildThread()
 }
 
-/** 按记下的轮次和卡片里此刻的任务排出来回;记下的还没读到时先空着。 */
 internal fun CapsuleController.rebuildThread() {
     val id = threadOf ?: return
     val p = past ?: return
@@ -81,7 +72,6 @@ internal fun CapsuleController.rebuildThread() {
     thread = pastTitle?.let { built.copy(title = it) } ?: built
 }
 
-/** 后台读对话 [id] 记下的轮次,连同要排出来的那几轮操作过的 App 和网站(从运行记录里读,读过的记着),读到后重排。 */
 internal fun CapsuleController.loadPast(id: String) {
     threadJob?.cancel()
     val known = HashMap(placesOf)
@@ -100,12 +90,10 @@ internal fun CapsuleController.loadPast(id: String) {
     }
 }
 
-/** 那次运行操作过的 App 和网站;记录已清掉或读不了时为空(当作纯聊天)。在后台线程调。 */
 internal fun CapsuleController.placesIn(runId: String): List<String> = runCatching {
     CapsuleThreads.places(runStore.events(runId).filterIsInstance<RunEvent.Activity>()) { ConfirmationNotifier.appLabel(context, it) }
 }.getOrDefault(emptyList())
 
-/** 滚到了顶:往前多排 [CapsuleThreads.PAGE] 轮(先读出它们操作过的 App)。 */
 internal fun CapsuleController.loadEarlier() {
     val id = threadOf ?: return
     val p = past ?: return
@@ -114,7 +102,6 @@ internal fun CapsuleController.loadEarlier() {
     loadPast(id)
 }
 
-/** 跟着用户屏幕上的输入法:弹出、收起、变高时重新摆。卡片只按这一轮最高的样子摆,打字时不跟着候选行反复变(见 [cardImeTop])。 */
 internal fun CapsuleController.watchIme(service: ScreenAccessibility) {
     imeJob?.cancel()
     imeJob = scope.launch {
@@ -126,7 +113,6 @@ internal fun CapsuleController.watchIme(service: ScreenAccessibility) {
     }
 }
 
-/** 到了模型说的时刻再算一次(换句、办完后缩小、消失)。 */
 internal fun CapsuleController.schedule(at: Long?) {
     tick?.cancel()
     tick = at?.let { t ->
@@ -137,7 +123,6 @@ internal fun CapsuleController.schedule(at: Long?) {
     }
 }
 
-/** 碰到了:马上恢复,从现在起重新计时。 */
 internal fun CapsuleController.wake() {
     lastActive = System.currentTimeMillis()
     fade()
@@ -149,11 +134,8 @@ internal fun CapsuleController.fade() {
     val idleFor = if (lastActive == 0L) CapsuleFade.IDLE_MS else (System.currentTimeMillis() - lastActive).coerceAtLeast(0L)
     val wantHidden = CapsuleEdge.hidden(last?.hideAtEdge == true, v.kind, v.pill, v.needCount,
         expanded || capturing, dragging, talk.active, note != null, idleFor)
-    // 收起:先让一颗放一遍收起动效([OverlayMotion] 的 open=false),播完由 [finishTuck] 挪窗口、下一帧换半圆;
-    // 收起过程中又醒了(点它、拖它、来了新事项)就把动效放回去
     if (tucking && !wantHidden) tucking = false
     if (tuckPending && !wantHidden) {
-        // 刚好在换半圆之前那一帧醒了:窗口挪回停靠位,不换半圆
         tuckJob?.cancel()
         tuckPending = false
         place()
@@ -173,9 +155,6 @@ internal fun CapsuleController.fade() {
 }
 
 /**
- * 收起动效播完:一颗已经淡到看不见了。先把窗口挪到屏幕外(这一帧画面上什么都没有),
- * **下一帧**才换成半圆([commitTuck]):半圆一出来就在实边上,不会先在停靠位闪一下。
- * 窗口尺寸不变(半圆和一颗共用一块窗口,见 [CapsuleEdge.tuckedOffset])。
  */
 internal fun CapsuleController.finishTuck() {
     if (!tucking) return
@@ -183,7 +162,6 @@ internal fun CapsuleController.finishTuck() {
     tuckPending = true
     place()
     tuckJob?.cancel()
-    // 浮层收不到下一帧时也要换过去:不能一直停在"一颗已经淡没了、半圆还没出来"
     tuckJob = scope.launch {
         delay(CapsuleController.TUCK_COMMIT_MS)
         commitTuck()
@@ -191,7 +169,6 @@ internal fun CapsuleController.finishTuck() {
     Choreographer.getInstance().postFrameCallback { commitTuck() }
 }
 
-/** [finishTuck] 之后的那一帧:窗口已经在屏幕外了,换成贴边半圆。 */
 internal fun CapsuleController.commitTuck() {
     if (!tuckPending) return
     tuckJob?.cancel()
@@ -206,7 +183,6 @@ internal fun CapsuleController.commitTuck() {
     place()
 }
 
-/** 只给展开的那件事收画面;换了一件或收起就停。 */
 internal fun CapsuleController.watchPreview(key: String?) {
     if (key == previewKey) return
     previewKey = key
@@ -223,7 +199,6 @@ internal fun CapsuleController.watchPreview(key: String?) {
     }
 }
 
-/** 留在后台运行的那一页的卡片:收它那块显示的画面(和任务卡片的小画面同一个节流)。 */
 internal fun CapsuleController.watchKept(id: Long) {
     val key = "kept:$id"
     if (key == previewKey) return

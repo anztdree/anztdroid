@@ -15,7 +15,6 @@ import com.anztdree.anztdroid.settings.untestedMainProvider
 import com.anztdree.anztdroid.settings.usableMainChoice
 import com.anztdree.anztdroid.settings.visionFallbackChain
 
-/** 一次任务不可变的模型路由；任务开始后设置或对话覆盖再变也不会改这份实例。 */
 data class TaskModelSnapshot(
     val main: ChatModel?,
     val light: ChatModel?,
@@ -29,7 +28,6 @@ data class TaskModelSnapshot(
     val conversationChoice: ModelChoice? = null,
 ) {
     companion object {
-        /** 在同一个 ProviderStore 锁内解析一次完整路由，避免设置写入拼出半新半旧的快照。 */
         fun capture(
             store: ProviderStore,
             session: ModelSession,

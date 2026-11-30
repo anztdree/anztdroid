@@ -13,7 +13,6 @@ import com.anztdree.anztdroid.i18n.tr
 import com.anztdree.anztdroid.settings.FeatureFlags
 import com.anztdree.anztdroid.task.TaskService
 
-/** 只保活微信长轮询；任务执行仍由 TaskService 管理。 */
 class WechatService : Service() {
     private val runtime get() = (application as AnztdroidApp).wechat
 

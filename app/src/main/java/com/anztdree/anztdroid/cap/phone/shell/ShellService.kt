@@ -34,55 +34,40 @@ import kotlin.system.exitProcess
 import com.anztdree.anztdroid.shell.IAnztdroidShell
 
 /**
- * 以 shell 身份(uid 2000)常驻,持有 Agent 的虚拟屏,跑在内置助手进程([HelperMain])里。
- * 进程结束时虚拟屏及其上的 App 一并销毁,所以必须常驻而不是一次性命令。
  *
- * 隐藏接口一律反射调用,反射失败时退回到同等效果的 shell 命令。
  */
 class ShellService(
-    /** 只接受这个 uid(anztdroid)的调用。 */
     internal val allowedUid: Int,
-    /** 静音记录放的目录;shell 身份能写的位置。 */
     stateDir: File = File("/data/local/tmp"),
 ) : IAnztdroidShell.Stub() {
     internal val context: Context = ShellContext.create()
     internal val displays = HashMap<Int, VirtualDisplay>()
     internal var orientationWatch: DisplayOrientationWatch? = null
     internal val requestedOrientations = ConcurrentHashMap<Int, Int>()
-    /** 被静音的包 → 静音前的 PLAY_AUDIO 模式("default" 表示原先未设置),落在 [stateDir] 里,进程被杀后下次启动接着恢复。 */
     internal val muted = AudioMuteLedger(File(stateDir, "mika_audio_mute_$allowedUid"))
     internal val callAudio = ShellCallAudio(context)
-    // Bundle 将嵌套的 PFD 复制到 reply，但不会关掉服务端原件。写完 reply 后关闭，
-    // 否则客户端关掉管道时，音频线程永远收不到 EOF。
     internal val returnedCallPipes = ThreadLocal<List<ParcelFileDescriptor>>()
     internal data class FilePolicyState(val session: String, val revision: Long, val roots: List<String>, val recursive: List<Boolean>, val policy: DeviceFilePolicy)
     internal val filePolicyLock = Any()
     @Volatile internal var filePolicy: FilePolicyState? = null
-    /** anztdroid 所在的用户:本来那份 App 装在这里;别的用户里的是另一份(分身、工作资料)。 */
     internal val myUser = allowedUid / PER_USER_RANGE
 
-    // 不能用 getSystemService:那样拿到的 DisplayManager 绑的是系统上下文,包名与 shell uid 对不上
     @SuppressLint("PrivateApi")
     internal val displayManager: DisplayManager =
         DisplayManager::class.java.getDeclaredConstructor(Context::class.java)
             .apply { isAccessible = true }.newInstance(context)
 
-    // 剪贴板要以 shell 包名访问(系统只对来自 shell 的剪贴板认「不弹已复制浮层」的标记);读取绕开 ClipboardManager 里 shell 进程走不通的 Settings 查询
     internal val clipboard = ShellClipboard(context)
     internal val clipLock = Any()
-    /** 查占用和启动之间不能插进另一个任务的启动:两个任务同时开同一个 App 时只有一个能成。 */
     internal val launchLock = Any()
-    /** setClipText 之前用户的剪贴板(null 表示原先确实是空的,读不到的不会换出);[clipSaved] 为 false 表示没有待还原的。 */
     internal var savedClip: ClipData? = null
     internal var clipSaved = false
-    /** anztdroid 最后放进去的文字;还原前据此判断剪贴板还是不是 anztdroid 的(用户中途复制了别的就不动)。 */
     internal var ourText: String? = null
 
     internal val taskManager: Any by lazy {
         Class.forName("android.app.ActivityTaskManager").getMethod("getService").invoke(null)!!
     }
 
-    /** IActivityTaskManager.startActivityAsUser 的 12 参数版本;查一次留着(Binder 类的方法有上百个)。查不到时每次用都抛,调用方退回别的路。 */
     internal val startActivityAsUser: Method by lazy {
         taskManager.javaClass.methods.first { it.name == "startActivityAsUser" && it.parameterTypes.size == 12 }
     }
@@ -94,8 +79,6 @@ class ShellService(
             Log.e(TAG, "createDisplay failed", t)
             -1
         } else {
-            // shell 没有 ADD_TRUSTED_DISPLAY 时(有的系统不给):去掉只对可信屏可用的几项再建一次。
-            // 退回后这块屏没有自己的焦点,自检页读它的标志会报「own focus no」并给出主屏焦点可能受影响的提示(Advice.FocusShared)。
             Log.w(TAG, "createDisplay without trusted display flags, retrying", t)
             try {
                 createVirtualDisplay(surface, width, height, dpi, trusted = false)
@@ -124,7 +107,6 @@ class ShellService(
         }
     }
 
-    /** 自成一组的虚拟屏一直不睡,见 [DisplayAwake]。 */
     internal val awake by lazy {
         val timer = Executors.newSingleThreadScheduledExecutor { Thread(it, "mika-display-awake").apply { isDaemon = true } }
         DisplayAwake(::pokeDisplay) { r ->
@@ -133,7 +115,6 @@ class ShellService(
         }
     }
 
-    /** IPowerManager 和它按屏报用户操作的方法;拿不到为 null(只记一次,屏照常用,只是没人替它续亮)。 */
     @get:SuppressLint("PrivateApi")
     internal val userActivity: Pair<Any, Method>? by lazy {
         runCatching {
@@ -145,7 +126,6 @@ class ShellService(
 
     override fun releaseDisplay(displayId: Int) {
         awake.stop(displayId)
-        // 锁里只摘下来,关监听(binder)和放屏在锁外做
         val (vd, watch) = synchronized(displays) {
             displays.remove(displayId) to (if (displays.isEmpty()) orientationWatch.also { orientationWatch = null } else null)
         }
@@ -155,15 +135,9 @@ class ShellService(
     }
 
     /**
-     * 先确认用户没在主屏用这个 App:若它在主屏有可见的任务就不启动(返回 [START_IN_USE_ON_MAIN]),
-     * 否则系统会把用户正在看的界面挪走或打断。后台任务可以被拉到虚拟屏上。
-     * 再解析启动入口(包里有些 Activity 是跳板,直接启动会立刻跳走、只在虚拟屏留下空任务),
-     * 以 shell 包名调用 IActivityTaskManager.startActivityAsUser,带 ActivityOptions.setLaunchDisplayId。
-     * 占用只看本来那份(anztdroid 所在用户里的):用户在主屏用着装在别的用户里的那份时,不挡这一份。
      */
     override fun startApp(displayId: Int, packageName: String): Int = start(displayId, packageName, myUser)
 
-    /** ILauncherApps(LauncherApps 背后的系统服务);拿不到为 null。 */
     internal val launcherApps: Any? by lazy {
         runCatching {
             val binder = Class.forName("android.os.ServiceManager").getMethod("getService", String::class.java).invoke(null, "launcherapps")
@@ -172,13 +146,9 @@ class ShellService(
     }
 
     /**
-     * 只有这个 App 的任务全在 anztdroid 的屏上时才结束进程再启动(回到初始页面)。
-     * 它在别的屏上还有任务(用户的状态)就绝不结束,改为普通启动并返回 [START_OK_COLD_IGNORED];
-     * 用户正在主屏用它时不启动。
      */
     override fun restartApp(displayId: Int, packageName: String): Int = restart(displayId, packageName, myUser)
 
-    /** 在另一份用户里打开:只认 [appCopyUsers] 判为能用的那几份(私密空间、别人的用户一律不碰),规则见 [AppCopies]。 */
     override fun startAppInUser(displayId: Int, packageName: String, userId: Int, cold: Boolean): Int {
         if (userId == myUser) return if (cold) restartApp(displayId, packageName) else startApp(displayId, packageName)
         if (!ownDisplay(displayId)) return START_ERROR
@@ -208,33 +178,23 @@ class ShellService(
     }
 
     /**
-     * 打开链接或设置页。外壳这边再按 [ShellLinks] 查一次链接;解析不到返回 [START_UNRESOLVED]。
-     * 能打开它的 App 在主屏有任务就不启动:带 NEW_TASK 的链接可能落进那个任务,出现在用户眼前。
-     * 只有一个 App 能打开时直接指定到那个页面,免得系统另选。
      */
     override fun startView(displayId: Int, action: String?, uri: String?, packageName: String?): Int =
         launchView(displayId, action, uri, packageName)
 
     /**
-     * 把文字分享给 [packageName]:ACTION_SEND text/plain 带 EXTRA_TEXT,只交给这个包。它没有收文字分享的页面返回 [START_UNRESOLVED];
-     * 和 [startApp] 一样,用户在主屏用着它时不启动。只有一个收分享的页面时直接指定,有几个时由系统问用哪一个。
      */
     override fun startShare(displayId: Int, packageName: String, text: String): Int = launchShare(displayId, packageName, text)
 
     /**
-     * 把一个工作区文件分享给 [packageName]:ACTION_SEND + EXTRA_STREAM,content URI 允许对方读,只交给这个包。
-     * 它没有收这类分享的页面返回 [START_UNRESOLVED];用户在主屏用着它时不启动。只打开分享页,发不发由模型在那一页上点。
      */
     override fun startShareFile(displayId: Int, packageName: String, uri: String, mime: String, text: String): Int =
         launchShareFile(displayId, packageName, uri, mime, text)
 
     /**
-     * 系统动作(见 [SystemIntents]):只放行那几种 intent。没有页面接返回 [START_UNRESOLVED];和 [startView] 一样,
-     * 接手的 App 在主屏有任务就不启动。先以 shell 身份启动;不成(接手的页面要求 shell 没有的权限,如设闹钟)时发出 anztdroid 做好的
-     * [asMika]:以 anztdroid 的身份启动(权限按 anztdroid 查),屏和后台启动按发出的这一方(shell)查,仍落在这块屏上。
      */
-    override fun startSystemAction(displayId: Int, intent: Intent, asMika: android.app.PendingIntent?): Int =
-        launchSystemAction(displayId, intent, asMika)
+    override fun startSystemAction(displayId: Int, intent: Intent, asAssistant: android.app.PendingIntent?): Int =
+        launchSystemAction(displayId, intent, asAssistant)
 
     override fun displayOfTask(taskId: Int): Int = try {
         task(taskId)?.let { TASK_INFO.getField("displayId").getInt(it) } ?: -1
@@ -307,8 +267,6 @@ class ShellService(
     }
 
     /**
-     * IActivityTaskManager.moveRootTaskToDisplay(taskId, displayId),即 `am display move-stack` 背后的调用。
-     * 真机(安卓 14)手动验证:任务在虚拟屏与主屏之间双向都能挪。anztdroid 启动的任务都是根任务。
      */
     override fun moveTask(taskId: Int, displayId: Int): Boolean = try {
         taskManager.javaClass.getMethod("moveRootTaskToDisplay", Int::class.java, Int::class.java)
@@ -320,22 +278,12 @@ class ShellService(
     }
 
     /**
-     * 任务结束时留在主屏后面的任务:任务编号 → 键([AppsAfterTask.keyOf])。下次 anztdroid 打开同一份 App 时把它挪回来([resumeKept])。
-     * 只在内存里:助手重启后不认得,打开时照常走启动入口(系统多半也会把这个后台任务拉过来)。
      */
     internal val kept = HashMap<Int, String>()
 
     /**
-     * 任务结束:按 [AppsAfterTask] 定下这块屏上每个任务的去留,留下的挪到主屏最后面,再释放这块屏(屏带着
-     * FLAG_DESTROY_CONTENT_ON_REMOVAL,没挪走的随屏关掉)。顺序:定去留 → 挪留下的 → 再看一眼出声的 → 等它们退到看不见([SettleBehind])
-     * → 还看得见的挪回这块屏 → 释放。静音由 anztdroid 在这之后还原,留下的 App 不会在还原时突然出声。
      *
-     * 挪到最后面的做法(都是安卓原版的接口):先用 WindowContainerTransaction.setHidden 把任务藏起来,
-     * 再 moveRootTaskToDisplay 挪到主屏(系统总是把它放在最上面,藏着就不显示、不拿焦点、不让用户正在用的页面暂停),
-     * 接着在同一个事务里 reorder 到最后面并取消隐藏。隐藏或移动本身失败时照旧随屏关掉。
      *
-     * 挪和收尾在 [launchLock] 里做;中间等过渡(最多 [SettleBehind.TIMEOUT_MS])不占着锁,别的任务照常能打开 App。
-     * 这段时间里被别的任务拿到它屏上的不再管;留下的任务也要等收尾时才记进 [kept],等的时候 [resumeKept] 不会拿它。
      */
     override fun finishDisplay(displayId: Int, keep: Array<String>?, close: Array<String>?): Bundle? {
         val sorting = synchronized(launchLock) {
@@ -346,7 +294,6 @@ class ShellService(
         return synchronized(launchLock) { closeOut(displayId, sorting, settled) }
     }
 
-    /** [finishDisplay] 的第一段:留下的([moved])已挪到主屏;[hidden] 是挪过去以后取消隐藏没做成的。 */
     internal class Sorting(
         val moved: MutableList<AppsAfterTask.Fate>,
         val closed: MutableList<String>,
@@ -354,14 +301,12 @@ class ShellService(
         val hidden: Set<Int>,
     )
 
-    /** OK:挪到主屏最后面了;HIDDEN:挪过去了,但取消隐藏没做成,还藏着;UNSUPPORTED:这台系统挪不了。 */
     internal enum class Behind { OK, HIDDEN, UNSUPPORTED }
 
     internal val ownPackages: Set<String> by lazy {
         runCatching { context.packageManager.getPackagesForUid(allowedUid)?.toSet() }.getOrNull().orEmpty()
     }
 
-    /** 主屏任务的记录:Agent 动作前开始盯,见 [MainScreenWatch]。第一次用到才建(线程、任务栈监听)。 */
     internal val mainWatch by lazy { MainScreenWatch({ taskManager }, ::taskRows) }
 
     override fun watchMainScreen(windowMs: Int): Int = try {
@@ -385,10 +330,8 @@ class ShellService(
         -1
     }
 
-    // 按键、文字、触摸的注入见 ShellInputOps.kt
     override fun injectKey(displayId: Int, keyCode: Int): Boolean = sendKey(displayId, keyCode)
 
-    /** 自有虚拟屏上的 Ctrl+A / Ctrl+V,同时发送修饰键按下和抬起;松开修饰键失败不会把已经发出的正文判成未发送。 */
     override fun injectCtrlKey(displayId: Int, keyCode: Int): Int = sendCtrlKey(displayId, keyCode)
 
     override fun injectAsciiText(displayId: Int, taskId: Int, packageName: String, text: String): Int = sendAsciiText(displayId, taskId, packageName, text)
@@ -396,9 +339,6 @@ class ShellService(
     override fun injectTap(displayId: Int, x: Int, y: Int): Boolean = sendTap(displayId, x, y)
 
     /**
-     * 一根手指的一笔:按下、按 [times] 逐点移动、在最后一点抬起;每个事件到了它的时刻才注入(事件时间就是那一刻),
-     * App 看到的速度就是 anztdroid 排好的快慢。只发到 anztdroid 自己的屏。按下没注入成功返回 false(调用方改走别的路);
-     * 按下之后中途哪个点没注入成功也照样往下走,最后一定补发抬起,不让手指一直按着。
      */
     override fun injectStroke(displayId: Int, xs: IntArray, ys: IntArray, times: LongArray): Boolean = sendStroke(displayId, xs, ys, times)
 
@@ -415,20 +355,14 @@ class ShellService(
     }
 
     /**
-     * `appops set <pkg> PLAY_AUDIO deny`;首次静音时记下原模式(同时落文件),取消静音时恢复。
-     * 用 deny 而不是 ignore:`ignore` 只是把声音压掉,App 仍处于「在播」、仍持有音频焦点,会抢走前台正在播的 App 的声音(#483/#228);
-     * `deny` 让它的音频起不来,也就不占焦点。原来没设置过的恢复成 allow,不写 default(见 [AudioMuteLedger.restoreMode])。
-     * 命令失败返回 false,且不记录原模式(读不到原值就不改)。作用在 anztdroid 所在的用户上(本来那份)。
      */
     override fun setAudioMuted(packageName: String, muted: Boolean): Boolean = audioMuted(packageName, null, muted)
 
-    /** 同 [setAudioMuted],作用在 [userId] 那份用户里的那份(分身、工作资料);记录按 [AppAudioKey] 分开记。 */
     override fun setAudioMutedInUser(packageName: String, userId: Int, muted: Boolean): Boolean {
         if (userId == myUser) return audioMuted(packageName, null, muted)
         return audioMuted(packageName, otherUser(userId) ?: return false, muted)
     }
 
-    /** 启动时把上次没来得及恢复的包还原(只动记录里的)。 */
     fun recoverMuted() {
         synchronized(muted) { muted.restoreAll(::writeRecorded) }
     }
@@ -440,7 +374,6 @@ class ShellService(
         return audioMode(packageName, otherUser(userId) ?: return null)
     }
 
-    /** "default"(没设置过)按 allow 写,理由同 [AudioMuteLedger.restoreMode]。 */
     override fun setAudioMode(packageName: String, mode: String): Boolean = audioMode(packageName, null, mode)
 
     override fun setAudioModeInUser(packageName: String, userId: Int, mode: String): Boolean {
@@ -449,8 +382,6 @@ class ShellService(
     }
 
     /**
-     * 该包([userId] 那份用户里的)在主屏上有看得见的任务:用户正在主屏用它。静音按包作用,这时静了它用户手上的也没声了,
-     * anztdroid 据此不去静它。看不清主屏时按「在用」答,宁可不静也不把用户正在用的静了。
      */
     override fun visibleOnMainScreen(packageName: String, userId: Int): Boolean =
         try {
@@ -461,8 +392,6 @@ class ShellService(
         }
 
     /**
-     * 只有读得到用户原来的剪贴板才动它:读不到就分不清「原来是空的」和「有内容但看不到」,
-     * 覆盖了就还原不回去,这时返回 [CLIP_UNREADABLE],剪贴板保持原样。
      */
     override fun setClipText(text: String): Int = putClipText(text)
 
@@ -490,7 +419,6 @@ class ShellService(
     }
 
     public override fun onTransact(code: Int, data: Parcel, reply: Parcel?, flags: Int): Boolean {
-        // 内置助手的进程不跟着 anztdroid 结束,Binder 也可能被别人拿到:只有 anztdroid 能调用接口方法
         if (code in FIRST_CALL_TRANSACTION..LAST_CALL_TRANSACTION &&
             Binder.getCallingUid() != allowedUid
         ) {
@@ -558,7 +486,6 @@ class ShellService(
 
     override fun runCommand(command: String): Bundle = exec(command, null)
 
-    /** 助手进程看 anztdroid 交来的心愿(见 [setRestoreWish]);anztdroid 死后据此决定要不要把它拉起来。 */
     @Volatile var onRestoreWish: ((Int) -> Unit)? = null
 
     override fun setRestoreWish(flags: Int) {
@@ -578,7 +505,6 @@ class ShellService(
 
     override fun openDevtoolsSocket(name: String): ParcelFileDescriptor? {
         val pid = DevtoolsSocket.pidOf(name) ?: return null
-        // 只连 anztdroid 自己进程的调试套接字:别的 App 的网页不经这里
         val uid = runCatching { DevtoolsSocket.procUid(File("/proc/$pid/status").readText()) }.getOrNull()
         if (uid != allowedUid) {
             Log.w(TAG, "devtools socket refused: pid $pid is not anztdroid's (uid $uid)")
@@ -592,7 +518,6 @@ class ShellService(
             Log.w(TAG, "devtools socket $name: ${e.message}")
             null
         } finally {
-            // 交出去的是复制的 fd,这一份关掉
             runCatching { socket.close() }
         }
     }
@@ -621,7 +546,6 @@ class ShellService(
         internal const val TAG = "AnztdroidShell"
         internal const val MAX_TASKS = 100
         internal const val TAP_MS = 50L
-        // injectStroke 一笔的上限:点数、从按下到抬起的毫秒数
         internal const val STROKE_MAX_POINTS = 1_024
         internal const val STROKE_MAX_MS = 10_000L
         internal const val CMD_TIMEOUT_S = 10L
@@ -634,29 +558,21 @@ class ShellService(
         const val START_IN_USE_ON_MAIN = 1
         const val START_NOT_FOUND = 2
         const val START_ERROR = 3
-        /** 冷启动被改成了普通启动:App 在 anztdroid 的屏以外还有任务。 */
         const val START_OK_COLD_IGNORED = 4
-        /** startView:没有 App 能打开这个链接。 */
         const val START_UNRESOLVED = 5
-        /** startView:链接不允许打开(见 [ShellLinks])。 */
         const val START_INVALID_LINK = 6
-        /** 这个 App 正在 anztdroid 的另一块屏上给别的任务用。 */
         const val START_IN_USE_BY_OTHER = 7
-        /** startAppInUser:那份用户不在能用之列(见 [AppCopies])。 */
         const val START_USER_NOT_ALLOWED = 8
 
-        // appCopyUsers 的 Bundle
         const val KEY_COPY_USERS = "users"
         const val KEY_COPY_SUMMARY = "summary"
         // UserProperties.PROFILE_API_VISIBILITY_HIDDEN
         internal const val PROFILE_API_VISIBILITY_HIDDEN = 1
 
-        // setClipText 的结果
         const val CLIP_SET = 0
         const val CLIP_UNREADABLE = 1
         const val CLIP_FAILED = 2
         internal const val CLIP_LABEL = "anztdroid"
-        // AppOpsManager 里这个名字是隐藏的
         internal const val OPSTR_READ_CLIPBOARD = "android:read_clipboard"
         internal const val READ_CLIPBOARD_IN_BACKGROUND = "android.permission.READ_CLIPBOARD_IN_BACKGROUND"
 
@@ -667,11 +583,9 @@ class ShellService(
         internal const val INJECT_MODE_WAIT_FOR_FINISH = 2 // InputManager.INJECT_INPUT_EVENT_MODE_WAIT_FOR_FINISH
         internal const val VIRTUAL_KEYBOARD = -1 // KeyCharacterMap.VIRTUAL_KEYBOARD
         internal const val USER_CURRENT = -2 // UserHandle.USER_CURRENT
-        // WindowConfiguration.ACTIVITY_TYPE_*:桌面、最近任务、助理等是别的种类
         internal const val ACTIVITY_TYPE_UNDEFINED = 0
         internal const val ACTIVITY_TYPE_STANDARD = 1
 
-        // DisplayManager.VIRTUAL_DISPLAY_FLAG_*(部分为隐藏常量)
         internal const val FLAG_PUBLIC = 1 shl 0
         internal const val FLAG_OWN_CONTENT_ONLY = 1 shl 3
         internal const val FLAG_SUPPORTS_TOUCH = 1 shl 6
@@ -685,9 +599,6 @@ class ShellService(
         internal const val FLAG_STEAL_TOP_FOCUS_DISABLED = 1 shl 16
 
         /**
-         * 建虚拟屏用的标志。[trusted] 为 false 时去掉依赖可信屏的那几项:有的系统里 shell 没有
-         * ADD_TRUSTED_DISPLAY,带上 TRUSTED 会被系统以 SecurityException 拒绝;OWN_DISPLAY_GROUP、ALWAYS_UNLOCKED
-         * 和 OWN_FOCUS/STEAL_TOP_FOCUS_DISABLED 同样只对可信屏可用。其余几项与可信与否无关,照旧。
          */
         internal fun displayFlags(sdk: Int, trusted: Boolean): Int {
             var flags = FLAG_PUBLIC or FLAG_OWN_CONTENT_ONLY or FLAG_SUPPORTS_TOUCH or
@@ -696,8 +607,6 @@ class ShellService(
                 flags = flags or FLAG_TOUCH_FEEDBACK_DISABLED
                 if (trusted) flags = flags or FLAG_TRUSTED or FLAG_OWN_DISPLAY_GROUP or FLAG_ALWAYS_UNLOCKED
             }
-            // 只有 OWN_FOCUS 时,虚拟屏上启动 App 或 App 自己开新页面都会让它成为「最上层焦点屏」,
-            // 主屏的焦点窗口随之清空;STEAL_TOP_FOCUS_DISABLED(需同时有 OWN_FOCUS、TRUSTED)让它不抢主屏的焦点
             if (sdk >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && trusted) {
                 flags = flags or FLAG_OWN_FOCUS or FLAG_STEAL_TOP_FOCUS_DISABLED
             }
@@ -705,9 +614,6 @@ class ShellService(
         }
 
         /**
-         * 注入方式。按键等到系统定下投给谁(WAIT_FOR_RESULT):屏上没有能接按键的窗口时注入报失败,调用方才会退回 shell 命令
-         * 或报动作失败,不再「发了就算成」;只等派发、不等 App 处理完,最多等到系统自己的注入超时。
-         * 触摸照旧不等(ASYNC):一笔划要按时间逐点送,等派发会打乱快慢。[waitForFinish] 的(主屏解锁输入)等 App 处理完。
          */
         internal fun injectMode(key: Boolean, waitForFinish: Boolean): Int = when {
             waitForFinish -> INJECT_MODE_WAIT_FOR_FINISH
@@ -716,8 +622,6 @@ class ShellService(
         }
 
         /**
-         * 一对按下/抬起:只有按下就没注入成功时才走 [fallback](shell 命令);按下已送达后再退回会造成一次多余的完整点击/按键,
-         * 这时只补发抬起(失败重试一次)。
          */
         internal inline fun sendPair(down: () -> Boolean, up: () -> Boolean, fallback: () -> Boolean): Boolean {
             if (!down()) return fallback()
@@ -725,31 +629,23 @@ class ShellService(
         }
 
         /**
-         * 有没有可定向注入的目标 uid。安卓 13 起才有定向注入重载(`injectInputEvent(event, mode, targetUid)`),
-         * 更早只能走非定向注入;包名缺失或 uid 解析为负(未装)也视为不可定向。
          */
         internal fun resolveTargetUid(sdkInt: Int, packageName: String?, userId: Int, uidLookup: (String, Int) -> Int): Int? =
             if (sdkInt < 33 || packageName == null) null else uidLookup(packageName, userId).takeIf { it >= 0 }
 
-        /** 只有缺权限(SecurityException,如 shell 没有 ADD_TRUSTED_DISPLAY)才值得去掉可信标志再试;别的失败照旧报错。 */
         internal fun retryWithoutTrust(t: Throwable): Boolean = t is SecurityException
 
         // WindowManager.DISPLAY_IME_POLICY_LOCAL = 0, _FALLBACK_DISPLAY = 1, _HIDE = 2。
-        // 真机(安卓 14)实测 LOCAL:在虚拟屏聚焦输入框后输入法窗口出现在虚拟屏上,主屏焦点不变,无需 HIDE。
         internal const val IME_POLICY = 0
 
-        // SystemUI 的约定:来自 shell 的剪贴板带上它就不显示「已复制」浮层(否则会弹在用户的主屏上)
         internal const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE" // ClipDescription.EXTRA_IS_SENSITIVE(API 33)
         internal const val EXTRA_SUPPRESS_CLIPBOARD_OVERLAY = "com.android.systemui.SUPPRESS_CLIPBOARD_OVERLAY"
 
         /**
-         * 一个任务(页面所在的包 [taskPackages]、所属用户 [taskUser],读不到为 null)是不是 [packageName] 在 [userId] 那份用户里的那份。
-         * [userId] 为空时不分哪一份;任务的用户读不到时算是(宁可当成占用,不冒险打扰用户)。
          */
         internal fun sameCopy(taskPackages: Collection<String>, taskUser: Int?, packageName: String, userId: Int?): Boolean =
             packageName in taskPackages && (userId == null || taskUser == null || taskUser == userId)
 
-        /** 解析 `appops get <pkg> PLAY_AUDIO`:"PLAY_AUDIO: ignore; time=..." → "ignore";未设置 → "default"。 */
         internal fun parsePlayAudioMode(output: String): String = AudioMuteLedger.parseSetMode(output) ?: "default"
     }
 }

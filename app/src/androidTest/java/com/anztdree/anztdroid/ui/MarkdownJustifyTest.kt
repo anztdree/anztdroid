@@ -14,8 +14,6 @@ import org.junit.runner.RunWith
 import com.anztdree.anztdroid.memory.ui.Row
 
 /**
- * 回答正文的两端对齐:排版要在真机上正常渲染,尤其是引用块——它外面是按内容量高的 Row,
- * 取宽度不能走子组合(BoxWithConstraints),否则会拿不到 intrinsic 而崩。
  */
 @RunWith(AndroidJUnit4::class)
 class MarkdownJustifyTest {

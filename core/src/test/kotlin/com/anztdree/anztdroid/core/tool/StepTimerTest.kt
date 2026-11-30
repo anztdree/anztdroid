@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class StepTimerTest {
-    /** 等待套等待只量外层;没装计时器时照常执行、什么也不记;子步装自己的,不记进外层。 */
     @Test fun nestedSettleCountedOnceAndInnerTimerShadowsOuter() = runBlocking {
         val outer = StepTimer()
         val inner = StepTimer()
@@ -23,7 +22,6 @@ class StepTimerTest {
         assertEquals(0L, inner.typeMs)
     }
 
-    /** 各项互不重叠:等界面里的读屏只算等界面,单独的读屏、截图、认字、动作各记各的。 */
     @Test fun partsDoNotOverlap() = runBlocking {
         val t = StepTimer()
         withContext(t) {

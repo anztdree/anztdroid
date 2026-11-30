@@ -27,7 +27,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import kotlin.math.abs
 
-/** 真实的两个浮层窗口:收起后无障碍节点消失还不够,系统画布上也不能留下半张卡片。 */
 @RunWith(AndroidJUnit4::class)
 class CapsuleWindowDeviceTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -79,7 +78,6 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 展开后的卡片要落到完整几何:整张在屏内、水平居中、高度到位,不停在半开的缩放上(#323 第 1 点)。 */
     @Test fun openedCardReachesFullCenteredGeometry() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -96,7 +94,6 @@ class CapsuleWindowDeviceTest {
             assertTrue("idle capsule was not clickable", click(service, CapsuleCopy.IDLE))
             assertNotNull("card did not open", pollUntil(5_000) { find(service, CardCopy.COLLAPSE) })
 
-            // 参照 = 测试页窗口(铺满主屏可用区);卡片窗口 = 里面有收起按钮(×)的那个浮层窗口
             val screen = windowBounds(service) { it.text?.toString() == "taps:0" } ?: error("test page window not found")
             val card = pollUntil(5_000) { windowBounds(service) { it.contentDescription?.toString() == CardCopy.COLLAPSE } }
                 ?: error("card window not found")
@@ -117,7 +114,6 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 开启「贴边自动隐藏」后,初次出现与熄屏唤醒重新出现都应直接保持贴边半圆与闲置透明度,不再先弹出完整图标 3 秒。 */
     @Test fun edgeAutoHideStaysTuckedOnAppearAndScreenWake() {
         val service = DeviceSupport.service()
         val oldMode = flags.capsuleMode()
@@ -152,7 +148,6 @@ class CapsuleWindowDeviceTest {
             val (initialHidden, initialAlpha) = readTuckState()
             assertTrue("capsule should appear tucked at edge without waiting 3s", initialHidden)
             assertEquals(CapsuleIdleOpacity.P40.alpha, initialAlpha, 0.001f)
-            // 贴边半圆和一颗共用同一块窗口(整块在屏幕外,只露半圆),所以量的是半圆自己的节点,不是窗口
             val edgeNode = pollUntil(5_000) { find(service, revealLabel) }
                 ?: error("edge capsule reveal node not found on appear")
             val edgeBounds = android.graphics.Rect().also(edgeNode::getBoundsInScreen)
@@ -193,7 +188,6 @@ class CapsuleWindowDeviceTest {
         }
     }
 
-    /** 第一个有节点满足 [match] 的窗口的屏幕边界;没有为 null。浮层窗口不经 uiautomator,只有自己服务看得见。 */
     private fun windowBounds(service: ScreenAccessibility, match: (AccessibilityNodeInfo) -> Boolean): android.graphics.Rect? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -212,7 +206,6 @@ class CapsuleWindowDeviceTest {
         return null
     }
 
-    /** 自己服务的浮层也在窗口列表里;只找用户看得见的节点,不可见窗口里的旧 Compose 树不算。 */
     private fun find(service: ScreenAccessibility, description: String): AccessibilityNodeInfo? {
         for (window in service.windowsOn(Display.DEFAULT_DISPLAY)) {
             val root = window.root ?: continue
@@ -242,7 +235,6 @@ class CapsuleWindowDeviceTest {
     private fun click(service: ScreenAccessibility, description: String): Boolean =
         find(service, description)?.performAction(AccessibilityNodeInfo.ACTION_CLICK) == true
 
-    /** 页面中段的像素;避开状态栏、顶部胶囊和底部导航条。 */
     private fun screenshot(): IntArray {
         val bitmap = instrumentation.getUiAutomation(UiAutomation.FLAG_DONT_SUPPRESS_ACCESSIBILITY_SERVICES).takeScreenshot()
         try {

@@ -19,16 +19,12 @@ import com.anztdree.anztdroid.cap.phone.shell.ShellService.Companion.READ_CLIPBO
 import com.anztdree.anztdroid.cap.phone.shell.ShellService.Companion.EXTRA_IS_SENSITIVE
 import com.anztdree.anztdroid.cap.phone.shell.ShellService.Companion.EXTRA_SUPPRESS_CLIPBOARD_OVERLAY
 
-// 助手服务:剪贴板读写保护与设备文件策略
-/** [ShellService.setClipText] 的实现。 */
 internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock) {
     try {
-        // 上次还原因读不到而没完成时,先再还原一次;仍读不到就不能覆盖此刻可能属于用户的新内容。
         if (clipSaved && !restoreSavedClip()) return CLIP_UNREADABLE
         if (!clipSaved) {
             if (!canReadClipboard()) return CLIP_UNREADABLE
             val prior = clipboard.primaryClip
-            // 读到空不一定是空:系统可能悄悄拦下了读取,这时有无、描述还会说有内容
             when (ShellClip.read(prior != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
                 ShellClip.Read.Unreadable -> {
                     Log.i(TAG, "setClipText: clip present but unreadable, not replacing")
@@ -53,7 +49,6 @@ internal fun ShellService.putClipText(text: String): Int = synchronized(clipLock
     }
 }
 
-/** [ShellService.restoreClip] 的实现:还原完([applyRestore] 为真)才清掉留底,否则下次接着试。 */
 internal fun ShellService.restoreSavedClip(): Boolean = synchronized(clipLock) {
     if (!clipSaved) return true
     val prior = savedClip
@@ -66,21 +61,16 @@ internal fun ShellService.restoreSavedClip(): Boolean = synchronized(clipLock) {
     finished
 }
 
-/** [ShellService.savedClipText] 的实现:留底的文字;没有待还原的为 null,原来是空的或读不出文字为空串。 */
 internal fun ShellService.savedClipTextNow(): String? = synchronized(clipLock) {
     if (!clipSaved) return null
     runCatching { savedClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString() }.getOrNull().orEmpty()
 }
 
-/** [ShellService.restoreClipText] 的实现:还原成调用方记下的 [original](空串表示原来是空的)。 */
 internal fun ShellService.restoreClipTextTo(original: String, ours: String): Boolean = synchronized(clipLock) {
     applyRestore("restoreClipText", ours, original.takeIf { it.isNotEmpty() }?.let { { ClipData.newPlainText("", it) } })
 }
 
 /**
- * 还原一次剪贴板:按此刻是不是 anztdroid 的 [ours] 和原来有没有内容([putBack] 为 null 表示原来是空的)定下放回 / 清空 / 不动([ShellClip.restore])。
- * 写入也可能被系统悄悄拒绝:做完再读一次,仍是 anztdroid 的或此刻读不到都算没完成,调用方下次继续尝试;
- * 用户已经复制了别的内容时保留用户的新内容,算完成。[what] 只用于日志。调用方持有 clipLock。
  */
 internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (() -> ClipData)?): Boolean = runCatching {
     val now = nowState(ours)
@@ -95,7 +85,6 @@ internal fun ShellService.applyRestore(what: String, ours: String?, putBack: (()
     after != ShellClip.Now.Ours && after != ShellClip.Now.Unreadable
 }.onFailure { Log.w(TAG, "$what failed", it) }.getOrDefault(false)
 
-/** 剪贴板此刻是不是 anztdroid 放进去的 [ours];读不到(有内容但取不到)时不当成空的。 */
 internal fun ShellService.nowState(ours: String?): ShellClip.Now {
     val now = clipboard.primaryClip
     return when (ShellClip.read(now != null, clipboard.hasPrimaryClip(), clipboard.primaryClipDescription != null)) {
@@ -109,7 +98,6 @@ internal fun ShellService.nowState(ours: String?): ShellClip.Now {
     }
 }
 
-/** shell 要有后台读剪贴板的权限、且读剪贴板的权限操作没被关掉,才算读得到。 */
 internal fun ShellService.canReadClipboard(): Boolean = runCatching {
     val granted = context.checkPermission(READ_CLIPBOARD_IN_BACKGROUND, Process.myPid(), Process.myUid()) ==
         PackageManager.PERMISSION_GRANTED
@@ -126,8 +114,6 @@ internal fun ShellService.suppressOverlay(clip: ClipData): ClipData {
 }
 
 /**
- * anztdroid 粘贴的内容(可能是地址、手机号等)标成敏感:系统和输入法的剪贴板预览、历史不显示原文。
- * 只标 anztdroid 自己放进去的,还原用户的剪贴板时保持原样。
  */
 internal fun ShellService.markSensitive(clip: ClipData): ClipData {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return clip

@@ -109,23 +109,15 @@ import kotlin.math.abs
 import kotlin.math.sin
 
 /**
- * 语音通话页:只放这一通(整条对话在聊天页里,通话里说的一句句也排在那里)。页面栈里的一页,跟随 App 的浅/深色与强调色。
  *
- * 顶栏:收起 ⌄ + 小点阵球(形态随状态)+「和 anztdroid 通话中」与一句状态(在听你说 / 在想 / anztdroid 在说 /
- * 正在办事 / 已静音;终态是结束或出错文案)。中间是对话流:你说的、anztdroid 说的实时成气泡(说到一半的半透明),
- * 办事是步骤卡,出错是带「重试」的卡,还没人开口时居中放一颗大球。底部控制台:声波条 + 静音 / 打字 /
- * 挂断(带计时)/ 免提;结束后控制台换成「回到聊天」。通话记录和通话设置从聊天页右上角的 ⋯ 进。
  *
- * 页面只认 [VoiceCallHolder] 里各路状态流,不依赖前台服务在位(见 [VoiceCallController])。
  */
 @Composable
 fun VoiceCallPage(
     call: VoiceCallHolder,
     onCollapse: () -> Unit,
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
-    /** 这个对话的通话记录,含这一通。 */
     calls: List<ConversationCall> = emptyList(),
-    /** 点了通话记录里的一条(或页顶「上次通话」):到聊天里那一通开头。 */
     onOpenRecord: (callId: String) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -183,7 +175,6 @@ fun VoiceCallPage(
                     onWatch = { call.watching = it },
                     lastCall = last?.let { stringResource(R.string.voicecall_last_call, callTime(context, it.startMs)) to { onOpenRecord(it.id) } },
                 )
-                // 还没人开口:中间放一颗大球,别让页面空着
                 if (items.isEmpty() && state !is VoiceCallState.Failed && state !is VoiceCallState.Ended) {
                     VoiceCallBall(
                         shape, level, Modifier.align(Alignment.Center).size(200.dp).testTag("voicecall-ball-${shape.name}"),
@@ -199,7 +190,7 @@ fun VoiceCallPage(
                     muted = muted,
                     speakerOn = device == RouteDevice.Speaker,
                     level = level,
-                    mikaSpeaking = turn == VoiceCallTurn.Speaking,
+                    assistantSpeaking = turn == VoiceCallTurn.Speaking,
                     clock = clock,
                     onMute = { session.setMuted(!muted) },
                     onSpeaker = { call.audioRoute.setSpeakerRequested(device != RouteDevice.Speaker) },
@@ -211,26 +202,22 @@ fun VoiceCallPage(
     }
 }
 
-/** 顶栏那一句:接通后说轮到谁,其余时候就是连接/结束/出错文案。 */
 @Composable
 private fun statusLine(state: VoiceCallState, turn: VoiceCallTurn, muted: Boolean, busy: Boolean): String = when {
     state !is VoiceCallState.Active -> voiceCallStatusText(state)
     muted -> stringResource(R.string.voicecall_status_muted)
     turn == VoiceCallTurn.Speaking -> stringResource(R.string.voicecall_status_speaking)
-    // 在办事时它等的是任务,不是在想:优先说「正在办事 · 可以接着聊」
     busy -> stringResource(R.string.voicecall_status_working)
     turn == VoiceCallTurn.Thinking -> stringResource(R.string.voicecall_status_thinking)
     else -> stringResource(R.string.voicecall_status_listening)
 }
 
-/** 点阵球的近/远色:强调色系,近处亮、远处融进底色;出错换成错误色。 */
 private fun ballColors(c: AnztdroidColors, failed: Boolean): Pair<Color, Color> {
     val tone = if (failed) c.bad else c.accent
     return if (c.isDark) lerp(tone, Color.White, 0.45f) to lerp(c.bg, tone, 0.35f)
     else tone to lerp(c.bg, tone, 0.22f)
 }
 
-/** 通话计时:接通后走,结束/失败停在最后的值(那是这通的时长)。 */
 @Composable
 private fun rememberCallClock(state: VoiceCallState): String {
     val last = remember { mutableStateOf("0:00") }
@@ -245,7 +232,6 @@ private fun rememberCallClock(state: VoiceCallState): String {
     return clock
 }
 
-/** 接通时刻在终态后也留着(对话流顶上那行「已接通 · 时间」不消失)。 */
 @Composable
 private fun rememberStartedAt(state: VoiceCallState): Long? {
     val kept = remember { mutableStateOf<Long?>(null) }
@@ -253,7 +239,6 @@ private fun rememberStartedAt(state: VoiceCallState): Long? {
     return kept.value
 }
 
-/** 全屏、不可点外部收起的 Dialog;状态栏/导航栏图标跟随深浅色。 */
 @Composable
 private fun CallDialog(content: @Composable () -> Unit) {
     Dialog(
@@ -270,8 +255,6 @@ private fun CallDialog(content: @Composable () -> Unit) {
         val view = LocalView.current
         SideEffect {
             val window = view.dialogWindow() ?: return@SideEffect
-            // 整页不透明,后面不用变暗:去掉变暗标志(只把亮度调 0 不够,系统见到变暗窗口就把状态栏图标强制成白色),
-            // 系统栏刷成页面底色,不再露出一条变暗的旧界面
             window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             @Suppress("DEPRECATION")
@@ -287,7 +270,6 @@ private fun CallDialog(content: @Composable () -> Unit) {
     }
 }
 
-/** 往上找到承载这段 Compose 内容的 Dialog 窗口;中间可能隔着几层容器,不能只看直接父级。 */
 private fun View.dialogWindow(): Window? {
     var p: ViewParent? = parent
     while (p != null) {
@@ -297,7 +279,6 @@ private fun View.dialogWindow(): Window? {
     return null
 }
 
-/** 页面骨架:App 底色 + 顶栏(收起、[header] 小图、标题、状态句)+ 一道细线,[content] 排在下面。 */
 @Composable
 private fun CallPage(
     onCollapse: () -> Unit,
@@ -340,7 +321,6 @@ private fun CallPage(
     }
 }
 
-/** 对话流:接通行 + 气泡 + 步骤卡;出错卡与结束行挂在最后。新内容进来自动滚到底。 */
 @Composable
 private fun CallFeed(
     items: List<VoiceCallFeedItem>,
@@ -351,7 +331,6 @@ private fun CallFeed(
     screens: Set<String> = emptySet(),
     onOpenTask: (VoiceCallFeedItem.Task) -> Unit = {},
     onWatch: (String) -> Unit = {},
-    /** 页顶那行「上次通话 · 9:20 ›」的字和点了做什么;这个对话没打过别的通话为 null。 */
     lastCall: Pair<String, () -> Unit>? = null,
 ) {
     val list = rememberLazyListState()
@@ -369,7 +348,6 @@ private fun CallFeed(
             contentPadding = PaddingValues(horizontal = AnztdroidSpace.Page, vertical = AnztdroidSpace.S12),
             verticalArrangement = Arrangement.spacedBy(AnztdroidSpace.S8),
         ) {
-            // 只这一通:「已接通」那行往下;之前的在聊天页和「通话记录」里
             if (lastCall != null) item("last-call") { LastCallLink(lastCall.first, lastCall.second) }
             if (startedAt != null) item("connected") {
                 SystemPill(stringResource(R.string.voicecall_connected_at, DateFormat.getTimeFormat(context).format(startedAt)))
@@ -386,7 +364,6 @@ private fun CallFeed(
     }
 }
 
-/** 页顶一行浅色小字「上次通话 · 9:20 ›」,点了到聊天里那一段。 */
 @Composable
 private fun LastCallLink(text: String, onClick: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -411,7 +388,6 @@ private fun SystemPill(text: String) {
     }
 }
 
-/** 一句话的气泡:你说的靠右淡强调色底(同聊天里你的气泡),anztdroid 说的靠左卡片底;说到一半的半透明。 */
 @Composable
 private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.unit.Dp) {
     val c = AnztdroidTheme.colors
@@ -420,17 +396,15 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
         val shape = if (mine) AnztdroidShapes.UserBubble else AnztdroidShapes.AnswerBubble
         val base = Modifier.widthIn(max = max).alpha(if (item.partial) PARTIAL_ALPHA else 1f).animateContentSize()
         if (mine) {
-            // 你说的/打的照原样显示
             Text(
                 if (item.partial) item.text + "…" else item.text,
                 base.background(c.accent.copy(alpha = 0.14f), shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-user"),
                 style = AnztdroidType.Body, color = c.ink,
             )
         } else {
-            // anztdroid 的回答可能带 Markdown(打字请求的结果就是任务的书面答复),和聊天里一样渲染,别露出星号
             MarkdownText(
                 item.text, AnztdroidType.Body.copy(color = c.ink),
-                base.background(c.surface, shape).border(1.dp, c.hair, shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-mika"),
+                base.background(c.surface, shape).border(1.dp, c.hair, shape).padding(horizontal = 14.dp, vertical = 10.dp).testTag("voicecall-said-assistant"),
                 streaming = item.partial,
             )
         }
@@ -438,9 +412,6 @@ private fun SaidBubble(item: VoiceCallFeedItem.Said, max: androidx.compose.ui.un
 }
 
 /**
- * 前台派出的一件任务:标题和此刻的阶段,前面的步骤都打勾,最后一步在办时转圈、办完时打勾。
- * 步骤多了只露最新 [VISIBLE_STEPS] 条,更早的在卡片里往上滑看,有新进展自动滚回最底。
- * 点一下进这件任务的「运行过程」(通话收成小球接着通);在办而且有画面时多一个「看画面」,点了画面出现在通话页上。
  */
 @Composable
 private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: () -> Unit, onWatch: () -> Unit) {
@@ -479,7 +450,6 @@ private fun TaskCard(item: VoiceCallFeedItem.Task, hasScreen: Boolean, onOpen: (
     }
 }
 
-/** 卡片里的步骤:超过 [VISIBLE_STEPS] 条时窗口只有最新几条那么高,里面能滑;新进展来了滚到最底。 */
 @Composable
 private fun TaskSteps(item: VoiceCallFeedItem.Task) {
     val c = AnztdroidTheme.colors
@@ -510,7 +480,6 @@ private fun TaskSteps(item: VoiceCallFeedItem.Task) {
                         }
                     }
                 }
-                // 步骤行可能是任务答复的开头,带 Markdown;一行小字里不排版,去掉符号、并成一行
                 val plain = remember(step) { MarkdownModel.toPlainText(step).replace(LINE_BREAKS, " ") }
                 Text(
                     plain, Modifier.padding(start = 10.dp), style = AnztdroidType.Body,
@@ -539,8 +508,6 @@ private fun FailedCard(text: String, onRetry: () -> Unit) {
 }
 
 /**
- * 底部控制台:声波条(你说话是强调色,anztdroid 说话是次级墨色,静音时平躺)、可展开的打字行,
- * 一排按钮:静音、打字、挂断(带计时)、免提。没接通前静音与打字不可用。
  */
 @Composable
 private fun CallDock(
@@ -548,7 +515,7 @@ private fun CallDock(
     muted: Boolean,
     speakerOn: Boolean,
     level: Float,
-    mikaSpeaking: Boolean,
+    assistantSpeaking: Boolean,
     clock: String,
     onMute: () -> Unit,
     onSpeaker: () -> Unit,
@@ -563,7 +530,7 @@ private fun CallDock(
             .background(c.surface, AnztdroidShapes.Sheet).border(1.dp, c.hair, AnztdroidShapes.Sheet)
             .padding(AnztdroidSpace.S12),
     ) {
-        LevelBars(level, color = if (mikaSpeaking) c.ink2 else if (muted) c.ink3 else c.accent, Modifier.fillMaxWidth().height(30.dp))
+        LevelBars(level, color = if (assistantSpeaking) c.ink2 else if (muted) c.ink3 else c.accent, Modifier.fillMaxWidth().height(30.dp))
         if (typing && active) TypeLine(onSend, Modifier.padding(top = AnztdroidSpace.S8))
         Row(Modifier.fillMaxWidth().padding(top = AnztdroidSpace.S8), verticalAlignment = Alignment.CenterVertically) {
             RoundToggle(
@@ -593,7 +560,6 @@ private fun CallDock(
     }
 }
 
-/** 圆形开关按钮:平时淡底墨色图标,打开时反色(墨色底、底色图标)。 */
 @Composable
 private fun RoundToggle(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
@@ -615,7 +581,6 @@ private fun RoundToggle(
     }
 }
 
-/** 打字行:打字与说话同路,发出去和说的一样进对话流。 */
 @Composable
 private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     val c = AnztdroidTheme.colors
@@ -646,7 +611,6 @@ private fun TypeLine(onSend: (String) -> Unit, modifier: Modifier = Modifier) {
     }
 }
 
-/** 声波条:一排竖条,中间高两边低,高度随 [level] 起伏;系统关动画时只随电平变,不自己摆。 */
 @Composable
 private fun LevelBars(level: Float, color: Color, modifier: Modifier = Modifier) {
     val reduceMotion = AnztdroidTheme.reduceMotion
@@ -695,14 +659,10 @@ private fun PillButton(label: String, modifier: Modifier = Modifier, onClick: ()
 }
 
 /**
- * 进通话前的门:没权限、权限被拒过、没配凭据、配置的协议不支持通话,各占一页;
- * 都在页内给按钮,不自动弹系统框。
  */
 enum class VoiceCallGateStage { NeedPermission, PermissionDenied, NeedCredentials, UnsupportedProtocol, NeedListenSpeak }
 
 /**
- * 门禁页:和通话页同一个骨架(App 底色、同一顶栏),中间一颗安静的球 + 说明 + 主按钮。
- * [stage] 决定文案与主按钮:请求权限 / 去设置 / 去配置。
  */
 @Composable
 fun VoiceCallGate(
@@ -771,7 +731,6 @@ fun VoiceCallGate(
     }
 }
 
-/** 任务卡上阶段那几个字。 */
 private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Running, DeskTaskPhase.Queued -> R.string.voicecall_task_running
     DeskTaskPhase.NeedsYou -> R.string.voicecall_see_task_page
@@ -780,21 +739,15 @@ private fun phaseText(phase: DeskTaskPhase): Int = when (phase) {
     DeskTaskPhase.Cancelled -> R.string.voicecall_task_cancelled
 }
 
-/** 打开通话前就有的内容(和说到一半的话)画淡一点,和这通电话里说的分开。 */
 private const val PARTIAL_ALPHA = 0.6f
 
-/** 任务卡上平时露出的步骤条数。 */
 private const val VISIBLE_STEPS = 2
 
-/** 还没量出最新几步多高时,步骤窗口先按这个高度。 */
 private val STEPS_WINDOW_FALLBACK = 64.dp
 
-/** 看着的那件任务没画面了(办完、屏释放),面板停在最后一帧这么久再收起。 */
 private const val SCREEN_LINGER_MS = 2_000L
 
 /**
- * 通话页上方的虚拟屏面板:用户在任务卡上点了「看画面」才出现,只看不点;
- * 标题是那件任务,× 关掉。那件任务没画面了,停在最后一帧 [SCREEN_LINGER_MS] 后自己收起。
  */
 @Composable
 private fun WatchedScreen(call: VoiceCallHolder, items: List<VoiceCallFeedItem>, screens: Set<String>) {
@@ -847,5 +800,4 @@ private fun WatchedScreen(call: VoiceCallHolder, items: List<VoiceCallFeedItem>,
     }
 }
 
-/** 通话页上虚拟屏面板里画面的高度。 */
 private val SCREEN_PANEL_HEIGHT = 260.dp

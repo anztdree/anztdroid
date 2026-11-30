@@ -28,8 +28,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
- * 这个对话的通话记录,新的在上:接通时刻,下面一行时长(还在通的是「通话中」,没说话的注明)。
- * 点一条到聊天里那一通开头,不另开回放页。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

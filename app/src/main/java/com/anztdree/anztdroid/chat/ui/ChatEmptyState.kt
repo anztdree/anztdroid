@@ -67,8 +67,6 @@ import kotlinx.coroutines.withContext
 import java.time.LocalTime
 
 /**
- * 空对话:上面是 App 星云,下面是问候、一句价值主张和一条跟着星云换的示例(推广按顺序最先出)。
- * 键盘弹起时星云停下变淡,输入框还空着就在它上方出一排示例。点示例或星云里的图标,把提示词填进输入框。
  */
 @Composable
 internal fun EmptyState(
@@ -81,19 +79,16 @@ internal fun EmptyState(
     val c = AnztdroidTheme.colors
     val context = LocalContext.current
     val hour = remember(conversation) { LocalTime.now().hour }
-    // 每次打开一个空对话换一种排法
     val seed = remember(conversation) { System.nanoTime() }
     val ideas by produceState<EmptyIdeas?>(null, seed) {
         value = withContext(Dispatchers.IO) { loadEmptyIdeas(context, kotlin.random.Random(seed)) }
     }
-    // 看键盘实际占的高度,弹起来就当用户要开始打字了
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val dim by animateFloatAsState(if (typing) 0.32f else 1f, if (reduceMotion) snap() else tween(450), label = "nebula-dim")
     var linked by remember(conversation) { mutableStateOf<Linked?>(null) }
     Column(modifier.fillMaxSize()) {
         Box(Modifier.weight(1f).fillMaxWidth().graphicsLayer { alpha = dim }) {
             ideas?.takeIf { it.apps.isNotEmpty() }?.let { all ->
-                // 图标读完才有星云:淡入并微微放大,不一帧蹦出来
                 val enter = remember(all) { Animatable(if (reduceMotion) 1f else 0f) }
                 LaunchedEffect(all) { enter.animateTo(1f, tween(520)) }
                 AppNebula(
@@ -132,7 +127,6 @@ internal fun EmptyState(
     }
 }
 
-/** 问候下面那条:哪个 App 刚被光线打开,就是它的示例。 */
 private data class Linked(val idea: Idea, val promo: Promo?)
 
 @Composable
@@ -165,7 +159,6 @@ private fun LinkedIdea(linked: Linked?, reduceMotion: Boolean, onPick: (Linked) 
     }
 }
 
-/** App 图标;手机上没有对应 App 时是浅灰底上的线性图标。 */
 @Composable
 private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color = AnztdroidTheme.colors.fill) {
     val c = AnztdroidTheme.colors
@@ -176,14 +169,12 @@ private fun AppMark(idea: Idea, size: androidx.compose.ui.unit.Dp, tile: Color =
     } else {
         val site = idea.site
         Box(Modifier.size(size).clip(shape).background(tile), contentAlignment = Alignment.Center) {
-            // 网站标志是单色的,跟着字色走,深色模式下自然变白
             if (site != null) Icon(painterResource(site), null, Modifier.size(size * 0.58f), tint = c.ink)
             else Icon(idea.fallback, null, Modifier.size(size * 0.5f), tint = c.ink2)
         }
     }
 }
 
-/** 一颗示例:App 图标 + 一句话。 */
 @Composable
 private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
     val c = AnztdroidTheme.colors
@@ -199,4 +190,3 @@ private fun Pill(idea: Idea, onPick: (RecommendedTask) -> Unit) {
     }
 }
 
-// ---------- 一问一答 ----------

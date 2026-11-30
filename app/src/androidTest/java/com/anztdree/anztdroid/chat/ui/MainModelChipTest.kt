@@ -18,7 +18,6 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** 输入框里「＋」旁的模型小标签和换模型面板。 */
 @RunWith(AndroidJUnit4::class)
 class MainModelChipTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

@@ -8,7 +8,6 @@ import com.anztdree.anztdroid.core.prompt.Prompts
 import com.anztdree.anztdroid.core.tool.AgentTool
 import com.anztdree.anztdroid.core.tool.ToolContext
 
-/** 音频能力:把文字合成成音频文件、把音频存进音乐库。没有配置声音模型时整个能力不装。 */
 const val AUDIO = "audio"
 
 internal class AudioCapability(

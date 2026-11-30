@@ -5,8 +5,6 @@ import com.anztdree.anztdroid.core.agent.TaskState
 import com.anztdree.anztdroid.settings.Provider
 
 /**
- * 任务因模型失败,而主模型在它那家还没测试通过时([untested],见 [com.anztdree.anztdroid.settings.ProviderStore.untestedMainProvider]):
- * 在原因后面另起一行,指向那家的「重新测试」([hint] 拿服务商名字给出这一句)。别的结局原样返回。
  */
 internal object RetestHint {
     fun apply(end: TaskState, untested: Provider?, hint: (String) -> String): TaskState =

@@ -14,11 +14,8 @@ import com.anztdree.anztdroid.core.screen.uistate.Relocation
 import com.anztdree.anztdroid.core.screen.uistate.relocate
 import kotlin.math.min
 
-// 编号解析与找输入框:把快照里的编号解析回节点,找要输入的框、拿着输入焦点的框。都是 [AndroidScreen] 上的扩展,和它同包。
 
 /**
- * 把编号解析成可操作的节点;经过重定位时第二个值是找回的元素现在的名字,否则为 null。
- * 最新快照里的节点还在且没变就直接用;快照过期或节点变了,按原元素特征在当前界面里找唯一对应者。
  */
 internal fun AndroidScreen.resolve(ref: String, snapshotId: String): Pair<AccessibilityNodeInfo, String?>? {
     val (entry, snapshot) = when (val l = ids.lookup(ref, snapshotId)) {
@@ -36,7 +33,6 @@ internal fun AndroidScreen.resolve(ref: String, snapshotId: String): Pair<Access
     }
 }
 
-/** 节点还在,且类型、名字、资源 ID、位置都和快照时一样(列表复用后同一个节点可能换了内容)。 */
 internal fun AndroidScreen.unchanged(entry: NodeEntry): Boolean {
     val n = entry.node
     if (!n.refresh()) return false
@@ -46,9 +42,6 @@ internal fun AndroidScreen.unchanged(entry: NodeEntry): Boolean {
 
 
 /**
- * 找要输入的框。给了编号:元素本身或它里面的输入框;都不是、而它看上去是输入入口(首页那条「假搜索框」:
- * 可点、不是按钮、带提示语或名字像搜索)时先点它,点成功且出现了一个点之前没有的、拿着焦点的输入框,才用那个框。
- * 没给编号:当前拿着输入焦点的框。
  */
 internal suspend fun AndroidScreen.findField(ref: String?, snapshotId: String?, tapToFocus: Boolean = true): Field {
     if (ref != null && snapshotId != null) {
@@ -80,7 +73,6 @@ internal suspend fun AndroidScreen.findField(ref: String?, snapshotId: String?, 
 internal fun AndroidScreen.sameField(a: FieldShape, n: AccessibilityNodeInfo): Boolean {
     val b = FieldShape.of(n)
     if (a.pkg != b.pkg || a.windowId != b.windowId || a.cls != b.cls || a.rid != b.rid) return false
-    // 大小要几乎一样;位置允许整页挪动一点(输入时页面常会上移),和编号找回用同一个上限
     val short = min(screenWidth, screenHeight)
     val sizeTol = short * SAME_FIELD_SIZE
     val moveTol = short * RELOCATE_MAX_SHIFT
@@ -88,7 +80,6 @@ internal fun AndroidScreen.sameField(a: FieldShape, n: AccessibilityNodeInfo): B
         kotlin.math.hypot((a.rect.centerX() - b.rect.centerX()).toDouble(), (a.rect.centerY() - b.rect.centerY()).toDouble()) <= moveTol
 }
 
-/** 像输入入口:可点,不是按钮类,且带提示语或名字像搜索。 */
 internal fun AndroidScreen.looksLikeInputEntry(n: AccessibilityNodeInfo): Boolean {
     val target = ancestorOrSelf(n) { it.isClickable } ?: return false
     val cls = target.className?.toString().orEmpty()
@@ -99,8 +90,6 @@ internal fun AndroidScreen.looksLikeInputEntry(n: AccessibilityNodeInfo): Boolea
 }
 
 /**
- * 这块屏上有东西拿着输入焦点(哪怕不是树里的输入框,比如 App 自己画的界面整块拿着焦点),或弹着输入法。
- * 都没有时按键没有框可去:树里看不到的输入框也只有拿着焦点才收得到粘贴。
  */
 internal fun AndroidScreen.somethingHoldsInputFocus(): Boolean =
     textInput.imeBounds() != null || focusedInput() != null

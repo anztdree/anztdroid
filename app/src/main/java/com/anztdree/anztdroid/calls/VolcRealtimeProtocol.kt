@@ -19,19 +19,15 @@ data class VolcRealtimeConfig(
     val model: String = MODEL,
     /** Tools are enabled only for an owned carrier call, never a briefing or connection test. */
     val enablePhoneDtmf: Boolean = false,
-    /** 应用内语音通话:模型当前台,带前台的用户工具(派单、补充、回答、取消),[systemPrompt] 只放开场时的任务板。 */
     val agentTools: Boolean = false,
     val protocol: CallVoiceProtocol = CallVoiceProtocol.VOLC_DUPLEX,
-    /** [agentTools] 时前台说明用的人格(称呼和人格层),和聊天里的前台同一套。 */
     val deskPersona: DeskPersona = DeskPersona(),
-    /** [enablePhoneDtmf] 时电话工具说明用的语言,跟通话提示同一种;null 按中文(见 [CallPolicy.isChineseLanguage])。 */
     val languageTag: String? = null,
 ) {
     init {
         require(systemPrompt.length <= MAX_PROMPT_CHARS) { "Realtime system prompt is too long" }
         require(speaker.isNotBlank() && speaker.length <= 128) { "Invalid realtime speaker" }
         require(model.isNotBlank() && model.length <= 128 && model.all { it.code in 33..126 }) { "Invalid realtime model" }
-        // 能加 system 文字项的那套实时协议不注册前台工具:直接报错,免得每句请求都被悄悄丢掉
         require(!(agentTools && protocol == CallVoiceProtocol.OPENAI_REALTIME)) {
             "agentTools requires the VOLC_DUPLEX realtime protocol"
         }
@@ -84,7 +80,6 @@ internal object VolcRealtimeProtocol {
     fun create(eventId: String, config: VolcRealtimeConfig): String = message("session.create", eventId) {
         putJsonObject("session") {
             put("model", config.model)
-            // 前台说明在前,开场时的任务板(若有)接在后面。
             val instructions = if (config.agentTools) {
                 listOf(DeskPrompt.user(spoken = true, persona = config.deskPersona), config.systemPrompt).filter { it.isNotBlank() }.joinToString("\n\n")
             } else {
@@ -123,7 +118,6 @@ internal object VolcRealtimeProtocol {
         }
     }
 
-    /** 拨号键工具;说明跟这通电话的语言走:中文通话用中文,其他语言用英文。 */
     fun phoneTools(languageTag: String? = null): JsonArray {
         val chinese = CallPolicy.isChineseLanguage(languageTag)
         return JsonArray(listOf(buildJsonObject {
@@ -147,7 +141,6 @@ internal object VolcRealtimeProtocol {
         }))
     }
 
-    /** 运营商电话里的整套工具:拨号键 + 电话前台(只有请示主人)。 */
     fun phoneCallTools(languageTag: String? = null) = JsonArray(phoneTools(languageTag) + DeskTools.specs(DeskToolSet.Phone))
 
     fun toolResults(eventId: String, results: List<Pair<String, JsonObject>>): String =
@@ -170,13 +163,10 @@ internal object VolcRealtimeProtocol {
             digits.all { it in '0'..'9' || it == '*' || it == '#' }
     }
 
-    /** 前台的用户工具名;应用内语音通话只认这几个(加上按键)。 */
     val deskToolNames: Set<String> = DeskTools.specs(DeskToolSet.User).map { it.string("name")!! }.toSet()
 
-    /** 电话前台的工具名(只有请示主人);运营商电话里只认这个(加上按键)。 */
     val phoneDeskToolNames: Set<String> = DeskTools.specs(DeskToolSet.Phone).map { it.string("name")!! }.toSet()
 
-    /** 前台工具的参数:只能有说明里列出的字段,值都是字符串,必填的都在且不为空。字数上限在执行时管(原话不截,其余截断)。 */
     fun validDeskArguments(name: String, arguments: JsonObject): Boolean {
         val parameters = (DeskTools.specs(DeskToolSet.User) + DeskTools.specs(DeskToolSet.Phone)).firstOrNull { it.string("name") == name }
             ?.get("parameters") as? JsonObject ?: return false

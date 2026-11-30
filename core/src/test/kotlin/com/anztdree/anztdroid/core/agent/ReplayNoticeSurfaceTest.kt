@@ -18,8 +18,6 @@ import org.junit.Test
 import com.anztdree.anztdroid.core.assembly.toolDispatcher
 
 /**
- * 经验回放交还时告诉模型的说明,每种结局一条,经真的 AgentLoop 产生,原样写进金样(prompt-surface/feedback-replay.txt)。
- * 金样是在重构前的代码上生成的:说明改由反馈目录拼出后必须一字不差。
  */
 class ReplayNoticeSurfaceTest {
     private var seq = 0
@@ -30,7 +28,6 @@ class ReplayNoticeSurfaceTest {
         override suspend fun tapRef(ref: String, snapshotId: String): ActionResult = ActionResult.Failed("obscured")
     }
 
-    /** 交还时补进对话的说明(带「按以往」的那段文字)。 */
     private fun notice(screen: ScreenPort, route: com.anztdree.anztdroid.core.learn.replay.Route = Notes.route()): String {
         val main = FakeModel(text("写好了"))
         runBlocking {

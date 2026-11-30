@@ -40,8 +40,6 @@ import com.anztdree.anztdroid.ui.components.AnztdroidSwitch
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
- * 设置 › 恢复与修复 里手机操作的几个授权开关的文字(纯函数,便于测试)。和引导页一样说大白话,
- * 每一项都写清楚打开后 anztdroid 会做什么、怎么关;说明一直写在开关下面。都默认打开,配好手机操作后 anztdroid 自己补上。
  */
 object RecoveryCopy {
     data class SwitchCopy(val title: String, val subtitle: String, val explain: String)
@@ -74,20 +72,15 @@ object RecoveryCopy {
     val WORKING: String get() = tr(R.string.rec_working)
     val LEARN: String get() = tr(R.string.rec_learn_what)
 
-    /** 开关拨动后的一行反馈;成功时不多说。 */
     fun result(r: PermissionResult): String? = when (r) {
         PermissionResult.Done -> null
         PermissionResult.NoRunner -> NEED_SETUP
         is PermissionResult.Failed -> FAILED
     }
 
-    /** 要靠配对过的无线调试才起作用的几项:只用 USB 启动命令起过助手时用不上。 */
     private val NEEDS_PAIRING = setOf(RecoveryCapability.RestoreAfterReboot, RecoveryCapability.AutoWirelessDebugging)
 
     /**
-     * 默认打开、还没生效的那一项下面说一句:没配好手机操作就提示先完成设置(配好后自动打开),
-     * 自动打开没成功就照实说;生效了或用户关掉了不多说。
-     * 助手只用 USB 启动命令起过([HelperRestart.UsbCommand])时,靠无线调试重起助手的两项说清用不上、重启后要再运行命令。
      */
     fun pending(
         c: RecoveryCapability, consent: RecoveryConsent, paired: Boolean, autoFailed: Set<RecoveryCapability>,
@@ -102,13 +95,11 @@ object RecoveryCopy {
         else -> null
     }
 
-    /** 「替我打开无障碍」下面,上次自动重启无障碍服务成功的时间;没成功时不说,界面顶上的提示照旧给手动处理的办法。 */
     fun restarted(o: RepairOutcome?, zone: ZoneId = ZoneId.systemDefault()): String? =
         o?.takeIf { it.restarted }?.let { tr(R.string.rec_restarted_at, HH_MM.format(Instant.ofEpochMilli(it.atMillis).atZone(zone))) }
 
     private val HH_MM = DateTimeFormatter.ofPattern("HH:mm")
 
-    /** 「自动打开无线调试」下面,替你打开没成功、先停下的原因;没停下不多说。 */
     fun autoOnBlocked(b: AutoOnBlock?): String? = when (b) {
         null -> null
         AutoOnBlock.NotAllowedHere -> tr(R.string.rec_not_allowed_here)
@@ -116,7 +107,6 @@ object RecoveryCopy {
         AutoOnBlock.GaveUp -> tr(R.string.rec_gave_up)
     }
 
-    /** 「重启后自动恢复」下面,上次开机的结果;正常恢复了不多说。 */
     fun lastRestore(o: RestoreOutcome?): String? = when (o) {
         null, RestoreOutcome.Restored -> null
         RestoreOutcome.PermissionMissing -> tr(R.string.rec_permission_missing)
@@ -125,7 +115,6 @@ object RecoveryCopy {
     }
 }
 
-/** 接上真实状态的几个开关:选择存在 [com.anztdree.anztdroid.settings.RecoverySettings],执行走已配对的连接。 */
 @Composable
 fun RecoverySwitches() {
     val context = LocalContext.current
@@ -152,7 +141,6 @@ fun RecoverySwitches() {
         onToggle = { cap, on ->
             busy = cap
             message = null
-            // 不跟页面走:用户离开设置页时命令也要跑完,选择才和系统一致
             phone.pairing.scope.launch {
                 val r = phone.recovery.permissions.set(cap, on)
                 message = RecoveryCopy.result(r)?.let { cap to it }
@@ -163,10 +151,6 @@ fun RecoverySwitches() {
 }
 
 /**
- * 不带状态的几个开关,便于测试。开关显示用户要不要这一项(没亲手关掉就是打开),拨动直接执行,不再确认;
- * [notes] 是某一项下面的一行提示(拨动的结果、要先完成设置、自动打开没成功);
- * [restartNote] 是「替我打开无障碍」下面的一行说明(上次自动重启过无障碍服务);
- * [autoOnNote] 是「自动打开无线调试」下面的一行说明(替你打开没成功、先停下了)。
  */
 @Composable
 fun RecoverySection(

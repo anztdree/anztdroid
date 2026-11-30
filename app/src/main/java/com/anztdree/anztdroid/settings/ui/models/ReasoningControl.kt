@@ -39,7 +39,6 @@ import androidx.compose.ui.draw.clip
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
-/** 每个用途自己的档位;跟随主模型时说明继承,显式选同一个模型仍能独立设置。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modifier = Modifier, onSelect: (String?) -> Unit) {
@@ -63,7 +62,6 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
         text = {
             val c = AnztdroidTheme.colors
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // 档位是一组单选,放在浅底块里;说明收成下面的小字
                 Column(Modifier.fillMaxWidth().clip(AnztdroidShapes.Button).background(c.fill)) {
                     (listOf<String?>(null) + options.levels).forEachIndexed { i, effort ->
                         RadioRow(reasoningLabel(effort), selected == effort, {
@@ -84,7 +82,6 @@ internal fun ReasoningControl(ui: ModelSetupUi, role: ModelRole, modifier: Modif
     )
 }
 
-/** 卡片下方的轻量设置入口：没有额外表格或底色，保留足够的点击高度。 */
 @Composable
 internal fun ModelOptionButton(text: String, tag: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Row(

@@ -87,7 +87,6 @@ class ExportRuntimeTest {
     @Test fun previewDocumentListsTooLargeAsset() = runBlocking {
         val root = kotlin.io.path.createTempDirectory().toFile()
         try {
-            // 比单个附件的上限 50 MB 多 1 字节。
             val source = FakeSource("answer", linkedMapOf("big.bin" to ByteArray((50 shl 20) + 1)))
             val processor = ExportProcessor(ExportLabels.English, "test", "en", root)
 

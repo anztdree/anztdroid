@@ -54,13 +54,10 @@ sealed class VoiceModelError(
     class NoSpeechDetected :
         VoiceModelError(VoiceErrorCategory.SYSTEM_UNAVAILABLE, "No speech detected")
 
-    /** 选中的(或备援链里的)本机语音包没装、文件不全,或清单里已经没有它;界面提示「需要下载」。 */
     class PackMissing(val packId: String) :
         VoiceModelError(VoiceErrorCategory.INCOMPLETE_CONFIG, "Voice pack is not installed: $packId")
 
     /**
-     * 本机识别失败(文件损坏、内存不足、超时、设备跑不了、模型被释放)。原因链里不带服务商错误([ModelError]):
-     * [VoiceFailover.canTryNext] 先看原因链里的 ModelError,本机失败不能被当成网络错误。
      */
     class OnDeviceFailed(detail: String, cause: Throwable? = null) :
         VoiceModelError(VoiceErrorCategory.SYSTEM_UNAVAILABLE, detail, cause?.takeUnless(::hasModelError))
@@ -104,7 +101,6 @@ sealed class VoiceModelError(
             else -> Protocol(VoiceErrorCategory.PROTOCOL_ERROR, detailOf(error), error)
         }
 
-        /** 本机识别的失败:文件不在是「需要下载」,其余都是本机不可用(都换下一个,见 [VoiceFailover])。 */
         fun from(error: OnDeviceSttException, packId: String): VoiceModelError = when (error.kind) {
             OnDeviceSttException.Kind.Missing -> PackMissing(packId)
             OnDeviceSttException.Kind.Corrupt,

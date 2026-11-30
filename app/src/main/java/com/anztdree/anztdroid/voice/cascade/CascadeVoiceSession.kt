@@ -85,19 +85,15 @@ class CascadeVoiceSession internal constructor(
     private var turnSerial = 0
     private val turns = Channel<Pair<Int, CompletableDeferred<Heard>>>(Channel.UNLIMITED)
     private var held = ""
-    /** 开了头、还没想完的用户话数:有这样的话在,说明用户在说或刚说完还没回。 */
     private var unheard = 0
 
     // Speaking state.
     @Volatile private var reply: Job? = null
     /**
-     * 开场白(和道别)这段回复:对方一接起来常先说一句「喂」,开场白还没出声时不被它打断;
-     * anztdroid 想好的回复也不打断它,排在它后面说。只有开场白已经在播、对方插话时才停。guarded by lock
      */
     private var greeting: Job? = null
     // Keep cancelled replies until they finish, even if a replacement is itself interrupted while waiting.
     private val replyJobs = mutableSetOf<Job>() // guarded by lock
-    // 等着说的后台消息及各自的收尾回调:手上的回复说完、用户也没在说时才轮到;排着的用户插话也不丢。guarded by lock
     private val notices = ArrayDeque<Pair<String, (Boolean) -> Unit>>()
     @Volatile private var audibleUntil = 0L
     private val failures = AtomicInteger(0)
@@ -177,7 +173,6 @@ class CascadeVoiceSession internal constructor(
         return true
     }
 
-    /** 标准通话的汇报本来就是记进模型历史、由模型自己回的一轮(见 [DeskBrain.notice]),不是照念:提示走同一条路。 */
     override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean = sendNotice(text, ended)
 
     override fun sendUserText(text: String): Boolean {
@@ -197,7 +192,6 @@ class CascadeVoiceSession internal constructor(
             notices.toList().also { notices.clear() }
         }
         scope.cancel()
-        // 没轮到说的消息也要有交代:算没说出去,调用方改走别的路
         unspoken.forEach { (_, ended) -> ended(false) }
         pendingTools.values.forEach { it.cancel() }
         out.trySend(VolcRealtimeEvent.Closed)
@@ -268,7 +262,6 @@ class CascadeVoiceSession internal constructor(
             val stop = try {
                 think(result, current)
             } finally {
-                // 这句想完了(回复已经起头,或没听清):用户这会儿不在说话的话,轮到排着的消息
                 synchronized(lock) {
                     unheard--
                     nextNotice()
@@ -326,18 +319,15 @@ class CascadeVoiceSession internal constructor(
 
     /**
      * Stops the current reply; the bridge is told so it drops audio already queued.
-     * 开场白例外(见 [greeting]):[byUser] 为对方开口,开场白已经在播才停;anztdroid 自己的新回复不停开场白。Called under [lock].
      */
     private fun interrupt(byUser: Boolean) {
         val opening = greeting?.takeIf { it.isActive }
         if (opening != null && (!byUser || !isAudible())) {
-            // 留着开场白,只撤掉排在它后面、还没出声的回复
             reply?.takeIf { it !== opening }?.cancel()
             reply = opening
             return
         }
         greeting = null
-        // 开场白后面排着回复时 reply 指向那条回复,开场白得一起停
         opening?.cancel()
         val job = reply ?: return
         reply = null
@@ -347,8 +337,6 @@ class CascadeVoiceSession internal constructor(
     }
 
     /**
-     * 没在回复、用户也没在说(没有说到一半或刚说完还没回的话)时说下一条后台消息;
-     * 不然就等(回复结束、用户这句想完时会再来叫)。Called under [lock].
      */
     private fun nextNotice() {
         if (closed || reply?.isActive == true || detector.inSpeech || unheard > 0) return
@@ -356,7 +344,6 @@ class CascadeVoiceSession internal constructor(
         startReply(interruptCurrent = false, ended = ended) { brain.notice(text, it) }
     }
 
-    /** [ended] 在这段回复收尾时回一次:完整说完为 true,被打断、出错或通话断了为 false。 */
     private fun startReply(
         interruptCurrent: Boolean = true,
         ended: ((Boolean) -> Unit)? = null,
@@ -371,7 +358,6 @@ class CascadeVoiceSession internal constructor(
                 previous.forEach { it.join() }
                 try {
                     speakReply(block)
-                    // 要交代说没说完的,等已经排出去的声音真的播完;这段里被插话打断照样算没说完
                     if (ended != null) while (isAudible()) delay(chunkMs.toLong())
                     spoken = true
                 } catch (e: CancellationException) {

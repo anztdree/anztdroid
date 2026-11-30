@@ -108,7 +108,7 @@ class MarkdownExportBackend(private val labels: ExportLabels = ExportLabels.Engl
     }
 
     private fun answer(out: Appendable, block: ExportBlock.Answer) {
-        out.appendLine("## ${labels.mika}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}")
+        out.appendLine("## ${labels.assistant}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}")
         block.model?.takeIf { it.isNotBlank() }?.let { out.appendLine("*${labels.model}: ${MarkdownText.plain(oneLine(it))}*"); out.appendLine() }
         when (val o = block.outcome) {
             AnswerOutcome.Succeeded -> Unit

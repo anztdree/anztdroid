@@ -6,8 +6,6 @@ import com.anztdree.anztdroid.core.run.record.RunEvent
 import com.anztdree.anztdroid.core.tool.PACKAGE_NAME_RE
 
 /**
- * 把一次运行的事件压成跨会话摘要。纯函数、不请模型:[label] 把工具名换成界面的说法,[appLabel] 把包名换成 App 名。
- * 只读几次屏、没做任何动作的碎片任务不记([record] 返回 null)。App 存包名、网站存主机名,是稳定的事实,按它过滤与追溯。
  */
 object TaskMemoryRecorder {
 
@@ -20,7 +18,6 @@ object TaskMemoryRecorder {
         appLabel: (String) -> String = { it },
     ): TaskMemory? {
         val acts = events.filterIsInstance<RunEvent.Activity>()
-        // 没做过任何动作(控制类动作已在记录时排除),或只是草草看了一眼:不记
         if (acts.none { it.kind != "observe" } && acts.size < 2) return null
 
         val reads = events.filterIsInstance<RunEvent.Observed>().filter { it.kind == ObsKind.Read.wire && it.text.isNotBlank() }
@@ -32,7 +29,6 @@ object TaskMemoryRecorder {
             val what = listOfNotNull(label(a.label), where(a.target, appLabel), a.title?.takeIf(String::isNotBlank)).joinToString(" · ")
             val tags = listOfNotNull("对外发出".takeIf { a.outward && !a.failed }, "没成功".takeIf { a.failed })
             val line = "第 ${a.step} 步 $what" + if (tags.isEmpty()) "" else "(${tags.joinToString("、")})"
-            // 连着读同一处只记一行
             if (a.kind == "observe" && line == lastObserve) continue
             lastObserve = if (a.kind == "observe") line else null
             steps += TaskMemoryStep(a.atMs, line.clip(LABEL_MAX), readByStep[a.step].orEmpty().clip(DETAIL_MAX))
@@ -51,12 +47,9 @@ object TaskMemoryRecorder {
     }
 
     /**
-     * 只要结局那个词(「办成」「完成」「失败」…),不带回答或理由的文字。回答里多半转述了别人写的东西的任务用它
-     * (读过通知的,见 [com.anztdree.anztdroid.core.proactive.NoticeRuns]):摘要会被以后的任务搜到,那段字不留。
      */
     fun outcome(events: List<RunEvent>): String = conclusion(events, text = false)
 
-    /** 一句话结论:先看交出回答后判的结局,没有再退回任务本身的结局。[text] 为 false 时只留结局那个词。 */
     private fun conclusion(events: List<RunEvent>, text: Boolean = true): String {
         events.filterIsInstance<RunEvent.OutcomeJudged>().lastOrNull()?.let { j ->
             val word = when (j.outcome) {
@@ -91,7 +84,6 @@ object TaskMemoryRecorder {
             events.filterIsInstance<RunEvent.Observed>().mapNotNull { it.place?.takeIf { p -> p.kind == PlaceKind.Site }?.name })
             .distinct().take(SITE_MAX)
 
-    /** 活动对象给人看的说法:「网站 域名」只留域名,包名换成 App 名,别的(网址、查询词)原样;空的为 null。 */
     private fun where(target: String?, appLabel: (String) -> String): String? = target?.let {
         when {
             it.isBlank() -> null
@@ -101,7 +93,6 @@ object TaskMemoryRecorder {
         }
     }
 
-    /** 运行记录里网页那一屏的对象写成「网站 <域名>」。 */
     private const val SITE_PREFIX = "网站 "
 
     private const val GOAL_MAX = 120

@@ -88,7 +88,7 @@ internal object VendorTts {
     // ---- Volcano Engine speech synthesis (HTTP, chunked JSON lines) ----
 
     fun volcBody(text: String, voice: String, speed: Float): String = buildJsonObject {
-        putJsonObject("user") { put("uid", "mika") }
+        putJsonObject("user") { put("uid", "anztdroid") }
         putJsonObject("req_params") {
             put("text", text)
             put("speaker", voice)
@@ -228,7 +228,7 @@ internal object VendorTts {
         val request = Request.Builder().url("https://$region.tts.speech.microsoft.com/cognitiveservices/v1")
             .header("Ocp-Apim-Subscription-Key", apiKey)
             .header("X-Microsoft-OutputFormat", "raw-24khz-16bit-mono-pcm")
-            .header("User-Agent", "mika")
+            .header("User-Agent", "anztdroid")
             .post(azureSsml(text, voice, speed).toRequestBody("application/ssml+xml".toMediaType())).build()
         PcmAudio(VendorHttp.bytes(request), 24_000)
     }

@@ -61,7 +61,7 @@ class CapsuleCardContentTest {
         override fun answer(runKey: String, text: String) { calls += "answer $runKey $text" }
         override fun approve(runKey: String, requestKey: Int) { calls += "approve $runKey $requestKey" }
         override fun decline(runKey: String, requestKey: Int) { calls += "decline $runKey $requestKey" }
-        override fun openMika(conversationId: String) { calls += "open $conversationId" }
+        override fun openAssistant(conversationId: String) { calls += "open $conversationId" }
         override fun zoom(on: Boolean) { calls += "zoom $on" }
         override fun openInput() { calls += "openInput" }
         override fun draft(text: String) { calls += "draft $text" }
@@ -94,7 +94,6 @@ class CapsuleCardContentTest {
         }
     }
 
-    /** 假的屏幕存储:s1 是设置页的一屏,s2 是不让截图的页面。 */
     private val at = java.time.LocalDateTime.of(2026, 10, 28, 19, 42).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     private val shots = com.anztdree.anztdroid.chat.ui.ScreenShots { _, id ->
         when (id) {
@@ -186,14 +185,11 @@ class CapsuleCardContentTest {
     @Test fun threadShowsScreenMessageWithTagAndWords() {
         show(CardView.Chat("c1", title = "t"), thread = idleThread("[[screen:s1]]", "[[screen:s1]]\n第三条有没有坑?", "[[screen:s2]]"))
         val tag = "你此刻的屏幕 · 设置 · 19:42"
-        // 卡片停在最新的那几句:第二屏(带附言)和不让截图的那屏在眼前,第一屏在上面、还没排出来
         compose.waitUntil(5_000) { compose.onAllNodesWithText(tag, useUnmergedTree = true).fetchSemanticsNodes().size == 1 }
         compose.onAllNodesWithTag("screen-thumb", useUnmergedTree = true).assertCountEquals(1)
         compose.onNodeWithText("第三条有没有坑?", useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText(com.anztdree.anztdroid.chat.ui.ScreenCopy.BLOCKED, useUnmergedTree = true).assertIsDisplayed()
-        // 带屏幕的那句不把编号那一行当成字显示
         compose.onAllNodesWithText("[[screen:", substring = true, useUnmergedTree = true).assertCountEquals(0)
-        // 往上翻到第一句:只发了屏幕,没有附言气泡
         compose.onNodeWithTag("capsule-thread").performScrollToIndex(0)
         compose.waitUntil(5_000) { compose.onAllNodesWithText(tag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithText(tag, useUnmergedTree = true)[0].assertIsDisplayed()
@@ -217,7 +213,6 @@ class CapsuleCardContentTest {
         compose.onNodeWithTag("capsule-attachment").assertIsDisplayed()
         compose.onNodeWithText(com.anztdree.anztdroid.chat.ui.ScreenCopy.TAG, useUnmergedTree = true).assertIsDisplayed()
         compose.onNodeWithText("设置 · 19:42", useUnmergedTree = true).assertIsDisplayed()
-        // 只挂着截图、没写字也能直接发
         compose.onNodeWithTag("capsule-send").performClick()
         compose.onNodeWithTag("capsule-attachment-remove").performClick()
         compose.runOnIdle { assertEquals(listOf("send", "drop"), calls) }
@@ -232,7 +227,6 @@ class CapsuleCardContentTest {
 
     private fun chat(r: CardRun) = CardView.Chat(r.run.conversationId, r, CapsuleCards.content(r))
 
-    /** [n] 轮问答,每轮的回答 [lines] 行。 */
     private fun history(n: Int, lines: Int = 1) = CapsuleThreads.build(
         (1..n).map { i -> PastTurn(com.anztdree.anztdroid.core.agent.Turn("问题 $i", (1..lines).joinToString("\n") { "回答 $i 第 $it 行" }, "succeeded", runId = "r$i")) },
         CapsuleThreads.PAGE, emptyList(),
@@ -243,7 +237,6 @@ class CapsuleCardContentTest {
         compose.onNodeWithText("买两支牙膏").assertIsDisplayed()
         compose.onNodeWithText("在干活 · 0:23").assertIsDisplayed()
         compose.onNodeWithText("在搜牙膏").assertIsDisplayed()
-        // 停止在输入框右边(黑色停止键),不再单独一个文字按钮
         compose.onAllNodesWithText(CardCopy.STOP).assertCountEquals(0)
         compose.onNodeWithContentDescription(CardCopy.STOP).performClick()
         compose.onNodeWithText(CardCopy.SEE_PROCESS).performClick()
@@ -285,7 +278,6 @@ class CapsuleCardContentTest {
         compose.onNodeWithText(CardCopy.TAKE_OVER).assertDoesNotExist()
     }
 
-    // 只有花钱的操作要同意:卡片上只有「只同意这一次」和「不同意」
     @Test fun confirmOffersOnceOrDecline() {
         val r = run("a", TaskState.Idle, CapsuleKind.NeedConfirm)
         show(CardView.Detail(r, CardContent.Confirm("要你同意:下单", "金额:¥19.9", 9)))
@@ -335,7 +327,6 @@ class CapsuleCardContentTest {
         ui = ui.copy(open = true)
         compose.onNodeWithTag("capsule-field").performTextInput("话")
         compose.runOnIdle { assertEquals("帮我把这段话", ui.draft) }
-        // 说的话从外面接上来之后,接着打的也在最后
         ui = ui.withSpoken("发给小王")
         compose.onNodeWithTag("capsule-field").performTextInput("吧")
         compose.runOnIdle { assertEquals("帮我把这段话发给小王吧", ui.draft) }
@@ -403,14 +394,12 @@ class CapsuleCardContentTest {
         val past = listOf(PastTurn(com.anztdree.anztdroid.core.agent.Turn("早", "早上好", "succeeded", runId = "r0")))
         val thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, listOf(r)) { listOf("购物") }
         show(chat(r), thread = thread)
-        // 之前的来回、操作过 App 的那一行和回答全文都在;没有步骤和小画面
-        // 对话的标题就是第一句「早」,下面的气泡也是「早」:两处都在
         compose.onAllNodesWithText("早").assertCountEquals(2)
         compose.onNodeWithText("✓ 购物 · 办好了").assertIsDisplayed()
         compose.onNodeWithText("牙膏下单了").assertIsDisplayed()
         compose.onAllNodesWithTag("capsule-screen").assertCountEquals(0)
         compose.onNodeWithText(CapsuleCards.HINT_CONTINUE).assertIsDisplayed()
-        compose.onNodeWithText(CardCopy.BACK_TO_MIKA).performClick()
+        compose.onNodeWithText(CardCopy.BACK_TO_ASSISTANT).performClick()
         assertEquals(listOf("open c-a"), calls)
     }
 
@@ -432,19 +421,16 @@ class CapsuleCardContentTest {
 
     @Test fun chatOpensAtTheLatestQuestionAndScrollsUpForEarlier() {
         show(CardView.Chat("c1", title = "问题 1"), thread = history(25, lines = 3))
-        // 打开时从最新一问读起
         compose.onNodeWithText("问题 25").assertIsDisplayed()
         compose.onNodeWithText("问题 20").assertIsNotDisplayed()
         repeat(30) { compose.onNodeWithTag("capsule-thread").performTouchInput { swipeDown() } }
         compose.onNodeWithText("问题 16").assertIsDisplayed()
-        // 滚到顶:往前多加载
         compose.runOnIdle { assertTrue("earlier" in calls) }
     }
 
     @Test fun longTakeoverScrollsWhileButtonsStay() {
         val body = (1..60).joinToString("\n") { "第 $it 行" }
         show(detail(run("a", TaskState.WaitingTakeover("login", body), CapsuleKind.NeedTakeover, "需要你：登录")))
-        // 整段说明是一个文字节点:按高度和位置判断——滚动区比全文矮,往上滑文字跟着往上走,按钮不动
         val area = compose.onNodeWithTag("capsule-scroll").fetchSemanticsNode()
         val text = compose.onNodeWithText("第 1 行", substring = true).fetchSemanticsNode()
         org.junit.Assert.assertTrue("capped: ${area.size.height} < ${text.size.height}", area.size.height < text.size.height)
@@ -463,11 +449,9 @@ class CapsuleCardContentTest {
             AnztdroidTheme(dark = false, reduceMotion = true) { CapsuleCard(card, null, false, actions, { null }, thread = thread, height = 420.dp) }
         }
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(420.dp)
-        // 来回再长也是这么高,在里面滚
         thread = history(10, lines = 8)
         compose.waitForIdle()
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(420.dp)
-        // 空闲卡片也一样
         card = CardView.Chat(null)
         thread = ChatThread(emptyList())
         compose.waitForIdle()
@@ -485,12 +469,10 @@ class CapsuleCardContentTest {
         val task = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
         val screen = compose.onNodeWithTag("capsule-screen").fetchSemanticsNode().size.height
         val full = with(compose.density) { height.roundToPx() }
-        // 留出引导/排队控件的高度,让本例低于上限:验证任务卡片按内容收拢,对话卡片仍固定高
         assertTrue("wraps: $task < $full", task < full)
         assertTrue("fits the preview: $task > $screen", task > screen)
         compose.onNodeWithTag("capsule-screen").assertIsDisplayed()
         compose.onNodeWithText("选第一个").assertIsDisplayed()
-        // 换成对话卡片:固定高
         card = chat(run("a", TaskState.Succeeded("好了"), CapsuleKind.Done))
         compose.waitForIdle()
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(height)
@@ -500,7 +482,6 @@ class CapsuleCardContentTest {
         val frame = Bitmap.createBitmap(36, 80, Bitmap.Config.ARGB_8888)
         val body = (1..60).joinToString("\n") { "第 $it 行" }
         show(detail(run("a", TaskState.WaitingTakeover("login", body), CapsuleKind.NeedTakeover, "需要你：登录")), preview = frame)
-        // 说明再长,任务卡片最多和对话卡片一样高,文字在里面滚,按钮和链接还看得见
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(420.dp)
         val area = compose.onNodeWithTag("capsule-scroll").fetchSemanticsNode()
         val text = compose.onNodeWithText("第 1 行", substring = true).fetchSemanticsNode()
@@ -510,7 +491,6 @@ class CapsuleCardContentTest {
         compose.onNodeWithText(CardCopy.SEE_PROCESS).assertIsDisplayed()
     }
 
-    /** 不在列表里画出来(已经滚出去、没排进来)也算看不见。 */
     private fun offScreen(text: String) {
         val nodes = compose.onAllNodesWithText(text)
         if (nodes.fetchSemanticsNodes().isNotEmpty()) nodes[0].assertIsNotDisplayed()
@@ -530,20 +510,16 @@ class CapsuleCardContentTest {
         val steps = compose.onNodeWithTag("capsule-steps").fetchSemanticsNode().size.height
         val screen = compose.onNodeWithTag("capsule-screen").fetchSemanticsNode().size.height
         val cardHeight = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
-        // 步骤再多也和小画面一样高;高度上限给固定控件留足空间,卡片不被步骤撑到上限
         assertTrue("steps fit the preview: $steps <= $screen", steps <= screen + 1)
         assertTrue("card not stretched: $cardHeight < ${with(compose.density) { height.roundToPx() }}", cardHeight < with(compose.density) { height.roundToPx() })
         compose.onNodeWithText("第 30 步").assertIsDisplayed()
         offScreen("第 1 步")
-        // 在底部时来了新的一步:跟到它
         card = working(31)
         compose.waitForIdle()
         compose.onNodeWithText("第 31 步").assertIsDisplayed()
         compose.onNodeWithTag("capsule-card").assertHeightIsEqualTo(with(compose.density) { cardHeight.toDp() })
-        // 往上翻到最早的一步
         repeat(10) { compose.onNodeWithTag("capsule-steps").performTouchInput { swipeDown() } }
         compose.onNodeWithText("第 1 步").assertIsDisplayed()
-        // 翻着看时来了新的一步:不拽回底部
         card = working(32)
         compose.waitForIdle()
         compose.onNodeWithText("第 1 步").assertIsDisplayed()
@@ -561,7 +537,6 @@ class CapsuleCardContentTest {
         compose.waitForIdle()
         val many = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().size.height
         val full = with(compose.density) { 420.dp.roundToPx() }
-        // 步骤少时按内容高;多了也只到按主屏宽高比算的小画面高,不撑到最高
         assertTrue("few is compact: $few < $many", few < many)
         assertTrue("many is capped: $many < $full", many < full)
         compose.onNodeWithText("第 40 步").assertIsDisplayed()
@@ -572,14 +547,12 @@ class CapsuleCardContentTest {
         val answer = "## 结果\n\n**牙膏**已下单\n\n| 商品 | 数量 | 单价 | 小计 | 备注 |\n|---|---|---|---|---|\n| 薄荷味牙膏特大号家庭装 | 2 | ¥9.95 | ¥19.9 | 明天送到家门口 |\n\n[订单详情](https://example.com/order)"
         val past = listOf(PastTurn(com.anztdree.anztdroid.core.agent.Turn("买牙膏", answer, "succeeded", runId = "r1")))
         show(CardView.Chat("c1", title = "买牙膏"), thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList()))
-        // 标记不再原样露出来
         compose.onNodeWithText("结果").assertExists()
         compose.onNodeWithText("牙膏已下单").assertExists()
         compose.onNodeWithText("薄荷味牙膏特大号家庭装").assertExists()
         compose.onAllNodesWithText("|", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("**", substring = true).assertCountEquals(0)
         compose.onAllNodesWithText("订单详情", substring = true).assertCountEquals(1)
-        // 宽表格在自己那块里左右滑,卡片不变宽
         val card = compose.onNodeWithTag("capsule-card").fetchSemanticsNode().boundsInRoot
         val thread = compose.onNodeWithTag("capsule-thread").fetchSemanticsNode().boundsInRoot
         assertTrue("thread inside card: $thread in $card", thread.right <= card.right && thread.left >= card.left)
@@ -594,7 +567,6 @@ class CapsuleCardContentTest {
             }
         }
         compose.runOnIdle { assertTrue("header bounds reported", handle?.isEmpty == false) }
-        // 在标题栏上拖(包括从收起按钮上开始拖):不收起、不点到任何按钮
         compose.onNodeWithTag("capsule-header").performTouchInput { swipeDown() }
         compose.onNodeWithContentDescription(CardCopy.COLLAPSE).performTouchInput { swipe(center, center + Offset(0f, 300f)) }
         compose.runOnIdle { assertEquals(emptyList<String>(), calls) }
@@ -621,7 +593,6 @@ class CapsuleCardContentTest {
         compose.runOnIdle { assertEquals(listOf("openQueued"), calls) }
     }
 
-    /** 标题栏的电源按钮只问一句,不直接退;确认卡片里「退出」「取消」各走各的。 */
     @Test fun quitIsConfirmedInsideTheCard() {
         show(detail(run("a", TaskState.Running(1, "n"), CapsuleKind.Running, "在搜")))
         compose.onNodeWithContentDescription("完全退出 anztdroid").performClick()
@@ -647,7 +618,6 @@ class CapsuleCardContentTest {
         )
         show(CardView.Chat("c1", title = "第二句"), thread = CapsuleThreads.build(past, CapsuleThreads.PAGE, emptyList()))
 
-        // 打开时锚点停在最后一问开头,回答超过卡片高度,直接显示回到底部按钮
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("capsule-scroll-to-bottom").fetchSemanticsNodes().isNotEmpty()
         }
@@ -657,7 +627,6 @@ class CapsuleCardContentTest {
         }
         compose.onNodeWithText("CAPSULE_END", substring = true).assertIsDisplayed()
 
-        // 往上翻看历史后再次出现
         repeat(3) { compose.onNodeWithTag("capsule-thread").performTouchInput { swipeDown() } }
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("capsule-scroll-to-bottom").fetchSemanticsNodes().isNotEmpty()

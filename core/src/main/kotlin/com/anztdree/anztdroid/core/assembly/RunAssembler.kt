@@ -12,7 +12,6 @@ import com.anztdree.anztdroid.core.tool.ToolConfig
 import com.anztdree.anztdroid.core.tool.ToolDispatcher
 import com.anztdree.anztdroid.core.screen.uistate.Interfaces
 
-/** 每个 Run 在开局由 Provider 打开能力；Provider 捕获自己的端口与资源，不进入核心循环。 */
 internal interface CapabilityProvider {
     val id: String
     fun open(spec: RunSpec): Capability?

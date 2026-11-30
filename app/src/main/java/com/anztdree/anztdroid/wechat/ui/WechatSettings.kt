@@ -52,7 +52,6 @@ import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.ui.QrCodeImage
 import com.anztdree.anztdroid.ui.encodeQr
 
-/** 设置首页的状态胶囊；未绑定不影响页面的「一切就绪」检查。 */
 @Composable
 internal fun WechatEntryStatus(state: WechatConnectionState, bound: Boolean) {
     val (text, tone) = when (state) {
@@ -67,7 +66,6 @@ internal fun WechatEntryStatus(state: WechatConnectionState, bound: Boolean) {
     StatusPill(stringResource(text), tone)
 }
 
-/** 设置 › 微信：绑定只负责扫码，消息监听和任务执行仍由同一个运行时负责。 */
 @Composable
 fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
     val state by runtime.state.collectAsState()
@@ -103,7 +101,6 @@ fun WechatSettingsScreen(runtime: WechatRuntime, onBack: () -> Unit) {
         }
     }
 
-    // 服务端确认和本地取消可能同时发生；最终以已经持久化的账号为准。
     LaunchedEffect(state) { bound = runtime.store.account() != null }
 
     fun cancelLogin() {

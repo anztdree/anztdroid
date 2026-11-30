@@ -27,7 +27,6 @@ class LockStateTest {
         runCurrent()
     }
 
-    // 解锁的广播来得比锁屏界面退下早:读到的还是锁着,之后没有广播,也要自己看到解锁
     @Test fun unlockSeenWithoutAnotherBroadcast() = runTest {
         val lock = lockState()
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
@@ -46,14 +45,11 @@ class LockStateTest {
         assertTrue(passed)
         assertEquals(null, reported.last())
 
-        // 读到解锁后不再读
         val unlocked = reads
         repeat(10) { tick() }
         assertEquals(unlocked, reads)
     }
 
-    // #638:熄屏期间轮询不停止;亮屏、解锁的广播全都不来,也要靠轮询自动继续。
-    // 旧守卫用熄屏时的快照(interactive=false)挡住重读,漏一条 SCREEN_ON 就永远停在「等你解锁手机」。
     @Test fun screenOnAndUnlockSeenWithoutAnyBroadcast() = runTest {
         val lock = lockState() // 熄屏、锁着
         val gate = TaskGate(lock.locked, MutableStateFlow(true)) { true }
@@ -77,8 +73,6 @@ class LockStateTest {
         assertEquals(null, reported.last())
     }
 
-    // 部分 ROM 上锁屏界面先退下去(keyguardLocked 已 false)、设备仍未解锁(deviceLocked 仍 true):
-    // 不能因为锁屏界面没了就停轮询,否则 deviceLocked 永远读不到 false,任务卡在「等你解锁手机」。
     @Test fun unlockSeenWhenKeyguardClearsBeforeDevice() = runTest {
         interactive = true
         keyguardLocked = true
@@ -100,7 +94,6 @@ class LockStateTest {
         assertEquals(null, reported.last())
     }
 
-    // 订阅刚开始就重读一次:漏掉的亮屏/解锁不用再等一个轮询周期
     @Test fun staleLockedHealsOnSubscribe() = runTest {
         val lock = lockState() // 建立时读到:熄屏、锁着
         interactive = true
@@ -115,7 +108,6 @@ class LockStateTest {
         assertEquals(null, reported.last())
     }
 
-    // 没人看这份状态时不读
     @Test fun noReadsWithoutSubscribers() = runTest {
         interactive = true
         val lock = lockState()

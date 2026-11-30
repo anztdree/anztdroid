@@ -28,7 +28,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.settings.ui.models.refresh
 
-/** 分类名只在界面上出现,core 里不存中文;分类本身是 AI 判断的用途,不改变权限。 */
 @Composable
 private fun AppCategory.title(): String = stringResource(
     when (this) {
@@ -43,12 +42,9 @@ private fun AppCategory.title(): String = stringResource(
     },
 )
 
-/** 要显示给用户的失败:界面语言的一句话,后面可以带上原始说明方便排查。 */
 private class Failure(val message: Int, val detail: String? = null)
 
 /**
- * 分类时让模型用界面的语言写理由:同一个应用换语言后旧理由仍是旧语言,这没关系,下次分类会覆盖。
- * 中文按文字体系分,和资源目录(values-zh / values-b+zh+Hant)一致。
  */
 internal fun classifierLanguage(locale: java.util.Locale): String = when {
     locale.script == "Hant" || locale.country in setOf("TW", "HK", "MO") -> "Traditional Chinese"
@@ -72,7 +68,6 @@ fun AppAccessScreen(onBack: () -> Unit, classifyApps: Boolean = true) {
     var editing by remember { mutableStateOf<String?>(null) }
     DisposableEffect(store) { val protection = store.protectUi(); onDispose { protection.close() } }
 
-    // 推荐只含还在允许范围内的金融应用:已经禁用的不再重复出现。
     val recommended = apps.filter { (pkg, _) ->
         state.classifications[pkg]?.category == AppCategory.Finance && pkg !in state.blocked
     }
@@ -113,7 +108,6 @@ fun AppAccessScreen(onBack: () -> Unit, classifyApps: Boolean = true) {
             busy = false
         }
     }
-    // 打开页面只读取本机应用清单,不把任何内容发给模型。分类要用户点刷新并确认后才做。
     LaunchedEffect(Unit) {
         try {
             loadApps()

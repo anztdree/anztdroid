@@ -13,7 +13,6 @@ import kotlinx.coroutines.test.runTest
 import org.junit.Assert.*
 import org.junit.Test
 
-/** 被输出上限截断的回复里带的工具调用不执行。 */
 class TruncatedToolCallTest {
     private val events = mutableListOf<RunEvent>()
     private val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
@@ -32,7 +31,6 @@ class TruncatedToolCallTest {
         assertEquals("apps", returned.callId)
         assertTrue(returned.isError)
         assertTrue(ReplyCalls.TRUNCATED_CALL in returned.content)
-        // 只有第二次完整的调用真的执行了
         assertEquals(listOf("phone_list_apps"), executed())
         assertTrue(events.filterIsInstance<RunEvent.State>().any { it.name == ReplyCalls.TRUNCATED_CALL })
     }

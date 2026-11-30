@@ -84,11 +84,9 @@ class TeachScreenTest {
     @Test fun introStartCallsBack() {
         val started = mutableListOf<String>()
         compose.setContent { AnztdroidTheme { TeachIntroPage("", { started += it }) } }
-        // 没写目标:不开始,框下面直接说
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(0, started.size)
         compose.onNodeWithText("先写一句目标。").assertExists()
-        // 写了目标再开始
         compose.onNodeWithTag("teach-goal").performTextInput("每天早上打卡")
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(listOf("每天早上打卡"), started)
@@ -103,7 +101,6 @@ class TeachScreenTest {
         compose.onNodeWithTag("teach-again").assertHasClickAction()
     }
 
-    /** 没看到操作的总结页:说清是哪一种失败,并留出「再整理一次」和「放弃」两条路。 */
     @Test fun failedSummaryExplainsItselfAndOffersRetryAndDiscard() {
         var retried = 0
         var discarded = 0

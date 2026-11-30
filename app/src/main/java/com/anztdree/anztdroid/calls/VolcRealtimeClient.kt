@@ -250,8 +250,6 @@ class VolcRealtimeSession internal constructor(
     }
 
     /**
-     * 前台的汇报:代码拼好的一句话原样念出(和开场白同一条路),排队由服务端管。
-     * 交出去之后开播的那段回复播完才算说完;在那之前用户开口、回复被取消或通话断了,都算没说完。
      */
     @Synchronized override fun sendNotice(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
@@ -262,9 +260,6 @@ class VolcRealtimeSession internal constructor(
     }
 
     /**
-     * 给模型的提示,由它转述:能加 system 文字项的实时协议加一项再请它回话,说没说完和汇报一样跟踪。
-     * 双工对话协议能交给模型的文字只有照念的 speech_text_buffer,没有让模型接着回话的文字输入:返回 false
-     * (电话前台据此改让模型再请示去取回复,见 [PhoneDesk.canCue])。
      */
     @Synchronized override fun sendCue(text: String, ended: (spoken: Boolean) -> Unit): Boolean {
         if (!openAi || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
@@ -274,13 +269,11 @@ class VolcRealtimeSession internal constructor(
         return true
     }
 
-    /** 只当背景的提示:能加 system 文字项的实时协议加一项,不请它开口;双工对话协议没有这种输入,返回 false。 */
     @Synchronized override fun sendContext(text: String): Boolean {
         if (!openAi || phase != Phase.ACTIVE || text.isBlank() || text.length > VolcRealtimeProtocol.MAX_TOOL_RESULT_CHARS) return false
         return send(OpenAiCallProtocol.systemNote(text))
     }
 
-    /** 未确认播完的汇报;只认服务端明确关联的回复,不把下一段音频猜成自己的。 */
     private class PendingNotice(val id: String, val ended: (Boolean) -> Unit) {
         var responseId: String? = null
         var playing = false
@@ -292,7 +285,6 @@ class VolcRealtimeSession internal constructor(
     private fun trackNotice(id: String, ended: (Boolean) -> Unit) {
         val pending = PendingNotice(id, ended)
         notices.addLast(pending)
-        // 可选关联字段缺失、或关联后一直不开播时,交回上层写回会话,不堵住后续汇报。
         pending.timeout = cleanupScope.launch {
             while (true) {
                 delay(noticeMatchTimeoutMs)
@@ -335,7 +327,6 @@ class VolcRealtimeSession internal constructor(
         pending.ended(spoken)
     }
 
-    /** 用户开口、回复被取消、通话断了:交出去的汇报都算没说完。 */
     private fun cutNotices() {
         while (notices.isNotEmpty()) finishNotice(notices.first(), false)
     }
@@ -438,7 +429,7 @@ class VolcRealtimeSession internal constructor(
         when (type) {
             "response.created" -> if (openAi) {
                 val response = frame["response"] as? JsonObject
-                bindNotice((response?.get("metadata") as? JsonObject)?.string("mika_notice_id"), response?.string("id"))
+                bindNotice((response?.get("metadata") as? JsonObject)?.string("anztdroid_notice_id"), response?.string("id"))
                 acceptResponseIdentity(response?.string("id"))
             }
             "response.done" -> if (openAi) handleOpenAiResponse(frame)
@@ -577,7 +568,6 @@ class VolcRealtimeSession internal constructor(
                 } else publish(VolcRealtimeEvent.Audio(pcm))
             }
             VolcRealtimeProtocol.AUDIO_DONE -> if (!isRetiredResponse(responseId)) {
-                // 匿名结束仍按原规则处理播放,但不能证明某条汇报已经播完。
                 if (!openAi) noticeResponseDone(responseId, completed = true)
                 if (audioActive && (responseId == null || responseId == audioId || audioId == null)) {
                     audioActive = false

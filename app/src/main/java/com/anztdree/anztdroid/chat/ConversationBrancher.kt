@@ -19,25 +19,18 @@ import java.nio.file.Paths
 import java.nio.file.StandardOpenOption
 import java.util.UUID
 
-/** 复制分支工作区的结果:[skipped] 是没收下的项(符号链接、越界路径、非常规文件);[truncated] 为 true 时有目录超过上限,那个目录一个文件都没复制。 */
 data class BranchCopyResult(
     val copied: Int,
     val skipped: Int = 0,
-    /** 超过上限、中止复制。 */
     val truncated: Boolean = false,
 )
 
-/** 重新问时，每个请求的附件在本次复制中的结果。 */
 enum class RetryAttachmentStatus { COPIED, MISSING, OVER_LIMIT, FAILED }
 
 data class RetryAttachmentResult(val path: String, val status: RetryAttachmentStatus, val sizeBytes: Long? = null)
 
-/** 分支时复制源对话的工作区(用户附件 inbox/ 和生成的音频、图片、视频 out/audio、out/images、out/video);阶段 2 由对话视图注入。 */
 interface BranchWorkspace {
     /**
-     * 复制源对话工作区的 inbox/ 和生成的音频、图片、视频(out/audio、out/images、out/video);目标工作区不存在就建。
-     * 四个目录各自复制,[maxBytes] 各算各的;源没有的目录、复制失败的目录不计入,不影响其余目录;返回值是其余目录结果的合计。
-     * 源和目标是同一个工作区、源工作区/沙箱不可用、四个目录都没有结果时返回 null;目标已有的目录不覆盖,每个记 skipped = 1。
      */
     suspend fun copyInbox(
         sourceId: String,
@@ -45,7 +38,6 @@ interface BranchWorkspace {
         maxBytes: Long = DEFAULT_MAX_BYTES,
     ): BranchCopyResult?
 
-    /** 复制一次 inbox，按输入顺序返回每个沙箱路径的结果；只有本次实际提交的文件才是 COPIED。 */
     suspend fun copyInboxForRetry(
         sourceId: String,
         targetId: String,
@@ -53,17 +45,14 @@ interface BranchWorkspace {
         maxBytes: Long = DEFAULT_MAX_BYTES,
     ): List<RetryAttachmentResult> = paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.FAILED) }
 
-    /** 发送前检查目标工作区中的文件是否仍可安全读取。COPIED 表示当前可读。 */
     suspend fun checkInboxAttachments(targetId: String, paths: List<String>): List<RetryAttachmentResult> =
         paths.map { RetryAttachmentResult(it, RetryAttachmentStatus.FAILED) }
 
     companion object {
-        /** 分支(每个目录各算一份)和重新问(一次复制的总量)默认的字节上限。 */
         const val DEFAULT_MAX_BYTES = 200L * 1024 * 1024
     }
 }
 
-/** 手机上的实现:两个工作区都在 files/sandbox/ 里,复制时拿同一把树锁,和重置、任务共用工作区互斥。 */
 class AndroidBranchWorkspace(
     private val dirs: SandboxDirs,
     private val resolveWorkspace: (String) -> WorkspaceKey = WorkspaceKey::Conversation,
@@ -78,7 +67,6 @@ class AndroidBranchWorkspace(
                 if (src == dst) return@withContext null
                 val srcDir = dirs.workspace(src)
                 val dstDir = dirs.workspace(dst)
-                // 四个目录各自复制:源没有或复制失败的那个返回 null,不影响其余几个
                 val results = listOfNotNull(
                     copyInboxTree(srcDir, dstDir, maxBytes),
                     copyGeneratedAudioTree(srcDir, dstDir, maxBytes),
@@ -135,7 +123,6 @@ internal fun checkRetryAttachments(workspace: File, paths: List<String>, gate: W
         }
     }
 
-/** 优先复制请求项，再复制其余历史附件；每个目标文件独立提交，失败仅删除本次创建的文件。 */
 internal fun copyRetryAttachments(
     source: File, target: File, paths: List<String>, maxBytes: Long, gate: WorkspaceFileGate,
     ensureActive: () -> Unit = {},
@@ -205,16 +192,10 @@ internal fun copyRetryAttachments(
 private class RetryLimitException : IOException()
 
 /**
- * 把 [source]/inbox 复制到 [target]/inbox:只收普通文件,不跟随符号链接,路径规范化后必须仍在各自目录下;
- * 先复制到 target/.inbox-tmp-<uuid>,全部成功后再改名。超过 [maxBytes] 就中止、删掉临时目录,返回
- * `BranchCopyResult(copied = 0, truncated = true)`,不留半成品。
- * 源没有 inbox 返回 null;目标已有 inbox 不覆盖,返回 `BranchCopyResult(copied = 0, skipped = 1)`;
- * 复制中出错也返回 null。不拿树锁,手机实现在锁里调它。
  */
 internal fun copyInboxTree(source: File, target: File, maxBytes: Long): BranchCopyResult? =
     copyTree(source, target, INBOX, maxBytes, ".inbox-tmp-")
 
-/** 分支时把这一轮生成的图也带上:复制 [source]/out/images 到 [target]/out/images(规则同 inbox)。 */
 internal fun copyGeneratedImagesTree(source: File, target: File, maxBytes: Long): BranchCopyResult? =
     copyTree(source, target, "out/images", maxBytes, ".images-tmp-")
 
@@ -266,7 +247,6 @@ private fun copyTree(source: File, target: File, sub: String, maxBytes: Long, tm
                     bytes += written
                     copied++
                 }
-                // 管道、套接字等用户附件没有的东西不复制
                 else -> skipped++
             }
         }
@@ -302,7 +282,6 @@ private fun copyGeneratedTree(source: File, target: File, outDir: String, tag: S
     if (!target.isDirectory && !target.mkdirs()) return null
     val dest = File(target, outDir)
     if (dest.exists() || Files.isSymbolicLink(dest.toPath())) return BranchCopyResult(copied = 0, skipped = 1)
-    // 新分支的工作区还没有 out/,不先建的话最后改名会失败
     dest.parentFile?.let { mkdirs(it.toPath()) }
     val tmp = File(target, ".$tag-tmp-${UUID.randomUUID()}")
     if (!tmp.mkdirs()) return null
@@ -344,7 +323,6 @@ private fun copyGeneratedTree(source: File, target: File, outDir: String, tag: S
                     bytes += written
                     copied++
                 }
-                // 管道、套接字等用户附件没有的东西不复制
                 else -> skipped++
             }
         }
@@ -367,7 +345,6 @@ private fun copyGeneratedTree(source: File, target: File, outDir: String, tag: S
     return BranchCopyResult(copied, skipped)
 }
 
-/** 复制一个普通文件,最多写 [max] 字节;超了返回 null(临时目录由调用方整个删掉)。 */
 private fun copyFile(source: File, dest: Path, max: Long): Long? {
     dest.parent?.let(::mkdirs)
     var total = 0L

@@ -40,7 +40,7 @@ class McpPresetConnectionTest {
             McpPresetField("apiKey", McpCopy(mapOf("en" to "API key")), secret = true, required = true, target = "header", name = "X-Api-Key"),
             McpPresetField("region", McpCopy(mapOf("en" to "Region")), secret = false, required = true, target = "header", name = "X-Region"),
         ),
-        headers = mapOf("X-Client" to "mika"),
+        headers = mapOf("X-Client" to "anztdroid"),
         officialSource = "https://example.com/docs",
     )
 
@@ -71,7 +71,7 @@ class McpPresetConnectionTest {
             assertEquals("https://api.example.com/north%20%2F%20blue/mcp", config.url)
             assertEquals("fields", config.auth)
             assertEquals(mapOf("tenant" to "north / blue", "region" to "cn"), config.fieldValues)
-            assertEquals(mapOf("X-Client" to "mika"), config.headers)
+            assertEquals(mapOf("X-Client" to "anztdroid"), config.headers)
 
             val mockUrl = server.url("/mcp").newBuilder().host("127.0.0.1").build().toString()
             val updated = config.copy(url = mockUrl, allowLocalHttp = true)
@@ -86,7 +86,7 @@ class McpPresetConnectionTest {
             assertEquals("Bearer bearer-secret", request.getHeader("Authorization"))
             assertEquals("header-secret", request.getHeader("X-Api-Key"))
             assertEquals("cn", request.getHeader("X-Region"))
-            assertEquals("mika", request.getHeader("X-Client"))
+            assertEquals("anztdroid", request.getHeader("X-Client"))
         } finally {
             server.shutdown()
         }
@@ -143,7 +143,6 @@ class McpPresetConnectionTest {
         val s = store(catalog(preset))
         s.connectPreset("dead", emptyMap(), mapOf("token" to "first"))
         s.connectPreset("dead", emptyMap(), mapOf("token" to "second"))
-        // 重试复用同一 config id,不产生重复条目;秘密覆盖到同一 id。
         val saved = s.servers.value.single()
         assertEquals("dead", saved.presetId)
         assertEquals("second", s.secret(saved.id, "token"))

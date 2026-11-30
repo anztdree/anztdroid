@@ -45,7 +45,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.about.ui.UpdateDot
 
-/** 侧栏顶上的小按钮:平时的「多选」和多选中的「取消」。 */
 @Composable
 internal fun HeaderAction(text: String, tag: String, color: Color, onClick: () -> Unit) {
     TextButton(onClick = onClick, modifier = Modifier.testTag(tag), contentPadding = PaddingValues(horizontal = 10.dp)) {
@@ -53,7 +52,6 @@ internal fun HeaderAction(text: String, tag: String, color: Color, onClick: () -
     }
 }
 
-/** 归档视图顶上的一行:返回普通侧栏,右边写着收起来了几条。 */
 @Composable
 internal fun ArchiveHeader(count: Int, onBack: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -72,7 +70,6 @@ internal fun ArchiveHeader(count: Int, onBack: () -> Unit) {
     }
 }
 
-/** 归档视图里一条都没有。 */
 @Composable
 internal fun ArchiveEmpty() {
     Text(
@@ -82,7 +79,6 @@ internal fun ArchiveEmpty() {
     )
 }
 
-/** 侧栏底部的「已归档」入口:进去看收起来的对话。 */
 @Composable
 internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -101,7 +97,6 @@ internal fun ArchiveEntry(count: Int, onClick: () -> Unit) {
     }
 }
 
-/** 多选时的底部操作条:已选几条、全选 / 取消全选、删除;普通侧栏多一个「归档」,归档视图里换成「取消归档」。 */
 @Composable
 internal fun SelectBar(
     selectedCount: Int, allSelected: Boolean, onSelectAll: () -> Unit,
@@ -136,7 +131,6 @@ internal fun SelectBar(
     }
 }
 
-/** 批量归档的结果:归档了几个;有因为在跑任务或是当前对话没动的,照实说几个没归档。 */
 @Composable
 internal fun ArchiveStatusBar(batch: ArchiveBatch) {
     val c = AnztdroidTheme.colors
@@ -157,7 +151,6 @@ internal fun ArchiveStatusBar(batch: ArchiveBatch) {
     }
 }
 
-/** 刚归档一条:底部写清收起了哪个对话,几秒内可以撤销。 */
 @Composable
 internal fun ArchiveUndoBar(undo: ArchiveUndo, onUndo: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -178,7 +171,6 @@ internal fun ArchiveUndoBar(undo: ArchiveUndo, onUndo: () -> Unit) {
     }
 }
 
-/** 批量删除的进度和结果:删的时候是「正在删除 N 个对话…」,删完写成功几条、失败几条。 */
 @Composable
 internal fun DeleteStatusBar(batch: DeleteBatch) {
     val c = AnztdroidTheme.colors
@@ -226,7 +218,6 @@ internal fun NavEntry(
     }
 }
 
-/** 侧栏搜索框右边的新对话按钮:中性圆底 + 深色加号,和顶栏 ✚ 一个样子。 */
 @Composable
 internal fun NewConversationButton(onClick: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -239,7 +230,6 @@ internal fun NewConversationButton(onClick: () -> Unit) {
     }
 }
 
-/** 「进行中」的段标题,右边一个「后台屏 ›」进后台屏页(只有有任务在跑时才有这一段)。 */
 @Composable
 internal fun RunningLabel(onScreens: () -> Unit) {
     val c = AnztdroidTheme.colors

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import com.anztdree.anztdroid.ui.MainActivity
 
-/** 第一次用 ChatGPT 登录成功后说明一次:anztdroid 里的用量走你的 ChatGPT 套餐。 */
 @Composable
 internal fun ChatGptWelcome(onDismiss: () -> Unit) {
     AnztdroidDialog(
@@ -33,8 +32,6 @@ internal fun ChatGptWelcome(onDismiss: () -> Unit) {
 }
 
 /**
- * 登录要用的系统能力:授权页用系统浏览器打开;回调页(换完令牌之后才给出)写成功或失败的原因,再放一个回到 anztdroid 的链接(intent 链接,点了由浏览器打开 anztdroid);
- * 登录完(成功或失败)把 anztdroid 带回前台。安卓限制后台打开界面,带不回来时用户点回调页的链接或从最近任务回来。
  */
 internal class AndroidSignInBrowser(private val context: Context) : SignInBrowser {
     override fun open(url: String) {
@@ -62,7 +59,6 @@ internal class AndroidSignInBrowser(private val context: Context) : SignInBrowse
     }
 }
 
-/** 回调后浏览器里那一页:一句话加一个回到 App 的按钮。文字转义后放进去。 */
 internal object SignInPage {
     fun html(title: String, text: String, back: String, backUrl: String): String {
         fun esc(s: String) = s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")

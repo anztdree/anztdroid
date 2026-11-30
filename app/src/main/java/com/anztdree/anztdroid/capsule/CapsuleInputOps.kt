@@ -26,22 +26,18 @@ import kotlinx.coroutines.withTimeoutOrNull
 import com.anztdree.anztdroid.capsule.CapsuleController.Companion.IME_GONE_MS
 import com.anztdree.anztdroid.capsule.CapsuleController.Companion.IME_POLL_MS
 
-// 胶囊:输入框、发送与截屏附图
-/** 点了输入框:这时才让浮层能接收键盘,输入法对着它弹出。 */
 internal fun CapsuleController.openInput() {
     if (inputUi.open) return
     cardWindow?.setFocusable(true)
     inputUi = inputUi.copy(open = true)
 }
 
-/** 收起输入框,立刻把焦点还给下面的 App。 */
 internal fun CapsuleController.closeInput() {
     if (!inputUi.open) return
     inputUi = inputUi.copy(open = false)
     cardWindow?.setFocusable(false)
 }
 
-/** 返回键:先收起输入框,再关放大的画面,最后收起卡片。 */
 internal fun CapsuleController.back() {
     when {
         inputUi.open -> closeInput()
@@ -50,18 +46,14 @@ internal fun CapsuleController.back() {
     }
 }
 
-/** 放大或关掉画面;放大时卡片不能拖(没有标题栏)。 */
 internal fun CapsuleController.zoom(on: Boolean) {
     zoomed = on
     applyDrag()
 }
 
 /**
- * 发出输入框里的话,和在对话页里发的走同一条路(都记进那个对话):在跑、等条件时插话给它,
- * anztdroid 问你时作为回答,办完后在同一个对话里接着说,空闲时接着最近的对话或开新对话;后两种之后卡片跟着那个对话的任务看回答。
  */
 internal fun CapsuleController.send() {
-    // 暂停了 anztdroid:输入框里的话原样留着,不清掉、不发,恢复后还能接着发
     if (sendBlocked()) return
     val text = inputUi.draft.trim()
     val shot = inputUi.screen?.shot
@@ -75,7 +67,6 @@ internal fun CapsuleController.send() {
     refresh()
 }
 
-/** 暂停了 anztdroid、或在教 anztdroid 时不发:提示一句,返回 true。 */
 internal fun CapsuleController.sendBlocked(): Boolean {
     val app = context.applicationContext as? com.anztdree.anztdroid.AnztdroidApp
     if (com.anztdree.anztdroid.settings.AnztdroidPause.get(context).paused()) {
@@ -89,7 +80,6 @@ internal fun CapsuleController.sendBlocked(): Boolean {
     return false
 }
 
-/** 按输入框此刻交给谁([kind])发出 [text];开始说时进 [conversationId](为 null 时新开一个)。 */
 internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: String, conversationId: String?, mode: FollowUpMode = FollowUpMode.Steer) {
     val run = when (c) {
         is CardView.Detail -> c.run.run
@@ -111,8 +101,6 @@ internal fun CapsuleController.submit(c: CardView, kind: CardInputKind, text: St
 }
 
 /**
- * 截下的屏幕连同附言 [words] 发出:先存进这句话要去的那个对话(新对话这时就定下编号),
- * 再写成带屏幕的一句话([UserScreenMessage])照常发出;存不下就不发。
  */
 internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: CapturedScreen, words: String, mode: FollowUpMode = FollowUpMode.Steer) =
     UserScreenSend.send(
@@ -125,9 +113,6 @@ internal fun CapsuleController.deliver(c: CardView, kind: CardInputKind, shot: C
     }
 
 /**
- * 双击或读屏的截屏操作:展开单击会打开的那张卡片,把此刻的屏幕挂到现有输入框的预览上。
- * 这里只截屏和填 [PendingScreen],不保存进对话、不提交;用户检查预览后按现有发送键,才由 [send] 调 [deliver]。
- * 那张卡片没有输入框(要你接管、同意)时没有地方预览,就和单击一样只展开。
  */
 internal fun CapsuleController.previewScreen() {
     val v = view ?: return
@@ -149,7 +134,6 @@ internal fun CapsuleController.previewScreen() {
     }
 }
 
-/** 卡片里的截屏按钮:截下来挂在输入框上面,补不补一句都行。 */
 internal fun CapsuleController.captureForCard() {
     if (capturing) return
     scope.launch {
@@ -160,8 +144,6 @@ internal fun CapsuleController.captureForCard() {
 }
 
 /**
- * 截下用户此刻的屏幕:输入框开着先收起(等输入法下去),浮层藏起来、真的从屏幕上下去了再截,截完马上出来、一颗上闪一下;
- * 再在后台整理屏上的字。前台是 anztdroid 自己、截不到时为 null。
  */
 internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
     val service = windowOn ?: return null
@@ -173,7 +155,6 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
             closeInput()
             withTimeoutOrNull(IME_GONE_MS) { while (imeTop != null) delay(IME_POLL_MS) }
         }
-        // 空着的那个窗口(展开时一颗那个、收起时卡片那个)不画东西,不用等它
         suspend fun <T> OverlayWindow.hidden(block: suspend () -> T): T = if (height > 0) hiddenWhile(block) else block()
         val store = (context.applicationContext as AnztdroidApp).appAccess
         val sources = MainScreenCapture.sourcePackages(service) ?: return null
@@ -203,8 +184,6 @@ internal suspend fun CapsuleController.captureScreen(): CapturedScreen? {
 }
 
 /**
- * 在对话 [conversationId] 里开始说 [text];别的任务在跑时排上,不丢。卡片接着跟这个对话;
- * 空闲卡片也改成接着这个对话(新开的对话标题就是这句话)。
  */
 internal fun CapsuleController.startIn(conversationId: String, text: String) {
     TaskService.start(context, text, conversationId)

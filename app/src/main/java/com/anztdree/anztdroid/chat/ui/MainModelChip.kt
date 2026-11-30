@@ -36,7 +36,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
-/** 这个对话单独选了模型(或选的已失效、回退了)时,输入框里「＋」旁边的小标签:点了重选,× 回到默认。用默认模型时不出现。 */
 @Composable
 fun MainModelChip(ui: MainModelUi, onClick: () -> Unit, onReset: () -> Unit, modifier: Modifier = Modifier) {
     if (!ui.available || (ui.override == null && !ui.fallback)) return
@@ -62,7 +61,6 @@ fun MainModelChip(ui: MainModelUi, onClick: () -> Unit, onReset: () -> Unit, mod
     }
 }
 
-/** 本对话的主模型选择；失效选择留在对话文件里，但这里只列当前能解析的项。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainModelSheet(

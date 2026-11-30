@@ -52,15 +52,11 @@ import com.anztdree.anztdroid.task.TaskService.Companion.send
 import com.anztdree.anztdroid.task.TaskService.Companion.resultDelivery
 import com.anztdree.anztdroid.task.TaskService.Companion.describe
 
-// 任务服务:进度、需要处理与结果通知
-/** 已交还、循环还没往下走的那一小段:不再显示接管按钮。 */
 internal fun TaskService.awaitingUser(run: TaskRun, state: TaskState) =
     state !is TaskState.WaitingTakeover || run.takeoverStage.value != Takeover.Stage.None
 
-/** 主屏一次只交一个 App:接管排在别的任务后面时先不给接管按钮。 */
 internal fun TaskService.takeoverFirst(run: TaskRun) = run.takeover?.let(takeoverQueue::isFirst) ?: true
 
-/** 用 [run] 的进度通知编号进前台;还没有任务对象时用第一个槽位的。 */
 internal fun TaskService.startInForeground(run: TaskRun?, n: Notification) {
     val nid = run?.let { id(ID_PROGRESS, it) } ?: ID_PROGRESS
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
@@ -84,7 +80,6 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
         .setStyle(Notification.BigTextStyle().bigText(text + warning))
         .setOngoing(true)
         .setOnlyAlertOnce(true)
-        // 等手机座位时点通知去占着手机的那个对话;状态一变通知重建,拿到座位后回到自己的对话。按钮仍作用于这件任务
         .setContentIntent(openApp(state.jumpTarget(run.conversationId)))
     if (Build.VERSION.SDK_INT >= 36 && chip != null) {
         b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -110,7 +105,6 @@ internal fun TaskService.progressNotification(run: TaskRun, state: TaskState): N
     return b.build()
 }
 
-/** 忙着却还没有任务对象时(收尾被打断等)也得马上进前台。 */
 internal fun TaskService.preparingNotification(): Notification = Notification.Builder(this, CHANNEL_PROGRESS)
     .setSmallIcon(R.drawable.ic_notification)
     .setContentTitle("anztdroid")
@@ -125,8 +119,6 @@ internal fun TaskService.answerTooLate() = Handler(Looper.getMainLooper()).post 
 }
 
 /**
- * 等待接管或回答时另发的醒目通知;其余状态没有。
- * 悬浮胶囊正显示在亮着的屏幕上时照发,但安静地进通知栏(胶囊已经变橙,见 [alertQuietly]);锁屏、胶囊关着或画不出来时照旧弹出。
  */
 internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): Notification? {
     if (!awaitingUser(run, state)) return null
@@ -168,8 +160,6 @@ internal fun TaskService.attentionNotification(run: TaskRun, state: TaskState): 
         is TaskState.WaitingTakeover -> takeoverActions(run).forEach(b::addAction)
         is TaskState.WaitingInput -> {
             b.addAction(replyAction(run, state.options))
-            // 安卓通知最多显示 3 个按钮,所以是「回复」+ 前两个选项;
-            // 全部选项都放进回复的快捷选项(RemoteInput choices),多出的选项在那里能选到
             state.options.orEmpty().take(2).forEachIndexed { i, o -> b.addAction(answerAction(run, o, i)) }
         }
         else -> Unit
@@ -202,7 +192,6 @@ internal fun TaskService.takeoverActions(run: TaskRun): List<Notification.Action
     )
 }
 
-/** 经由不显示界面的 Activity:从通知启动 Activity 才会收起通知栏。 */
 internal fun TaskService.takeoverAction(run: TaskRun, title: String, action: String, code: Int): Notification.Action {
     val pi = PendingIntent.getActivity(
         this, code + SLOT_STRIDE * run.slot, Intent(this, TakeoverActivity::class.java).setAction(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -217,7 +206,6 @@ internal fun TaskService.replyAction(run: TaskRun, options: List<String>?): Noti
     val input = RemoteInput.Builder(KEY_REPLY).setLabel(getString(R.string.reply_hint))
         .apply { if (!options.isNullOrEmpty()) setChoices(options.toTypedArray()) }
         .build()
-    // 回复内容要由系统填进 Intent,只能用可变的 PendingIntent(Intent 是显式的)
     val pi = PendingIntent.getService(
         this, 6 + SLOT_STRIDE * run.slot, Intent(this, TaskService::class.java).setAction(ACTION_ANSWER).putExtra(EXTRA_RUN, run.key),
         PendingIntent.FLAG_MUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -252,8 +240,6 @@ internal suspend fun TaskService.notifyResult(run: TaskRun, result: Delivery.Res
 }
 
 /**
- * 定时任务这次又没成,连上之前接连失败的到了 [FAILURE_STREAK_NOTICE] 次及以上时是总次数(含这次):
- * 通知标题写明连着失败了几次、提醒去暂停或修改,免得每次只看到一条普通的失败。查不到记录时按没有连续失败算。
  */
 internal fun TaskService.failureStreak(run: TaskRun, end: TaskState): Int? {
     val key = run.triggerWindowKey ?: return null

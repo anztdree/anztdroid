@@ -26,7 +26,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** 自包含 HTML：内联样式、严格 CSP、无脚本，资产只使用包内相对地址。 */
 class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English) : ExportBackend {
     override val descriptor = ExportDescriptor(
         id = "app-html",
@@ -131,7 +130,7 @@ class HtmlExportBackend(private val labels: ExportLabels = ExportLabels.English)
 
     private fun answer(out: Appendable, block: ExportBlock.Answer) {
         out.appendLine("<section class=\"turn answer\">")
-        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.mika)}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}</div>")
+        out.appendLine("<div class=\"who\">${HtmlText.escape(labels.assistant)}${block.atMs?.let { " · ${time(it)}" }.orEmpty()}</div>")
         block.model?.takeIf { it.isNotBlank() }?.let {
             out.appendLine("<p class=\"meta\">${HtmlText.escape(labels.model)}: ${HtmlText.escape(it)}</p>")
         }

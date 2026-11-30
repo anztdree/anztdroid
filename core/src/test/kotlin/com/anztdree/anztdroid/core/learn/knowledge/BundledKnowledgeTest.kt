@@ -14,7 +14,6 @@ import com.anztdree.anztdroid.core.tool.FakeScreen
 import java.io.File
 import com.anztdree.anztdroid.core.assembly.toolDispatcher
 
-/** 随 App 打包的知识与技能:构建期校验在测试里再跑一遍,并核对运行时读到的内容。 */
 class BundledKnowledgeTest {
     private val bundled by lazy { KnowledgeStore.loadBundled() }
     private val catalog by lazy { GuideCatalog.loadBundled() }
@@ -24,16 +23,13 @@ class BundledKnowledgeTest {
         val r = KnowledgeIndex.build(resources)
         assertTrue(r.errors.joinToString("\n"), r.errors.isEmpty())
         assertEquals(mapOf("app" to 49, "site" to 29, "skill" to 7), r.entries.groupingBy { it.kind }.eachCount())
-        // 类路径上的索引就是按当前文件生成的那份
         assertEquals(r.entries, catalog.rows)
     }
 
     @Test fun appsCarryTheirSitesDomainsForWebLinks() {
         val yt = bundled.single { it.name == "youtube" }
         assertEquals(listOf("youtube.com", "youtu.be"), yt.webDomains)
-        // 站点条目自己不带(网页链接只交给 App 打开)
         assertTrue(bundled.filter { it.surface == Surface.Web }.all { it.webDomains.isEmpty() })
-        // 每个关联了站点的 App 都拿到了域名
         bundled.filter { it.surface == Surface.Android && it.related.isNotEmpty() }.forEach { assertTrue(it.name, it.webDomains.isNotEmpty()) }
     }
 
@@ -42,7 +38,6 @@ class BundledKnowledgeTest {
         assertEquals(null, catalog.sitePace("example.com"))
     }
 
-    // App 的 pace 按包名查 App 知识:限制浏览快慢的那几个内置 App 是 careful,别的没有说法
     @Test fun appPaceFollowsTheAppKnowledgeByPackage() {
         val careful = listOf("xiaohongshu", "wechat", "douyin", "kuaishou", "weibo", "boss-zhipin", "xianyu", "xiaoheihe", "instagram", "tiktok")
         val apps = catalog.rows.filter { it.kind == KnowledgeIndex.APP }
@@ -52,7 +47,6 @@ class BundledKnowledgeTest {
         }
         apps.filter { it.name !in careful }.flatMap { it.packages }.forEach { assertEquals(it, null, catalog.appPace(it)) }
         assertEquals(null, catalog.appPace("com.example.unknown"))
-        // carefulApps 给设置里按应用操作节奏列表当初始内容:恰好是这些 App 的全部包名
         val carefulPkgs = careful.mapNotNull { n -> apps.singleOrNull { it.name == n } }.flatMap { it.packages }.sorted()
         assertEquals(carefulPkgs, catalog.carefulApps())
     }
@@ -67,7 +61,6 @@ class BundledKnowledgeTest {
         val roots = listOf("knowledge/apps", "knowledge/sites", "skills").map { File(resources, it) }
         val others = roots.flatMap { r -> r.walkTopDown().filter { it.isFile && it.extension !in setOf("md", "json") }.toList() }
         assertTrue(others.toString(), others.all { it.parentFile.name == "scripts" && File(it.parentFile, "manifest.json").isFile })
-        // 英文副本不再随 App 打包
         assertTrue(roots.none { r -> r.walkTopDown().any { it.name.endsWith(".en.md") } })
     }
 
@@ -78,7 +71,6 @@ class BundledKnowledgeTest {
     }
 
     @Test fun longBodyTruncatedWithHint() {
-        // 上限按 token:截后连同截断说明不超过上限,且几乎用满
         val clipped = clipKnowledge("字".repeat(KNOWLEDGE_BODY_LIMIT * 2))
         assertTrue(clipped.startsWith("字".repeat(KNOWLEDGE_BODY_LIMIT)))
         assertTrue(clipped.endsWith("\n" + KNOWLEDGE_TRUNCATED_HINT))

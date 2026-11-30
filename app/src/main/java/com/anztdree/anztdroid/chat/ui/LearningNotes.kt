@@ -17,7 +17,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.memory.ui.Link
 
-/** 结果卡片下的小字:记住了什么、学会或停用了哪项技能,各带按钮。 */
 internal fun LazyListScope.learningNotes(index: Int, ex: Exchange, vm: ChatViewModel) {
     val runId = ex.runId ?: return
     if (ex.memoryNotes.isEmpty() && ex.skillNotes.isEmpty()) return

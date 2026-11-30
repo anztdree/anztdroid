@@ -56,8 +56,6 @@ import java.util.Locale
 import com.anztdree.anztdroid.settings.ui.models.Page
 
 /**
- * 设置 › 模型 › 声音模型:选服务商、模型、接口、音色、语速;打开朗读/自动朗读/主动说话。
- * 不在 [com.anztdree.anztdroid.core.model.ModelRole] 里;和语音转写、图片模型一样独立。
  */
 @Composable
 fun VoiceModelScreen(store: ProviderStore, onBack: () -> Unit, onOpenServices: (() -> Unit)? = null) {
@@ -220,7 +218,6 @@ internal fun VoiceModelContent(store: ProviderStore, settings: VoiceSettings, on
     }
 }
 
-/** 迁移后只选择目录里声明了 TTS 的模型;音色、语速、流式等使用偏好仍由 [VoiceSettings] 保存。 */
 @Composable
 private fun MigratedVoiceModelContent(
     voiceModels: VoiceModelEnvironment,
@@ -275,8 +272,6 @@ private fun MigratedVoiceModelContent(
 
     val previewScope = key(selection) { rememberCoroutineScope() }
 
-    // 音色面板里的试听:和「测试」共用 [player],同一时间只播一条(新的替换旧的);
-    // 面板关掉、换了模型、离开页面都停。合成和播放在 VoicePlayer 里挂起进行,不占主线程。
     fun audition(voice: String, locale: Locale? = null) {
         if (auditioningVoice == voice) {
             stopAudition()

@@ -6,7 +6,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TabBudgetTest {
-    /** 一个任务(标签池)的假成员:按打开先后用预算的钟记「最近用过」。 */
     private class Run(val budget: TabBudget, val name: String) : TabBudget.Member {
         val tabs = LinkedHashMap<String, Long>()
         val locked = mutableSetOf<String>()
@@ -51,7 +50,6 @@ class TabBudgetTest {
         assertTrue(b.evictOldest(except = null))
         assertEquals(listOf("a2"), a.evicted)
         a.open("a3")
-        // a1 锁着、a3 是要保留的:没有可关的
         assertFalse(b.evictOldest(except = "a3"))
     }
 }

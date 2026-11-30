@@ -18,7 +18,6 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.security.MessageDigest
 
-/** 仓库里的自带运行环境与生成的常量、软件包清单、构建脚本彼此一致,并且真能解开。单元测试的工作目录是 app/。 */
 class BundledRuntimeTest {
     @get:Rule val texts = ChineseTexts()
 
@@ -57,7 +56,7 @@ class BundledRuntimeTest {
             procReadable = { true }, prepareDev = {}, clientScript = { "#!/bin/sh\n".toByteArray() },
         ).install { _, _ -> }
         assertEquals(SandboxStatus.Ready(network = true), state.status.value)
-        for (p in listOf("bin/sh", "usr/bin/python3", "usr/bin/node", "usr/local/bin/mika", "etc/apk/world",
+        for (p in listOf("bin/sh", "usr/bin/python3", "usr/bin/node", "usr/local/bin/anztdroid", "etc/apk/world",
             "usr/share/zoneinfo/Asia/Shanghai", "usr/share/zoneinfo/America/New_York", "usr/share/zoneinfo/Asia/Kathmandu")) {
             assertTrue(p, Files.exists(File(dirs.rootfs, p).toPath(), LinkOption.NOFOLLOW_LINKS))
         }

@@ -23,11 +23,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 
 /**
- * 自身工具:读自身状态、打开自己的页面/文件、发通知、写剪贴板。
  *
- * 这些工具不动屏幕(offScreen),不经过手机/网页那套屏幕关卡;它们的授权是用户设置里的
- * 「允许 anztdroid 操作自己的界面」,敏感动作还要在 execute 里用 [com.anztdree.anztdroid.core.tool.AskPort] 当次问用户。
- * 手机工具仍然不能碰 anztdroid 自己的包(见 ConfirmDecision.ownApp),这里不是绕过它,而是另一条正门。
  */
 internal interface SelfTool : AgentTool {
     override val offScreen: Boolean get() = true
@@ -40,12 +36,10 @@ private fun port(ctx: ToolContext): SelfPort =
 private fun operate(ctx: ToolContext): SelfPort =
     ctx.config.selfOperate ?: error("self tools are only offered when the user allows it")
 
-/** 只读:自身状态。 */
 internal object AnztdroidStatus : SelfTool {
     override val verb = Verb.SelfStatus
-    override val label = "查看自身状态"
+    override val label = "Lihat status diri"
     override val risk = Risk.Read
-    /** 只读、不碰屏幕;走只读调用那条路,不经过写操作入口。 */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("mika_status", Prompts.tool("mika_status"))
@@ -56,10 +50,9 @@ internal object AnztdroidStatus : SelfTool {
     }
 }
 
-/** 打开 anztdroid 自己的一页;只改用户眼前的页面,不改任何设置。 */
 internal object AnztdroidOpenScreen : SelfTool {
     override val verb = Verb.SelfOpenScreen
-    override val label = "打开 anztdroid 的页面"
+    override val label = "Buka halaman anztdroid"
     override val risk = Risk.Write
     override val def = ToolDef(
         "mika_open_screen",
@@ -81,10 +74,9 @@ internal object AnztdroidOpenScreen : SelfTool {
     }
 }
 
-/** 用 App 内查看器打开工作区里的文件。 */
 internal object AnztdroidOpenFile : SelfTool {
     override val verb = Verb.SelfOpenFile
-    override val label = "打开文件"
+    override val label = "Buka berkas"
     override val risk = Risk.Write
     override val def = ToolDef(
         "mika_open_file",
@@ -108,10 +100,9 @@ internal object AnztdroidOpenFile : SelfTool {
     }
 }
 
-/** 给用户发一条通知;每任务最多 3 条。 */
 internal object AnztdroidNotify : SelfTool {
     override val verb = Verb.SelfNotify
-    override val label = "发通知"
+    override val label = "Kirim notifikasi"
     override val risk = Risk.Write
     override val def = ToolDef(
         "mika_notify",
@@ -141,10 +132,9 @@ internal object AnztdroidNotify : SelfTool {
     private const val MAX_NOTIFY = 3
 }
 
-/** 写剪贴板;不读。 */
 internal object AnztdroidCopy : SelfTool {
     override val verb = Verb.SelfCopy
-    override val label = "复制文字"
+    override val label = "Salin teks"
     override val risk = Risk.Write
     override val def = ToolDef(
         "mika_copy",
@@ -162,10 +152,9 @@ internal object AnztdroidCopy : SelfTool {
     }
 }
 
-/** 在用户看得见的浏览器里打开一页;用户当次点头才开。 */
 internal object AnztdroidOpenInBrowser : SelfTool {
     override val verb = Verb.SelfOpenBrowser
-    override val label = "在浏览器里打开"
+    override val label = "Buka di browser"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -202,10 +191,9 @@ internal object AnztdroidOpenInBrowser : SelfTool {
         o.argStr("url")?.let(SelfUrlPolicy::host) ?: o.argStr("url")
 }
 
-/** 用浏览器的默认搜索引擎搜索并打开结果页。 */
 internal object AnztdroidSearchInBrowser : SelfTool {
     override val verb = Verb.SelfSearch
-    override val label = "在浏览器里搜索"
+    override val label = "Cari di browser"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -241,12 +229,10 @@ internal object AnztdroidSearchInBrowser : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("query")
 }
 
-/** 站点登记表:哪些已登录、哪些最近被验证码/风控拦过。只读。 */
 internal object AnztdroidSites : SelfTool {
     override val verb = Verb.SelfSites
-    override val label = "查看网站登录"
+    override val label = "Lihat login situs"
     override val risk = Risk.Read
-    /** 走只读调用那条路,不碰屏幕。 */
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
     override val def = ToolDef("mika_sites", Prompts.tool("mika_sites"))
@@ -269,10 +255,9 @@ internal object AnztdroidSites : SelfTool {
     }
 }
 
-/** 用户浏览器此刻的页面;只读。 */
 internal object AnztdroidUserPage : SelfTool {
     override val verb = Verb.SelfUserPage
-    override val label = "查看正在看的网页"
+    override val label = "Lihat halaman terbuka"
     override val risk = Risk.Read
     override val offScreen = false
     override val concurrency = Concurrency.ParallelSafe
@@ -293,10 +278,9 @@ internal object AnztdroidUserPage : SelfTool {
     }
 }
 
-/** 打开「给 anztdroid 登录」页,让用户自己登录。 */
 internal object AnztdroidLoginSite : SelfTool {
     override val verb = Verb.SelfLogin
-    override val label = "请你登录网站"
+    override val label = "Minta login situs"
     override val risk = Risk.External
     override val approvalRisk = ApprovalRisk(ActionRisk.External)
     override val logged = true
@@ -327,10 +311,9 @@ internal object AnztdroidLoginSite : SelfTool {
     override fun logTarget(o: kotlinx.serialization.json.JsonObject, r: ToolExecution, ctx: ToolContext): String? = o.argStr("host")
 }
 
-/** 用户说登录好了:核对一次并记下登录状态。 */
 internal object AnztdroidConfirmLogin : SelfTool {
     override val verb = Verb.SelfConfirmLogin
-    override val label = "核对登录"
+    override val label = "Verifikasi login"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef("mika_confirm_login", Prompts.tool("mika_confirm_login"))
@@ -341,10 +324,9 @@ internal object AnztdroidConfirmLogin : SelfTool {
         ToolExecution(operate(ctx).confirmLogin().toJson())
 }
 
-/** 常用网站:list / add / remove;改动可逆,不要当次同意。 */
 internal object AnztdroidFavorites : SelfTool {
     override val verb = Verb.SelfFavorites
-    override val label = "常用网站"
+    override val label = "Situs favorit"
     override val risk = Risk.Write
     override val logged = true
     override val def = ToolDef(

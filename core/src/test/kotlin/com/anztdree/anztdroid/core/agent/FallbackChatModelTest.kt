@@ -80,7 +80,6 @@ class FallbackChatModelTest {
         val chunks = mutableListOf<String>()
         val streamReply = model.completeStreaming("sys", emptyList(), emptyList()) { chunks += it }
         assertEquals("from-third", (streamReply.parts.first() as Part.Text).text)
-        // 每换一次模型先发一个 "" 清空已吐的字,最后才是备援的回答
         assertEquals(listOf("", "", "from-third"), chunks)
         assertEquals(2, primary.calls)
         assertEquals(2, second.calls)
@@ -119,7 +118,6 @@ class FallbackChatModelTest {
         assertEquals(0, backup.calls)
     }
 
-    /** 换到备援时去掉别家的思考内容和工具调用私有字段,流式先清空已吐的字(和 GroupPool 的旁路转移一致)。 */
     @Test
     fun backupSeesStrippedHistoryAndStreamIsReset() = runBlocking {
         val history = listOf(

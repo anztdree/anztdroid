@@ -37,11 +37,11 @@ class RealtimeNoticeCorrelationTest {
             assertTrue(session.sendNotice("report", done))
             val frame = socket.sent.last()
             return if (openAi) frame.getValue("response").jsonObject.getValue("metadata")
-                .jsonObject.getValue("mika_notice_id").jsonPrimitive.content
+                .jsonObject.getValue("anztdroid_notice_id").jsonPrimitive.content
             else frame.getValue("event_id").jsonPrimitive.content
         }
         fun created(response: String, request: String) = emit("""{"type":"response.created","response":{
-            "id":"$response","metadata":{"mika_notice_id":"$request"}}}""")
+            "id":"$response","metadata":{"anztdroid_notice_id":"$request"}}}""")
         fun audio(type: String, response: String?, request: String? = null) = emit(buildJsonObject {
             put("type", type)
             response?.let { put("response_id", it) }
@@ -163,7 +163,7 @@ class RealtimeNoticeCorrelationTest {
             val ends = mutableListOf<Boolean>()
             assertTrue(c.session.sendCue("owner answered") { ends += it })
             val id = c.socket.sent.last().getValue("response").jsonObject.getValue("metadata")
-                .jsonObject.getValue("mika_notice_id").jsonPrimitive.content
+                .jsonObject.getValue("anztdroid_notice_id").jsonPrimitive.content
             c.created("reply", id)
             c.audio(VolcRealtimeProtocol.AUDIO_STARTED, "reply")
             c.done("reply", "completed")

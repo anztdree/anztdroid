@@ -39,8 +39,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
- * 二级页的骨架:页面底 + 顶栏(左上角返回)+ 下面可滚动的内容(左右各 16)。
- * 内容很长、要懒加载的页面不用它,自己在 [TopBar] 下面放 LazyColumn。
  */
 @Composable
 fun SubPage(
@@ -62,7 +60,6 @@ fun SubPage(
     }
 }
 
-/** 行下面的一排操作按钮(小号胶囊),和行的文字对齐。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -74,8 +71,6 @@ fun RowActions(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 }
 
 /**
- * 搜索框:浅填充底、圆角 14、高 40,左边放大镜。给了 [onSubmit] 时键盘上是「前往」,按下交给它。
- * 给了 [onClear] 时,有字就在右边放一个清除按钮([clearTag] 是它的测试标签)。
  */
 @Composable
 fun SearchField(
@@ -112,7 +107,6 @@ fun SearchField(
     }
 }
 
-/** 空状态:一两句居中的说明。 */
 @Composable
 fun EmptyNote(text: String, modifier: Modifier = Modifier) {
     Text(

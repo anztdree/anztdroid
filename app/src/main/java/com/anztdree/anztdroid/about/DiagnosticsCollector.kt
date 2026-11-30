@@ -35,7 +35,6 @@ import com.anztdree.anztdroid.task.TaskService
 import com.anztdree.anztdroid.voice.SpeechChoice
 import com.anztdree.anztdroid.voice.SystemSpeech
 
-/** 引导页的输入:由系统状态加上引导页自己记的几项(用户确认过的、跳过的、回头重做的)组成。引导页和诊断信息共用这一份。 */
 fun SystemStatus.setupInputs(
     discovery: PairingDiscovery,
     repair: Boolean,
@@ -56,8 +55,6 @@ fun SystemStatus.setupInputs(
 )
 
 /**
- * 从 App 里各处现成的状态收一份 [DiagnosticsSnapshot]:系统状态、内置助手、自动恢复、模型配置、运行记录、检查更新。
- * 要读盘(运行记录),在后台线程调。[setup] 是引导页此刻的输入;不在引导页时按系统状态现建一份(没有用户确认过的步骤)。
  */
 object DiagnosticsCollector {
     private const val RECENT_RUNS = 3
@@ -109,7 +106,6 @@ object DiagnosticsCollector {
         )
     }
 
-    /** 内置助手连着时问它每份别的用户的判定,再数能打开的另一份有几个(只数,不列包名);问不到为 null。 */
     private fun appCopies(app: AnztdroidApp, phone: PhoneServices): String? = runCatching {
         val shell = phone.hub.shell.value ?: return null
         val summary = shell.appCopyUsers()?.getString(ShellService.KEY_COPY_SUMMARY) ?: return null
@@ -141,7 +137,6 @@ object DiagnosticsCollector {
     private fun channel(context: Context, id: String): Int? =
         runCatching { context.getSystemService(NotificationManager::class.java).getNotificationChannel(id)?.importance }.getOrNull()
 
-    /** 只看状况,不为了诊断去读钥匙。 */
     private fun adbKey(context: Context): String? = runCatching {
         val src = AndroidAdb.identities(context)
         src.state.name + (src.problem?.let { " ($it)" } ?: "")
@@ -168,7 +163,6 @@ object DiagnosticsCollector {
         )
     }
 
-    /** 语音转文字:选择、手机自带识别的能力和记号、手机上登记的识别服务(组件名、开不开放、要的权限)。 */
     private fun speech(app: AnztdroidApp): DiagnosticsSnapshot.Speech? = runCatching {
         val settings = app.speech
         val cap = SystemSpeech.capability(app, settings.systemSilent.value)
@@ -188,7 +182,6 @@ object DiagnosticsCollector {
             silent = settings.systemSilent.value,
             remembered = settings.systemService,
             services = SystemSpeech.services(app).map { svc ->
-                // 它所在的应用自己有没有录音权限:识别服务说没有权限时,缺的常常是这一个,不是 anztdroid 的
                 val mic = when (com.anztdree.anztdroid.voice.SpeechServiceMic.state(app, svc.component.substringBefore('/'))) {
                     com.anztdree.anztdroid.voice.ServiceMic.Granted -> "granted"
                     com.anztdree.anztdroid.voice.ServiceMic.Missing -> "NOT granted"
@@ -201,7 +194,6 @@ object DiagnosticsCollector {
         )
     }.getOrNull()
 
-    /** 最近几次运行:结局和步数取小结,模型取概要;目标、回答、失败原话都不取。 */
     private fun runs(app: AnztdroidApp): List<DiagnosticsSnapshot.Run> = runCatching {
         val store = RunStore(app)
         val models = store.list().take(RECENT_RUNS * 2).associate { it.id to it.model }

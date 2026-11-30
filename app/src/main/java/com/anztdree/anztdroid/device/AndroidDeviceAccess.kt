@@ -24,7 +24,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** App 级唯一实例:设置页与经过认证的 MCP 共用,不经过模型、屏幕工具或运行记录。 */
 class AndroidDeviceAccess(context: Context, helper: () -> IAnztdroidShell?) {
     val settings = DeviceAccessSettings(File(context.filesDir, "settings"), KeystoreKeyCipher("mika-device-access"))
     val access = DeviceAccess(AndroidDeviceAccessPort(context, helper), settings)
@@ -47,8 +46,6 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * 上滑后仍是生物识别优先页、没有凭据框时,点 SystemUI 里最大的可点非数字目标一次(「用密码解锁」这类大按钮)。
-     * 只认大面积目标,「取消」「紧急呼叫」等小文字链接被排除;没有符合条件的就不点。
      */
     override suspend fun revealCredentialFallback(): Boolean = withContext(Dispatchers.IO) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return@withContext false
@@ -84,11 +81,6 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     }
 
     /**
-     * 只认主屏 SystemUI 中唯一、类型匹配的密码框。SIM PIN/无法识别的页面不尝试。
-     * 没有密码节点时,完整且布局一致的数字键盘可作为 PIN 输入目标;普通密码和图案页不降级。
-     * 凭据按键要只投给 SystemUI 的窗口,靠安卓 13 起的定向注入;更早的系统在占位之前就报不支持,不留下暂停。
-     * 输入框没拿到焦点时先请它聚焦,不行再点它一下;纯数字键盘不点击容器,只接受已聚焦的 SystemUI 窗口。
-     * 认不出时在日志里记一句原因,不含屏上文字。
      */
     override suspend fun credentialReady(kind: CredentialKind): Boolean = withContext(Dispatchers.IO) {
         val fields = credentialFields().filter { it.kind == kind }
@@ -103,19 +95,16 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         ready
     }
 
-    /** 只读识别当前唯一的系统凭据输入目标,不聚焦、不输入,不按容器名字推测锁屏类型。 */
     override suspend fun detectedCredentialKind(): CredentialKind? = withContext(Dispatchers.IO) {
         scanCredentialFields().targets.singleOrNull()?.kind
     }
 
-    /** MCP 可直接带回的受限诊断:只有 SystemUI 窗口、密码节点和数字键盘的技术属性,没有节点文字。 */
     override suspend fun credentialDiagnostics(): List<String> = withContext(Dispatchers.IO) {
         scanCredentialFields().diagnostics.also { Log.i(TAG, "keyguard diagnostics: ${it.joinToString()}") }
     }
 
     private data class CredentialTarget(val node: AccessibilityNodeInfo?, val window: KeyguardRoot, val kind: CredentialKind)
 
-    /** 一份可读的 SystemUI 锁屏内容。退到活动窗口根节点时可能拿不到窗口对象,范围和焦点就按根节点算。 */
     private class KeyguardRoot(val window: AccessibilityWindowInfo?, val root: AccessibilityNodeInfo) {
         val bounds: Rect = Rect().also { if (window != null) window.getBoundsInScreen(it) else root.getBoundsInScreen(it) }
         val focused: Boolean get() = window?.isFocused ?: false
@@ -124,7 +113,6 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
     private class KeyguardRootScan(val roots: List<KeyguardRoot>, val displayWindows: List<AccessibilityWindowInfo>,
         val diagnostic: String)
 
-    /** 见 [KeyguardRoots]:主屏窗口列表里没有 SystemUI 时,依次试旧版窗口列表和活动窗口的根节点。 */
     private fun keyguardRoots(service: ScreenAccessibility): KeyguardRootScan {
         val displayWindows = service.windowsOn(Display.DEFAULT_DISPLAY)
         val displayIds = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -228,7 +216,6 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
             }
             if (pinLayout) pinPads += CredentialTarget(null, window, CredentialKind.Pin)
         }
-        // 有密码节点时沿用原路径,即使它无法识别也不猜测;没有时才考虑纯数字 PIN 页。
         val targets = if (passwordNodes == 0) pinPads else fields
         return CredentialScan(targets, diagnostics.take(MAX_DIAGNOSTICS))
     }
@@ -243,7 +230,6 @@ internal class AndroidDeviceAccessPort(context: Context, private val helper: () 
         }
     }
 
-    /** 凭据框已有输入时按已有长度回删;空框(最常见,也是生物识别优先页)不删,避免空框 DEL 关掉密码页。 */
     private fun residualClear(kind: CredentialKind): Int {
         val target = credentialFields().singleOrNull { it.kind == kind } ?: return 0
         val node = target.node ?: return 0

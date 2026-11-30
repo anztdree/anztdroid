@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.Intent
 import com.anztdree.anztdroid.AnztdroidApp
 
-/** 通知上的暂停、继续、结束、放弃。 */
 class TeachReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext as? AnztdroidApp ?: return

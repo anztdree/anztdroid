@@ -59,8 +59,6 @@ import kotlinx.coroutines.withContext
 import com.anztdree.anztdroid.memory.ui.Link
 
 /**
- * 设置 › 关于 › 更新镜像:总开关、可拖动排序的镜像列表、增删改和「测试」。
- * GitHub 官方固定排在最后,不在此列表里,也不能删。检查更新和下载都按这里的顺序尝试。
  */
 @Composable
 fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
@@ -107,7 +105,6 @@ fun UpdateMirrorsScreen(store: UpdateMirrorStore, onBack: () -> Unit) {
                 note = stringResource(R.string.about_mirror_download_detail),
                 first = true,
             ) {
-                // 列表读不出来时不能改开关,不显示一个点了没反应的控件。
                 if (!unreadable) {
                     AnztdroidSwitch(enabled, { on ->
                         scope.launch {
@@ -300,7 +297,6 @@ private fun MirrorDialog(store: UpdateMirrorStore, initial: UpdateMirror?, onDis
     )
 }
 
-/** 行尾的删除。单独可点,不会连着打开编辑。 */
 @Composable
 private fun DeleteMirrorButton(onClick: () -> Unit) {
     val label = stringResource(R.string.about_mirrors_delete)

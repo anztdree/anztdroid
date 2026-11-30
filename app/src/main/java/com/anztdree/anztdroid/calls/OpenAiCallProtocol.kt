@@ -11,8 +11,6 @@ internal object OpenAiCallProtocol {
     const val VOICE = "marin"
 
     /**
-     * 连接地址:用配置里填的 wss 地址(兼容 OpenAI Realtime 事件协议的服务也能接,如阿里云百炼),
-     * 地址里没带 `model` 参数时补上配置的模型。
      */
     fun url(endpoint: String, model: String): okhttp3.HttpUrl {
         val base = endpoint.trim().ifEmpty { ENDPOINT }
@@ -58,11 +56,10 @@ internal object OpenAiCallProtocol {
         putJsonObject("response") {
             put("instructions", "Speak this greeting verbatim: " + text)
             put("tool_choice", "none")
-            noticeId?.let { putJsonObject("metadata") { put("mika_notice_id", it) } }
+            noticeId?.let { putJsonObject("metadata") { put("anztdroid_notice_id", it) } }
         }
     }.toString()
 
-    /** 给模型的一条提示:作为 system 文字项进对话(不是对方说的话);要模型接着说就再发 [respond]。 */
     fun systemNote(text: String) = buildJsonObject {
         put("type", "conversation.item.create")
         putJsonObject("item") {
@@ -75,10 +72,9 @@ internal object OpenAiCallProtocol {
         }
     }.toString()
 
-    /** 请模型按现有上下文回一段话(不带 instructions,不是照念)。 */
     fun respond(noticeId: String? = null) = buildJsonObject {
         put("type", "response.create")
-        noticeId?.let { id -> putJsonObject("response") { putJsonObject("metadata") { put("mika_notice_id", id) } } }
+        noticeId?.let { id -> putJsonObject("response") { putJsonObject("metadata") { put("anztdroid_notice_id", id) } } }
     }.toString()
 
     fun toolResult(id: String, result: JsonObject) = buildJsonObject {

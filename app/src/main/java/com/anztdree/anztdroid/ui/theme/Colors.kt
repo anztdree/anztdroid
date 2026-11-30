@@ -7,65 +7,43 @@ import androidx.compose.ui.graphics.compositeOver
 import com.anztdree.anztdroid.settings.ThemeAccent
 
 /**
- * 界面用到的全部颜色。页面一律从 [AnztdroidTheme.colors] 取,不写死色值。
- * 实色只用在强调(主按钮、选中、开关、用户消息)和状态(成功、需要你、出错);图标块一律中性。
  */
 @Immutable
 class AnztdroidColors(
-    /** 页面背景。 */
     val bg: Color,
-    /** 卡片、分组。 */
     val surface: Color,
-    /** 浅填充:次按钮、分段控件底、代码块底。 */
     val fill: Color,
-    /** 文字三级:正文、次要、辅助。 */
     val ink: Color,
     val ink2: Color,
     val ink3: Color,
-    /** 正文与辅助之间:比正文淡一点点的字(插话收成小字后用它)。 */
     val inkSoft: Color,
-    /** 分隔线。 */
     val hair: Color,
-    /** 卡片描边。 */
     val edge: Color,
     val accent: Color,
     val accentSoft: Color,
-    /** 强调色上的文字和图标。 */
     val onAccent: Color,
     val ok: Color,
     val okSoft: Color,
-    /** 「需要你」:[warn] 用于文字,[warnSolid] 用于圆点、描边。 */
     val warn: Color,
     val warnSolid: Color,
     val warnSoft: Color,
     val bad: Color,
     val badSoft: Color,
-    /** 图标块的底。 */
     val neutralSoft: Color,
-    /** anztdroid 回答的底:比页面背景深一点点的灰,和用户的蓝色气泡区分开。 */
     val answer: Color,
-    /** 灰色胶囊、关着的开关。 */
     val greySoft: Color,
-    /** 悬浮玻璃(输入栏、浮在内容上的按钮)的底和描边。 */
     val glass: Color,
     val glassEdge: Color,
-    /** 卡片阴影;深色下卡片只靠描边,为透明。 */
     val cardShadow: Color,
-    /** 悬浮元素的阴影。 */
     val floatShadow: Color,
-    /** 开关的圆钮。 */
     val thumb: Color,
     /**
-     * 图表里分类的颜色(例如每家服务商一种),按固定的先后取;超出的归到 [seriesOther]。
-     * 只给图形上色,文字一律用 ink 三级。
      */
     val series: List<Color>,
     val seriesOther: Color,
-    /** 图表的网格线。 */
     val grid: Color,
     val isDark: Boolean,
 ) {
-    /** 换一种强调色,其余不变;淡底的透明度和原来一样(浅色 10%、深色 16%)。 */
     fun withAccent(accent: Color, onAccent: Color) = AnztdroidColors(
         bg = bg, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
         accent = accent, accentSoft = accent.copy(alpha = if (isDark) 0x29 / 255f else 0x1A / 255f), onAccent = onAccent,
@@ -76,8 +54,6 @@ class AnztdroidColors(
     )
 
     /**
-     * 聊天页用的颜色:浅色下页面是纯白,anztdroid 的回答是浅灰实色气泡,用户气泡是实色淡强调色;
-     * 深色下回答是比页面亮一级的实色。实色不叠透明黑,避免发灰发脏。
      */
     fun forChat(): AnztdroidColors {
         val page = if (isDark) bg else surface
@@ -93,8 +69,6 @@ class AnztdroidColors(
     }
 
     /**
-     * 简约列表页(设置、AI 电话)的配色:浅灰页面上放纯白分组,分组不描边不投影。
-     * 深色下页面纯黑,分组深灰。
      */
     fun forPlainList(): AnztdroidColors = AnztdroidColors(
         bg = if (isDark) Color(0xFF080D16) else Color(0xFFF2F2F4),
@@ -108,7 +82,6 @@ class AnztdroidColors(
         grid = grid, isDark = isDark,
     )
 
-    /** 用户气泡的底:淡强调色压成实色。 */
     val userBubble: Color
         get() = accent.copy(alpha = if (isDark) 0.24f else 0.09f).compositeOver(if (isDark) bg else surface)
 }
@@ -181,7 +154,6 @@ val DarkColors = AnztdroidColors(
     isDark = true,
 )
 
-/** 按深浅色和强调色取整套颜色。蓝色就是 [LightColors] / [DarkColors] 本身;别的颜色只换强调色那三项。 */
 fun palette(dark: Boolean, accent: ThemeAccent): AnztdroidColors {
     val base = if (dark) DarkColors else LightColors
     if (accent == ThemeAccent.Blue) return base
@@ -190,8 +162,6 @@ fun palette(dark: Boolean, accent: ThemeAccent): AnztdroidColors {
 }
 
 /**
- * 强调色在浅色 / 深色下的取值,和它上面的文字、图标色。
- * 文字的对比度不低于默认蓝色,和页面背景的对比度不低于 3:1(见 `AccentPaletteTest`)。
  */
 fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (accent) {
     // anztdroid: hijau neon (brand, dari logo) dan sian sebagai pilihan utama
@@ -202,9 +172,7 @@ fun accentTone(accent: ThemeAccent, dark: Boolean): Pair<Color, Color> = when (a
     ThemeAccent.Purple -> Color(if (dark) 0xFFBF5AF2 else 0xFF9B3FD9) to Color.White
     ThemeAccent.Pink -> Color(if (dark) 0xFFFF4F80 else 0xFFE0306A) to Color.White
     ThemeAccent.Teal -> Color(if (dark) 0xFF1E9E97 else 0xFF0A8F8A) to Color.White
-    // 深色下的石墨是浅灰,上面配深色字
     ThemeAccent.Graphite -> if (dark) Color(0xFFE5E5EA) to Color(0xFF1C1C1E) else Color(0xFF3A3A3C) to Color.White
 }
 
-/** 没有包在 [AnztdroidTheme] 里时(比如界面测试)按浅色。 */
 val LocalAnztdroidColors = staticCompositionLocalOf { LightColors }

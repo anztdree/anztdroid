@@ -23,7 +23,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.concurrent.TimeUnit
 
-/** 主模型的流只剩保活注释:按网络超时结束后换备援,这一步由备援回答。 */
 class ModelCallerStallFallbackTest {
     private class Answerer(override val name: String) : ChatModel {
         override val capabilities = Capabilities(toolCalls = true, vision = false, contextTokens = 32_000, reasoning = false)

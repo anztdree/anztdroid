@@ -15,9 +15,6 @@ import java.security.KeyStoreException
 import java.security.ProviderException
 
 /**
- * 跨会话任务摘要加密成 `task_memory/task_memory.bin`(AES-GCM,密钥由调用方给,正式用 `KeystoreKeyCipher("mika-memory")`)。
- * 和记忆文件同一套做法:写临时文件后原子改名,解不开(密钥丢了)或内容坏了不覆盖、改名另存、从空开始。
- * 这是机器写的经验缓存,坏了静默从空开始,不弹提示。
  */
 class TaskMemoryFile(
     dir: File,
@@ -37,7 +34,6 @@ class TaskMemoryFile(
         return try {
             json.decodeFromString(serializer, cipher.decrypt(bytes).toString(Charsets.UTF_8))
         } catch (e: Exception) {
-            // 密钥库一时不可用不等于文件坏了:抛出,下次再读,绝不另存
             if (e is UserNotAuthenticatedException || e is KeyStoreException || e is ProviderException) throw e
             moveAside()
             emptyList()
@@ -51,7 +47,6 @@ class TaskMemoryFile(
         AtomicFiles.write(file, bytes, durable = true, temp = tmp)
     }
 
-    /** 「全部清除」:删任务摘要文件(含另存的坏文件)。密钥重建由调用方删别名后做。 */
     @Synchronized
     fun wipe() {
         memDir.listFiles()?.forEach { it.delete() }

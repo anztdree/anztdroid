@@ -21,8 +21,6 @@ import com.anztdree.anztdroid.sandbox.SandboxService
 import com.anztdree.anztdroid.settings.FeatureFlags
 
 /**
- * 运行环境准备期间的前台服务(类型 dataSync,安卓要求长时间后台工作有前台服务)。
- * 只显示一条低优先级的「anztdroid 正在准备」,准备完就撤掉;不发结果通知。准备本身在 [RuntimePreparer] 里。
  */
 open class SandboxForeground : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
@@ -37,7 +35,6 @@ open class SandboxForeground : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // startForegroundService 之后必须尽快进入前台
         startForeground(ID, notification(null), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         if (FeatureFlags.get(this).quitRequested()) {
             stopForeground(STOP_FOREGROUND_REMOVE)
@@ -77,7 +74,6 @@ open class SandboxForeground : Service() {
         private const val CHANNEL = "runtime_prepare"
         private const val ID = 20
 
-        /** 进入前台、等 [RuntimePreparer] 当前的准备结束。只由 [RuntimePreparer] 调用。 */
         internal fun start(context: Context) {
             context.startForegroundService(Intent(context, SandboxService::class.java))
         }

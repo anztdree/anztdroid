@@ -22,14 +22,12 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
-/** 「＋」面板里「思考程度」这一行右边写的当前档位：跟随设置时写「默认 · 设置里的档位」。 */
 @Composable
 internal fun thinkingLevelText(ui: MainModelUi): String = when (val effort = ui.effort) {
     null -> stringResource(R.string.chat_model_chip_follow) + (ui.globalEffort?.let { " · " + reasoningLabel(it) } ?: "")
     else -> reasoningLabel(effort)
 }
 
-/** 这个对话的思考档位：「默认」跟随设置里主模型的档位，其余是当前主模型能选的档位。 */
 @Composable
 internal fun ThinkingLevelDialog(ui: MainModelUi, onPick: (String?) -> Unit, onDismiss: () -> Unit) {
     AnztdroidDialog(

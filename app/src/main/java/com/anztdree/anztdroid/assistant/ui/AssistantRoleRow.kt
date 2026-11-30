@@ -26,8 +26,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import kotlinx.coroutines.launch
 
 /**
- * 设置里「设为默认数字助理」那一组:anztdroid 此刻是不是默认数字助理(回到页面时重新看),点了去系统里选;
- * 内置助手连着、还没设时多一行「用内置助手一键设置」。
  */
 @Composable
 fun AssistantRoleRow() {

@@ -61,8 +61,6 @@ import com.anztdree.anztdroid.settings.ui.StatusCopy
 import com.anztdree.anztdroid.ui.MarkdownText
 
 /**
- * 要你动手的几张卡片(接管、同意一次、暂停)上按钮落到哪件任务:聊天页自己的一问一答用 [of],
- * 正在办的一件事(按它的编号)由主聊天的问题卡给,点了只作用于那一件。
  */
 internal class NeedOps(
     val cancel: () -> Unit, val resume: () -> Unit, val takeOver: () -> Unit, val handBack: () -> Unit,
@@ -73,7 +71,6 @@ internal class NeedOps(
     }
 }
 
-/** 接管、同意一次、暂停这三张卡片;[title] 给了就盖过默认标题(主聊天的问题卡带上这件事的名字)。其余状态不画。 */
 @Composable
 internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: NeedOps, title: String? = null) {
     when (status) {
@@ -82,7 +79,6 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
             val heading = title ?: if (label != null) stringResource(R.string.takeover_title_reason, stringResource(label)) else stringResource(R.string.takeover_title)
             val handedOver = stage == Takeover.Stage.HandedOver
             val text = if (handedOver) stringResource(R.string.takeover_handed_over_hint) else status.message
-            // 付款的商品、金额、地址单独成行:这张卡片就是付款前的确认
             val body = listOfNotNull(text, StatusCopy.paymentLines(status.item, status.amount, status.address)).joinToString("\n")
             NeedCard(heading, body, footer = { TextLink(stringResource(R.string.action_cancel_task), ops.cancel) }) {
                 if (handedOver) {
@@ -94,7 +90,6 @@ internal fun NeedStatusCard(status: ExchangeStatus, stage: Takeover.Stage, ops: 
                 }
             }
         }
-        // 只有花钱的操作要你同意,每次只同意这一次
         is ExchangeStatus.NeedsConfirmation -> NeedCard(status.title, status.body + "\n" + ConfirmationCopy.NOTE) {
             CardButton(stringResource(R.string.chat_refuse), onClick = { ops.decline(status.key) })
             CardButton(stringResource(R.string.chat_allow_once), primary = true, onClick = { ops.approve(status.key) })
@@ -117,13 +112,10 @@ fun takeoverReasonLabel(reason: String): Int? = when (reason) {
     else -> null
 }
 
-/** 一问一答此刻的状态:要你做的事是一张白卡([NeedCard]),结果直接排在背景上。 */
 @Composable
 internal fun StatusCard(
     status: ExchangeStatus, stage: Takeover.Stage, vm: ChatViewModel, runId: String?,
-    /** 回答的长按菜单认这一条用的(见 [MessageArea])。 */
     key: String,
-    /** 回答里的 /workspace 引用卡片点开要走这个对话的工作区。 */
     conversationId: String?,
     recover: (Boolean) -> Unit = {},
 ) {
@@ -146,11 +138,9 @@ internal fun StatusCard(
             }
         }
         is ExchangeStatus.NeedsConfirmation, is ExchangeStatus.Paused -> NeedStatusCard(status, stage, NeedOps.of(vm))
-        // 排队等开始:轮到时自动开始,点继续不能插队,只给取消
         is ExchangeStatus.Queued -> NeedCard(stringResource(R.string.chat_queued), status.why) {
             CardButton(stringResource(R.string.action_cancel_task), onClick = vm::cancel)
         }
-        // 长按整块回答弹菜单;复制、引用的只是回答的字,不带上面的提示。和前台的回话同一种灰块:没有头、没有尾部按钮,短的贴字宽
         is ExchangeStatus.Done -> Box(Modifier.padding(bottom = ReplyGap)) {
             AnswerArea(key, status.answer, Modifier.answerSurface()) {
                 Column {
@@ -178,7 +168,6 @@ internal fun StatusCard(
             MarkdownText(status.reason, AnswerText.copy(color = AnztdroidTheme.colors.ink), Modifier.padding(top = 6.dp).answerSurface())
             RecoveryActions(runId, recover)
         }
-        // 停止后补上的交代当作这一轮的回答,排在「已停止」下面;还在写时一行小字
         is ExchangeStatus.Cancelled -> Column(Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
             Text(stringResource(R.string.chat_stopped), Modifier.padding(start = 2.dp), style = AnztdroidType.Body, color = AnztdroidTheme.colors.ink2)
             if (status.summarizing) Text(
@@ -202,7 +191,6 @@ internal fun StatusCard(
     }
 }
 
-/** 这一轮生成的音频:名字/稿子开头、时长、播放/停止;点整张卡播放,再点停止。 */
 @Composable
 internal fun GeneratedAudioCards(audios: List<com.anztdree.anztdroid.core.agent.GeneratedAudio>, vm: ChatViewModel) {
     val playback by vm.voice.collectAsState()
@@ -237,7 +225,6 @@ internal fun GeneratedAudioCards(audios: List<com.anztdree.anztdroid.core.agent.
     }
 }
 
-/** 这一轮生成的视频:首帧封面、时长、点开用系统播放器。 */
 @Composable
 internal fun GeneratedVideoCards(videos: List<com.anztdree.anztdroid.core.agent.GeneratedVideo>, vm: ChatViewModel) {
     val c = AnztdroidTheme.colors
@@ -283,7 +270,6 @@ private fun secondsLabel(ms: Long): String {
     return "%d:%02d".format(total / 60, total % 60)
 }
 
-/** 终态后旧现场已经释放:两个按钮都开新运行,区别只是是否沿用摘要里的已确认进度。 */
 @Composable
 private fun RecoveryActions(runId: String?, recover: (Boolean) -> Unit) {
     if (runId == null) return
@@ -297,8 +283,6 @@ private fun RecoveryActions(runId: String?, recover: (Boolean) -> Unit) {
 }
 
 /**
- * 「需要你」卡片(要你处理、提问、确认、暂停、锁屏、被拦下):白卡,标题前一个橙色圆点,下面说明;
- * [options] 是一列可点的答案;按钮并排,次要的在左(浅色)、主要的在右(蓝色);[footer] 在最下面。
  */
 @Composable
 internal fun NeedCard(
@@ -343,7 +327,6 @@ internal fun TextLink(text: String, onClick: () -> Unit) {
     Text(text, Modifier.clip(AnztdroidShapes.Pill).clickable(onClick = onClick).padding(4.dp), style = AnztdroidType.Caption, color = AnztdroidTheme.colors.ink3)
 }
 
-/** 导出到「下载/anztdroid」的文件:小卡片,名字、大小和存放处;点了能看的在 App 里打开([FileViewer]),其余交给系统里能打开它的 App。 */
 @Composable
 internal fun FileCards(files: List<SharedFile>) {
     val context = LocalContext.current
@@ -375,4 +358,3 @@ internal fun FileCards(files: List<SharedFile>) {
 
 private fun openShared(context: Context, f: SharedFile) = FileViewer.open(context, Uri.parse(f.uri), f.name)
 
-// ---------- 输入栏 ----------

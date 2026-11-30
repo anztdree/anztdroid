@@ -1,6 +1,5 @@
 package com.anztdree.anztdroid.core.learn.skills
 
-/** 测试用的内存实现,语义同 app 层的文件实现。 */
 class InMemoryPersonalSkills(vararg skills: PersonalSkill) : PersonalSkills {
     private val active = linkedMapOf<String, PersonalSkill>().apply { skills.forEach { put(it.name, it) } }
     private val drafts = linkedMapOf<String, PersonalSkill>()

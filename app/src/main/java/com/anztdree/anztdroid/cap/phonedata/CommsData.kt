@@ -33,7 +33,6 @@ import kotlinx.serialization.json.put
 import java.util.concurrent.atomic.AtomicInteger
 import java.net.URLEncoder
 
-/** 短信、通话记录、联系人的读写。 */
 internal class CommsData(private val context: Context, private val shell: ShellBroker) {
     private val resolver = context.contentResolver
 
@@ -46,7 +45,6 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         parseTime(args.s("to"))?.let { sel += "$col <= ?"; vals += it.toString() }
     }
 
-    // ---- 短信 ----
 
     private fun smsJson(c: Cursor) = buildJsonObject {
         put("id", c.long(Telephony.Sms._ID).toString())
@@ -99,7 +97,6 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         val uri = runCatching { resolver.insert(Telephony.Sms.CONTENT_URI, values) }.getOrNull()
         var id = uri?.lastPathSegment?.takeIf { it.toLongOrNull()?.let { n -> n > 0 } == true && smsRow(it) != null }
         if (id == null) {
-            // 不是默认短信 App 时系统可能悄悄不写:改由助手(shell 有写短信的权限)写
             val binds = listOf("address:s:$address", "body:s:$body", "date:l:$date", "type:i:$box", "read:i:1", "seen:i:1")
                 .joinToString(" ") { "--bind " + PermissionCommands.quote(it) }
             shell.run("content insert --uri content://sms $binds")
@@ -156,7 +153,6 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         } else failResult("whatsapp_unavailable", "WhatsApp is not installed on this phone, so the message could not be handed over.")
     }
 
-    // ---- 通话记录 ----
 
     private val callCols = arrayOf(CallLog.Calls._ID, CallLog.Calls.NUMBER, CallLog.Calls.CACHED_NAME, CallLog.Calls.TYPE, CallLog.Calls.DATE, CallLog.Calls.DURATION)
 
@@ -194,7 +190,6 @@ internal class CommsData(private val context: Context, private val shell: ShellB
         return readback(before, callRow(id) ?: JsonNull, JsonNull)
     }
 
-    // ---- 联系人 ----
 
     fun contacts(args: JsonObject): JsonObject {
         val q = args.s("query")

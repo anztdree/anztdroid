@@ -41,7 +41,6 @@ import com.anztdree.anztdroid.core.agent.SpeedFlags
 import com.anztdree.anztdroid.core.cap.sandbox.SandboxStatus
 import com.anztdree.anztdroid.core.model.ModelRole
 import com.anztdree.anztdroid.core.device.shell.BuiltinShellStatus
-import com.anztdree.anztdroid.i18n.AppLanguage
 import com.anztdree.anztdroid.i18n.tr
 import com.anztdree.anztdroid.i18n.trPlural
 import com.anztdree.anztdroid.record.RunStore
@@ -111,9 +110,6 @@ import com.anztdree.anztdroid.workflow.ui.WorkflowsScreen
 private const val SHIZUKU_SETUP_GUIDE_URL = "https://shizuku.rikka.app/guide/setup/"
 
 /**
- * 设置页:总状态卡 + 常用 / 我的数据 / 其他。高级与其他只增加一层,各子页返回来时的页面。
- * 模型页由 [onOpenModels]、记忆与数据由 [onOpenMemory]、关于页由 [onOpenAbout] 交给 Activity。
- * 修复动作由 [onFix] 交给 Activity 去做(请求权限、跳转系统设置)。
  */
 @Composable
 fun SettingsScreen(
@@ -128,32 +124,23 @@ fun SettingsScreen(
     onOpenFiles: () -> Unit = {},
     onOpenPersonal: () -> Unit = {},
     onOpenPlans: () -> Unit = {},
-    /** 任务运行里的「自主模式」:当前值和换它的办法。 */
     autonomous: Boolean = false,
     onAutonomous: (Boolean) -> Unit = {},
-    /** 查到的新版本号;有它时「关于 anztdroid」一行写「x 可更新」带红点。 */
     updateVersion: String? = null,
     onOpenAbout: () -> Unit = {},
-    /** 通话设置迁移后打开统一语音模型目录。 */
     onOpenVoiceCatalog: () -> Unit = {},
-    /** 打开某次运行的过程(远程任务记录里点进去用)。 */
     onOpenRun: ((String) -> Unit)? = null,
-    /** 外部 MCP server 设置(outbound);为空时不显示入口。 */
     mcpServers: com.anztdree.anztdroid.settings.McpServerStore? = null,
-    /** 人格设置;为空时不显示入口。 */
     onOpenPersonas: (() -> Unit)? = null,
     openPhoneOps: Boolean = false,
     onPhoneOpsOpened: () -> Unit = {},
-    /** 别处的「去暂停页」(如助手已暂停的提示)直接打开「暂停 anztdroid」页。 */
     openPause: Boolean = false,
     onPauseOpened: () -> Unit = {},
-    /** 模型下的子页(用量、语音输入、朗读、通话方式、语音服务、图片/视频模型),由 Activity 路由打开。 */
     onOpenModelRoute: ((SettingsModelRoute) -> Unit)? = null,
 ) {
     val configs by store.configs.collectAsState()
     val roles by store.roles.collectAsState()
     val groups by store.groups.collectAsState()
-    // 开发者选项里的「看图定位已验证」跟着看图模型(看图用主模型时是主模型那条配置)
     val visionConfig = remember(configs, roles) { store.configFor(ModelRole.Vision) }
     var page by rememberSaveable { mutableStateOf(
         when {
@@ -162,11 +149,9 @@ fun SettingsScreen(
             else -> SettingsPage.Home
         },
     ) }
-    // 进子页时当前页离开组合,它自己记的滚动位置随之丢掉;有子页可进的几页在这里记,回来接着刚才的位置
     val pageScrolls = rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }
     val focusHost = remember { FocusTargetHost() }
     var explaining by remember { mutableStateOf<Problem?>(null) }
-    // 「完全退出」先问一句:任务、胶囊和通知都会停
     var confirmingQuit by remember { mutableStateOf(false) }
 
     LaunchedEffect(openPhoneOps) {
@@ -202,7 +187,7 @@ fun SettingsScreen(
     LaunchedEffect(Unit) { root.refresh() }
     val wechat = remember { (context.applicationContext as com.anztdree.anztdroid.AnztdroidApp).wechat }
     val wechatState by wechat.state.collectAsState()
-    val mikaPaused by com.anztdree.anztdroid.settings.AnztdroidPause.get(context).state.collectAsState()
+    val assistantPaused by com.anztdree.anztdroid.settings.AnztdroidPause.get(context).state.collectAsState()
     val flags = remember { FeatureFlags.get(context) }
     var personalStart by remember { mutableStateOf(flags.personalStart()) }
     var splashSkip by remember { mutableStateOf(flags.splashSkip()) }
@@ -231,12 +216,9 @@ fun SettingsScreen(
     val capsuleMode by remember(flags) { flags.capsuleModeChanges() }.collectAsState(flags.capsuleMode())
     var capsuleIdleOpacity by remember { mutableStateOf(flags.capsuleIdleOpacity()) }
     var capsuleCardScale by remember { mutableStateOf(flags.capsuleCardScale()) }
-    // 换语言时界面会重建,这里每次进来读一次即可
-    val language = remember { AppLanguage.current(context) }
-    var speed by remember { mutableStateOf(flags.speedFlags()) }
+    val speed = remember { mutableStateOf(flags.speedFlags()) }
     val scope = rememberCoroutineScope()
     val sandboxStatus by remember { SandboxState.get(context) }.status.collectAsState()
-    // 网络代理:只在这里改;读设置要解密、看浏览器支不支持要加载 WebView,都放到后台
     val proxies = remember { NetProxyStore.get(context) }
     var proxy by remember { mutableStateOf<String?>(null) }
     var browserProxy by remember { mutableStateOf<WebProxy.Mode?>(null) }
@@ -256,22 +238,17 @@ fun SettingsScreen(
     val mcpOn = mcpNetworkOn || mcpUsbOn
     val pluginRegistry = remember { (context.applicationContext as com.anztdree.anztdroid.AnztdroidApp).plugins }
     val pluginRecords by pluginRegistry.plugins.collectAsState()
-    // 同时操作手机的任务数(手机座位):所有版本都有;设备能力按此刻算
     val parallel = ParallelSetting(
         parallelMax,
         ParallelCapability.detect(
             status.sdkInt, context.getSystemService(ActivityManager::class.java).isLowRamDevice, parallelMax,
         ),
     )
-    // 开发者选项只在调试版和性能测试版里列出:发布版的各开关按评测结果统一定默认值。
-    // 主动能力不在里面:入口在设置首页,每个版本都有,默认关着
     val showDeveloper = com.anztdree.anztdroid.record.DetailedTraces.supportedBuild
-    // 顶栏返回按钮和系统返回键都回到上一层(见 parent()),不要在子页里另写一份;离开时丢掉还没用掉的定位请求
     val back: () -> Unit = { focusHost.clear(); page = page.parent() }
 
     if (page != SettingsPage.Home) BackHandler { back() }
 
-    // 设置搜索:搜索框的字记在这里,从结果点进子页再回来还在;能力条件和下面各入口的显示条件一致
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val searchAvailable = buildSet {
         if (status.sdkInt >= Prerequisites.MIN_SDK) add(SettingsRequirement.Recovery)
@@ -286,7 +263,6 @@ fun SettingsScreen(
         if (status.sdkInt >= 36) add(SettingsRequirement.LiveTaskUpdates)
     }
     val openSearchResult: (SettingsDestination) -> Unit = { d ->
-        // 每次跳转先丢掉上一次没用掉的定位请求,只有页内条目才发新的
         focusHost.clear()
         when (d) {
             is SettingsDestination.Page -> {
@@ -334,7 +310,7 @@ fun SettingsScreen(
             onOpenDuringWork = { page = SettingsPage.DuringWork },
             capsuleMode = capsuleMode, onOpenCapsule = { page = SettingsPage.Capsule },
             onOpenNotifications = { page = SettingsPage.Notifications },
-            language = language, onOpenLanguage = { page = SettingsPage.Language },
+            onOpenLanguage = { page = SettingsPage.Language },
             personalStart = personalStart,
             onPersonalStart = { flags.setPersonalStart(it); personalStart = it },
             splashSkip = splashSkip,
@@ -344,7 +320,7 @@ fun SettingsScreen(
             onOpenMemory = onOpenMemory,
             onOpenBackup = { page = SettingsPage.Backup },
             onOpenPause = { page = SettingsPage.Pause },
-            mikaPaused = mikaPaused,
+            assistantPaused = assistantPaused,
             onOpenRecommendations = { page = SettingsPage.Recommendations },
             onOpenPersonas = onOpenPersonas,
             onOpenAdvanced = { page = SettingsPage.Advanced },
@@ -414,7 +390,7 @@ fun SettingsScreen(
             scrollState = pageScrolls.of(SettingsPage.DuringWork),
         )
         SettingsPage.AppPace -> AppPaceScreen(operatingPace, flags, onBack = back)
-        SettingsPage.Language -> LanguageScreen(language, onLanguage = { AppLanguage.set(context, it) }, onBack = back)
+        SettingsPage.Language -> LanguageScreen(onBack = back)
         SettingsPage.Recommendations -> RecommendedTasksScreen(recommendedTasks, onBack = back,
             onOpenChecklists = { page = SettingsPage.Checklists },
             onOpenWorkflows = { page = SettingsPage.Workflows })
@@ -533,7 +509,6 @@ fun SettingsScreen(
                 flags.setAutoArchiveDays(days)
                 autoArchiveDays = days
                 editingAutoArchive = false
-                // 选完马上按新设置跑一次,老对话立刻进归档
                 (context.applicationContext as com.anztdree.anztdroid.AnztdroidApp).autoArchiveNow()
             },
             onDismiss = { editingAutoArchive = false },
@@ -541,12 +516,10 @@ fun SettingsScreen(
     }
 }
 
-/** 不带状态的设置首页,便于测试。首页只列常用入口,高级能力统一从 [onOpenAdvanced] 进入。 */
 @Composable
 internal fun SettingsContent(
     status: SystemStatus,
     androidRelease: String,
-    /** 当前主模型的名字;没有可用的主模型时为空。 */
     mainModel: String?,
     onBack: () -> Unit,
     onProblem: (Problem) -> Unit,
@@ -556,23 +529,18 @@ internal fun SettingsContent(
     wechatState: WechatConnectionState = WechatConnectionState.NeedsBinding,
     wechatBound: Boolean = false,
     onOpenWechat: () -> Unit = {},
-    /** 「主动能力」的入口,在「微信」和「任务运行」之间。 */
     onOpenProactive: () -> Unit = {},
     onOpenAppAccess: () -> Unit = {},
     onOpenSmsLogin: () -> Unit = {},
     onOpenDuringWork: () -> Unit = {},
-    /** 悬浮胶囊此刻的选择,写在「悬浮胶囊」一行的右边。 */
     capsuleMode: CapsuleMode = CapsuleMode.DEFAULT,
     onOpenCapsule: () -> Unit = {},
     onOpenNotifications: () -> Unit = {},
-    /** 此刻选的界面语言,写在「语言与外观」一行的右边。 */
-    language: AppLanguage = AppLanguage.System,
     onOpenLanguage: () -> Unit = {},
     onOpenMemory: (() -> Unit)? = null,
     onOpenBackup: (() -> Unit)? = null,
-    /** 「暂停 anztdroid」页的入口;暂停着时首页这一行写「已暂停」。 */
     onOpenPause: (() -> Unit)? = null,
-    mikaPaused: Boolean = false,
+    assistantPaused: Boolean = false,
     onOpenRecommendations: () -> Unit = {},
     onOpenPersonas: (() -> Unit)? = null,
     onOpenAdvanced: () -> Unit = {},
@@ -587,16 +555,12 @@ internal fun SettingsContent(
     onPersonalStart: ((Boolean) -> Unit)? = null,
     splashSkip: Boolean = true,
     onSplashSkip: ((Boolean) -> Unit)? = null,
-    /** 自动归档:多久没有新消息的对话自动归档;0 表示关闭。 */
     autoArchiveDays: Int = 0,
     onOpenAutoArchive: () -> Unit = {},
-    /** 顶上搜索框里的字;非空时这一页换成搜索结果,返回键先清空它。状态由切页的一方持有,从结果点进子页再回来还在。 */
     searchQuery: String = "",
     onSearchQuery: (String) -> Unit = {},
-    /** 此刻具备的能力:要某种能力的入口(见 [SettingsSearchIndex])在设置里不显示时,搜索里也不出现。 */
     searchAvailable: Set<SettingsRequirement> = emptySet(),
     onOpenSearchResult: (SettingsDestination) -> Unit = {},
-    /** 这一页的滚动状态;切页的一方给进来,从子页回来才停得住。 */
     scrollState: ScrollState = rememberScrollState(),
 ) {
     val check = Prerequisites.check(status, hasMainModel = mainModel != null)
@@ -628,12 +592,12 @@ internal fun SettingsContent(
             onOpenPause?.let {
                 ListRow(
                     AnztdroidIcons.Power, stringResource(R.string.pause_title),
-                    stringResource(if (mikaPaused) R.string.pause_row_sub_paused else R.string.pause_row_sub_active),
+                    stringResource(if (assistantPaused) R.string.pause_row_sub_paused else R.string.pause_row_sub_active),
                     onClick = it,
                 ) {
                     RowValue(
-                        stringResource(if (mikaPaused) R.string.pause_helper_paused else R.string.pause_state_active),
-                        if (mikaPaused) ValueTone.Plain else ValueTone.Ok,
+                        stringResource(if (assistantPaused) R.string.pause_helper_paused else R.string.pause_state_active),
+                        if (assistantPaused) ValueTone.Plain else ValueTone.Ok,
                     )
                     RowChevron()
                 }
@@ -658,10 +622,8 @@ internal fun SettingsContent(
                 RowChevron()
             }
             ListRow(AnztdroidIcons.Globe, stringResource(R.string.settings_language_appearance), onClick = onOpenLanguage) {
-                RowValue(languageLabel(language))
                 RowChevron()
             }
-            // 人格和语言、外观是一类:定 anztdroid 怎么表现的全局取值。行尾是现在在用的,主界面上没有别的地方显示它
             onOpenPersonas?.let { open ->
                 val personas = (LocalContext.current.applicationContext as? com.anztdree.anztdroid.AnztdroidApp)?.personas
                 ListRow(AnztdroidIcons.Chats, stringResource(R.string.persona_title), onClick = open) {
@@ -741,7 +703,6 @@ internal fun SettingsContent(
     }
 }
 
-/** 高级与其他:网络与连接、维护、开发者三组;各能力仍使用原来的完整子页。 */
 @Composable
 fun AdvancedSettingsContent(
     onBack: () -> Unit,
@@ -840,7 +801,6 @@ fun AdvancedSettingsContent(
             }
         }
 
-        // 完全退出:和无障碍服务不同,它只是让 anztdroid 安静下来;下次打开 App 就回来
         GroupCard {
             ListRow(
                 AnztdroidIcons.Power, stringResource(R.string.quit_title), note = stringResource(R.string.quit_row_sub),
@@ -850,7 +810,6 @@ fun AdvancedSettingsContent(
     }
 }
 
-/** 「手机操作」一行尾部的状态胶囊:无障碍和内置助手都就绪才是「可用」。 */
 @Composable
 private fun PhoneOpsPill(status: SystemStatus) {
     when {
@@ -868,8 +827,6 @@ private fun sandboxValue(s: SandboxStatus): String = when (s) {
 }
 
 /**
- * 页面顶上的总状态:一切正常是「一切就绪」;否则变成第一个问题的提示,带修复按钮。
- * 焦点提醒改不了,只在手机操作页的「系统版本」一行里提示,不占这里。
  */
 @Composable
 private fun StatusSummary(check: Prerequisites.Check, onProblem: (Problem) -> Unit) {

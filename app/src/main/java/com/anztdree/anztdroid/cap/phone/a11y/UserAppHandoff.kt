@@ -10,14 +10,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
- * 用户屏幕上正开着的 App:默认把它的任务整个挪进 anztdroid 的屏接着做(停在用户那一页,不重新打开);
- * 挪不动时退回照常在 anztdroid 的屏上打开同一个 App(和以前一样)。做完由 [present] 挪回用户的屏、放在最上面。
  */
 internal class UserAppHandoff(private val screen: AndroidScreen) {
-    /** 从用户屏上接过来的任务;[present] 只挪它。 */
     @Volatile private var adopted: Int = -1
 
-    /** 只认当前默认桌面:设置等 App 也挂着 HOME(开机兜底页),全列出来会把它们当成桌面。 */
     private fun launchers(): Set<String> = setOfNotNull(
         screen.a11y.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME), PackageManager.MATCH_DEFAULT_ONLY)
             ?.activityInfo?.packageName,
@@ -37,7 +33,6 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val id = screen.display.get().displayId
         val moved = runCatching { shell.moveTask(task, id) }.getOrDefault(false)
         if (!moved) {
-            // 挪不动(系统不让、任务刚没了):退回今天的做法,在 anztdroid 的屏上打开同一个 App
             return@withContext when (val r = screen.openApp(pkg, false)) {
                 is ActionResult.Ok -> r.copy(hint = "Could not take over the user's own window, so $pkg was opened fresh on anztdroid's screen; it may not be on the page the user was on.")
                 else -> r
@@ -57,7 +52,6 @@ internal class UserAppHandoff(private val screen: AndroidScreen) {
         val target = screen._target.value
         val task = target?.taskId?.takeIf { it >= 0 } ?: adopted.takeIf { it >= 0 }
             ?: return@withContext ActionResult.Failed(NOTHING_TO_PRESENT, "No app is open on anztdroid's screen to hand over.")
-        // 先放下目标,免得「目标被挪走」的看守把它又拉回来
         screen._target.value = null
         screen.targetPackage = null
         if (!runCatching { screen.shell.moveTask(task, Display.DEFAULT_DISPLAY) }.getOrDefault(false)) {

@@ -194,11 +194,11 @@ class RunTraceTest {
         store.finish(trace)
         val archive = store.archive("case")!!
         val (root, child) = archive.exported()
-        assertEquals("partial", root.attr("mika.status").stringValue)
+        assertEquals("partial", root.attr("anztdroid.status").stringValue)
         assertEquals("succeeded", root.attr("mika.run.outcome").stringValue)
         assertEquals(setOf("block_size_limit", "nesting_limit"), root.attr("mika.trace.partial_reasons").arrayValue.valuesList.map { it.stringValue }.toSet())
         assertEquals(7L, child.attr("mika.step.index").intValue)
-        assertEquals(1L, child.attr("mika.attempt").intValue)
+        assertEquals(1L, child.attr("anztdroid.attempt").intValue)
         assertEquals(mapOf("input[1]" to "block_size_limit", "input[2]" to "nesting_limit", "response" to "block_size_limit"), child.cuts())
         assertFalse(child.toString().contains("private-body"))
 

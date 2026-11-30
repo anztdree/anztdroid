@@ -3,8 +3,6 @@ package com.anztdree.anztdroid.core.export
 import com.anztdree.anztdroid.core.run.record.Redactor
 
 /**
- * 导出前脱敏。密钥样式永远按运行记录那套规则处理([Redactor.text]);
- * 手机号、邮箱、私有路径只在用户选 [RedactionLevel.SecretsAndPii] 时处理,避免默认误伤正文。
  */
 object ExportRedactor {
     private const val MASK = "***"

@@ -4,7 +4,6 @@ import com.anztdree.anztdroid.core.run.PauseFlag
 import kotlinx.coroutines.delay
 import java.util.UUID
 
-/** 远程入口共用的业务错误;HTTP 状态和 MCP isError 由各自适配器决定。 */
 sealed class RemoteTaskError(val code: Code, message: String) : Exception(message) {
     enum class Code { INVALID_ARGUMENT, NOT_FOUND, GONE, CONFLICT, UNAVAILABLE }
     class General(code: Code, message: String) : RemoteTaskError(code, message)
@@ -17,8 +16,6 @@ sealed class RemoteTaskError(val code: Code, message: String) : Exception(messag
 }
 
 /**
- * 电脑来的请求(MCP 与 CLI 接口共用)在用户暂停了 anztdroid 时的唯一拒法:UNAVAILABLE 加 [PauseFlag.REMOTE_MESSAGE]。
- * 不记回执、不排队;恢复后电脑要重新发。
  */
 fun PauseFlag.refuseRemote() {
     if (paused()) throw RemoteTaskError.General(RemoteTaskError.Code.UNAVAILABLE, PauseFlag.REMOTE_MESSAGE)
@@ -28,12 +25,10 @@ data class RemoteWait(val task: RemoteTask, val changed: Boolean)
 data class RemoteCancellation(val taskId: String, val accepted: Boolean, val status: String? = null)
 data class RemoteSteerReceipt(val taskId: String, val messageId: String)
 
-/** CLI API 与 MCP 共用的任务用例。归属由传入的已 scope 的 [tasks] 与 [records] 共同保证。 */
 class RemoteTaskService(
     private val tasks: RemoteTasks,
     private val pollMs: Long = 250,
     private val records: RunExportSource? = null,
-    /** 用户暂停了 anztdroid:回答和插话直接拒([refuseRemote]);开始新任务由 [tasks] 在查过重发之后拒,同一请求的重发照样拿到原来的任务。 */
     val paused: PauseFlag = PauseFlag.Never,
 ) {
     init { require(pollMs > 0) }

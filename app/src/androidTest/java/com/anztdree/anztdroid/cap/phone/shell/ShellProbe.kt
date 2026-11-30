@@ -10,7 +10,6 @@ import com.anztdree.anztdroid.shell.ShellProbeActivity
 import com.anztdree.anztdroid.cap.phone.a11y.DeviceSupport
 import com.anztdree.anztdroid.core.tool.LinkPolicy
 
-/** 探针页发来的一条记录。 */
 data class ProbeEvent(
     val kind: String,
     val display: Int,
@@ -22,7 +21,6 @@ data class ProbeEvent(
     val keyCode: Int,
 )
 
-/** 在 anztdroid 进程里收 [ShellProbeActivity] 的广播。用完 close。 */
 class ShellProbe(private val context: Context) : AutoCloseable {
     private val events = CopyOnWriteArrayList<ProbeEvent>()
     private val receiver = object : BroadcastReceiver() {
@@ -42,13 +40,11 @@ class ShellProbe(private val context: Context) : AutoCloseable {
 
     init {
         val filter = IntentFilter(BROADCAST)
-        // shell 进程发来的广播,要对外可收
         ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED)
     }
 
     fun all(): List<ProbeEvent> = events.toList()
 
-    /** 等到最近一条满足条件的记录;超时返回 null。 */
     fun await(timeoutMs: Long = 10_000, match: (ProbeEvent) -> Boolean): ProbeEvent? {
         val end = System.currentTimeMillis() + timeoutMs
         while (true) {
@@ -68,14 +64,10 @@ class ShellProbe(private val context: Context) : AutoCloseable {
         const val BROADCAST = ShellProbeActivity.BROADCAST
         val COMPONENT get() = "${DeviceSupport.TEST_PACKAGE}/com.anztdree.anztdroid.shell.ShellProbeActivity"
         /**
-         * 探针页接的链接(清单里只认协议)。并排装着的另一份测试包(`-PdevInstall` 的 .dev.test)也接,
-         * 不指定 App 时外壳拿到两个候选,系统弹出「用哪一个」,探针页起不来:要打开它就带上 [DeviceSupport.TEST_PACKAGE]。
          */
         const val LINK = "mika-parity://probe"
 
         /**
-         * 外壳该拒绝的链接:[LinkPolicy] 拦的每种协议各一条,加上没指定 App 的网页链接。
-         * 以 [LinkPolicy] 为准生成,不在测试里另写一份;电话、短信这类通信链接是放行的,不在其中。
          */
         val REFUSED_LINKS: List<String> get() =
             LinkPolicy.BLOCKED_SCHEMES.sorted().map { "$it:mika-refused" } + "https://example.com/"

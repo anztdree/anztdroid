@@ -137,10 +137,8 @@ class MemoryStoreTest {
         s.undo(f.undoToken); assertEquals(7, p.saves)
         s.clearAll(); assertEquals(8, p.saves)
         assertEquals(s.items.value, p.stored)
-        // 被拒的写入不落盘
         s.add(MemoryKind.fact, "", emptyList(), said)
         assertEquals(8, p.saves)
-        // 重开时从落盘内容读回
         val p2 = FakePersistence()
         val s1 = store(p2)
         s1.add(MemoryKind.fact, "甲", emptyList(), said)
@@ -211,7 +209,6 @@ class MemoryStoreTest {
         assertEquals(0, p.saves)
         s.markUsed(listOf("old"))
         assertEquals(0, p.saves)
-        // 第三次读到了:原有的还在,新的加在后面
         assertTrue(s.add(MemoryKind.fact, "新的", emptyList(), said).isSuccess)
         assertTrue(s.available)
         assertEquals(listOf("原有的记忆", "新的"), p.stored.map { it.content })

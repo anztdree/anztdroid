@@ -12,7 +12,6 @@ import com.anztdree.anztdroid.calls.CallRuntime.CallProblem
 import com.anztdree.anztdroid.calls.CallRuntime.PendingLockedDial
 import com.anztdree.anztdroid.calls.CallRuntime.Work
 
-// 电话运行时:锁屏时排队拨出
 /** Takes effect only after the owner confirms this specific task while the app is visible. */
 suspend fun CallRuntime.queueLockedDial(number: String, simId: String? = null, task: CallTaskBrief): CallActionResult = onMain {
     if (!interactiveForeground() || !userUnlocked()) return@onMain fail("请解锁手机并在电话页面确认本次拨号")

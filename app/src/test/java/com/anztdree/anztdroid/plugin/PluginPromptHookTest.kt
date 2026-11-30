@@ -59,6 +59,6 @@ class PluginPromptHookTest {
         val runner = FakeRunner { stdin -> ScriptResult(0, stdin, "", false) }
         val hook = PluginPromptHook(registry(), runner, { "fake-model" })
         hook.transform("hello")
-        assertEquals("fake-model", runner.lastEnv?.get("MIKA_MODEL"))
+        assertEquals("fake-model", runner.lastEnv?.get("ANZTDROID_MODEL"))
     }
 }

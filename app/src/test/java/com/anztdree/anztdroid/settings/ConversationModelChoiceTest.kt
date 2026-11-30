@@ -33,7 +33,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import javax.crypto.KeyGenerator
 
-/** 按对话覆盖主模型：具体模型、组、回退，以及轻量/看图的「用主模型」跟着走。 */
 class ConversationModelChoiceTest {
     @get:Rule val tmp = TemporaryFolder()
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()

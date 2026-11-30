@@ -17,8 +17,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 服务商详情里的密钥区:标题、每把 Key、添加行和脚注都按池里 Key 的数量说话,而且跟着界面语言走
- * (断言写的是简体中文;这一块以前是写死的英文)。
  */
 @RunWith(AndroidJUnit4::class)
 class KeyPoolSectionDeviceTest {
@@ -45,7 +43,6 @@ class KeyPoolSectionDeviceTest {
         compose.onNodeWithText("必须填").assertIsDisplayed()
         compose.onNodeWithText("添加 API Key").assertIsDisplayed()
         compose.onNodeWithText("粘贴你的 Key 来连接").assertIsDisplayed()
-        // 没配 Key 时没有显隐切换,也没有脚注
         compose.onNodeWithTag("toggle-show-keys").assertDoesNotExist()
         compose.onNodeWithText("再添加几个 Key，就能自动故障转移轮换。").assertDoesNotExist()
     }
@@ -55,13 +52,11 @@ class KeyPoolSectionDeviceTest {
         show(listOf("key-one-0123456789"))
         compose.onNodeWithText("API Key 池 · 1 个 Key").assertIsDisplayed()
         compose.onNodeWithText("Key 1").assertIsDisplayed()
-        // 默认遮住中间;明文不出现
         compose.onNodeWithText("key-one-…6789").assertIsDisplayed()
         compose.onNodeWithText("key-one-0123456789").assertDoesNotExist()
         compose.onNodeWithText("生效中").assertIsDisplayed()
         compose.onNodeWithText("再添加一个 Key 到轮换池").assertIsDisplayed()
         compose.onNodeWithText("再添加几个 Key，就能自动故障转移轮换。").assertIsDisplayed()
-        // 只有一把时不给单独移除
         compose.onNodeWithText("移除").assertDoesNotExist()
     }
 

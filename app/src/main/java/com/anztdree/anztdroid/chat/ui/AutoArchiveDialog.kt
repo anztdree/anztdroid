@@ -14,7 +14,6 @@ import com.anztdree.anztdroid.chat.AutoArchive
 import com.anztdree.anztdroid.ui.components.AnztdroidDialog
 import com.anztdree.anztdroid.ui.components.RadioRow
 
-/** 自动归档的天数:关闭,或几天没新消息就收进归档。选中即生效,归档后在归档视图里可以恢复。 */
 @Composable
 internal fun AutoArchiveDialog(current: Int, onPick: (Int) -> Unit, onDismiss: () -> Unit) {
     AnztdroidDialog(

@@ -16,7 +16,6 @@ import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.nio.file.Files
 
-/** 分支工作区只复制 `inbox/` 和生成的音频、图片、视频(`out/audio`、`out/images`、`out/video`)里的普通文件;符号链接、这些目录外的文件都不进去。纯 JVM,不依赖 Android。 */
 class ConversationBrancherTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -165,10 +164,8 @@ class ConversationBrancherTest {
             if (id == "c1" || id == "c2") sharedKey else WorkspaceKey.Conversation(id)
         }
 
-        // 同项目内分支共享同一目录:不做自拷贝
         assertNull(branchWorkspace.copyInbox("c1", "c2"))
 
-        // 跨工作区分支按各自解析结果复制到独立目录
         assertEquals(BranchCopyResult(copied = 1), branchWorkspace.copyInbox("c1", "c-solo"))
         assertEquals("shared-content", File(dirs.workspace(WorkspaceKey.Conversation("c-solo")), "inbox/doc.txt").readText())
     }

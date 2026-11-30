@@ -31,8 +31,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 在一处切页显示的页面从子页回来停在原来的位置:和设置页一个结构,切页的一方持有 [PageScrolls],各页从里面取自己的。
- * 列表页的行都带说明:简约列表里说明收到卡片下面当脚注,晚一帧才出来,页面首帧偏矮,停在底部附近时带着的位置会被截短。
  */
 @RunWith(AndroidJUnit4::class)
 class PageScrollsDeviceTest {
@@ -68,7 +66,6 @@ class PageScrollsDeviceTest {
         }
     }
 
-    /** 这一行的屏幕纵坐标。滚出屏幕的行被裁剪后坐标是 0,所以先确认它真在屏幕里,免得两边都是 0 空过。 */
     private fun topOf(row: String): Float =
         compose.awaitOne(row).fetchSemanticsNode().boundsInRoot.top.also { assertTrue("$row 要在屏幕里", it > 0f) }
 
@@ -81,7 +78,6 @@ class PageScrollsDeviceTest {
         assertEquals(before, topOf(row), 1f)
     }
 
-    // 停在最底:返回的首帧卡片脚注还没出来,带着的位置被偏小的上限截短,要等上限长回来再放回去
     @Test fun aPageScrolledToTheBottomComesBackWhereItWas() {
         show { PageScrolls() }
         compose.onNodeWithTag("end").performScrollTo()
@@ -96,7 +92,6 @@ class PageScrollsDeviceTest {
         roundTrip("第 ${ROWS / 2} 行")
     }
 
-    // 换界面语言、进程被回收后页面重建:位置经 PageScrolls.Saver 存下来,重建后接上。停在底部,重建的首帧同样被截短
     @Test fun positionsComeBackAfterThePageIsRebuilt() {
         val restoration = StateRestorationTester(compose)
         restoration.setContent { Screens(rememberSaveable(saver = PageScrolls.Saver) { PageScrolls() }) }
@@ -112,7 +107,6 @@ class PageScrollsDeviceTest {
     }
 
     private companion object {
-        /** 够长,手机竖屏上要滚好几屏。 */
         const val ROWS = 30
     }
 }

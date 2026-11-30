@@ -103,13 +103,11 @@ import com.anztdree.anztdroid.i18n.uiLocale
 import kotlin.math.roundToInt
 import com.anztdree.anztdroid.settings.ui.models.pick
 
-/** 用量页顶上的五段:前四段是固定的范围,[Custom] 打开日期选择。 */
 enum class UsagePreset(private val labelRes: Int) {
     Day(R.string.usage_24h), Week(R.string.usage_7d), Month(R.string.usage_30d), Quarter(R.string.usage_90d), Custom(R.string.usage_custom);
 
     val label: String get() = tr(labelRes)
 
-    /** 这一段对应的范围;[Custom] 要给出 [from]..[to](本地日期)。 */
     fun range(from: LocalDate?, to: LocalDate?): UsageRange = when (this) {
         Day -> UsageRange.Last24Hours
         Week -> UsageRange.LastDays(7)
@@ -119,10 +117,8 @@ enum class UsagePreset(private val labelRes: Int) {
     }
 }
 
-/** 按模型排行里的一行:[share] 是占这一排(全部服务商,或选中的那家)的比例。 */
 data class ModelRank(val provider: ProviderUsage, val model: ModelUsage, val share: Double)
 
-/** Token 用量的文字、数字写法和图表用的小规则。 */
 object UsageCopy {
     val TITLE: String get() = tr(R.string.usage_title)
     val NONE: String get() = tr(R.string.usage_none)
@@ -141,12 +137,9 @@ object UsageCopy {
     val CHANGE_DATES: String get() = tr(R.string.usage_change_dates)
     const val UNIT = "Token"
 
-    /** 图表里有自己颜色的服务商最多几家(主题里 [AnztdroidColors.series] 的个数),其余在趋势图里归为「其他」。 */
     const val COLORED = 3
 
     /**
-     * token 数:一万以下照写;往上按万、亿,保留三位有效数字(四舍五入,去掉末尾的 0),
-     * 例如 8765、1.23 万、12.3 万、123 万、1.5 亿;繁体写成萬、億。
      */
     fun tokens(n: Long): String {
         if (n < 10_000) return n.toString()
@@ -185,12 +178,10 @@ object UsageCopy {
         RoundingMode.HALF_UP,
     )
 
-    /** 设置首页那一行的值:近 7 天的合计,没有时写「还没有」。 */
     fun settingsValue(weekTokens: Long): String = if (weekTokens <= 0) NONE else tr(R.string.usage_last_7d, tokens(weekTokens))
 
     fun calls(n: Long) = trPlural(R.plurals.times, n.toInt())
 
-    /** 占比:不到 1% 但不是 0 时写「<1%」。 */
     fun percent(share: Double): String {
         if (share > 0 && share < 0.01) return "<1%"
         return "${(share * 100).roundToInt()}%"
@@ -206,12 +197,10 @@ object UsageCopy {
         UsageStep.Week -> tr(R.string.usage_weekly)
     }
 
-    /** 本地日期:今年的不写年份。 */
     fun date(d: LocalDate, today: LocalDate): String =
         if (d.year == today.year) tr(R.string.date_month_day, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
         else tr(R.string.date_year_month_day, d.year, d.monthValue, d.month.getDisplayName(java.time.format.TextStyle.SHORT, uiLocale()), d.dayOfMonth)
 
-    /** 范围选择下面那一行,写出实际是哪几天。 */
     fun rangeText(range: UsageRange, today: LocalDate): String = when (range) {
         UsageRange.Last24Hours -> tr(R.string.usage_past_24h)
         is UsageRange.LastDays -> tr(R.string.usage_until_today, date(UsageQuery.days(range, today).first, today))
@@ -220,7 +209,6 @@ object UsageCopy {
         }
     }
 
-    /** 趋势图下面的刻度:按小时写「18:00」(此刻那一格写「现在」),按天、按周写「10/27」(今天写「今天」)。 */
     fun axis(b: UsageBucket, step: UsageStep, today: LocalDate, last: Boolean = false): String = when {
         step == UsageStep.Hour && last -> tr(R.string.usage_now)
         step == UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
@@ -228,7 +216,6 @@ object UsageCopy {
         else -> "${b.start.monthValue}/${b.start.dayOfMonth}"
     }
 
-    /** 点中一根柱子时说的是哪段时间。 */
     fun period(b: UsageBucket, step: UsageStep, today: LocalDate): String = when (step) {
         UsageStep.Hour -> "%d:%02d".format(b.start.hour, b.start.minute)
         UsageStep.Day -> date(b.start.toLocalDate(), today)
@@ -239,10 +226,8 @@ object UsageCopy {
         }
     }
 
-    /** 这家服务商在图表里用第几种颜色;排在 [COLORED] 家之后的为 null(灰色、趋势图里归「其他」)。 */
     fun colorSlot(p: ProviderUsage): Int? = p.order.takeIf { it < COLORED }
 
-    /** 网格线的顶:不小于 [max] 的 1、2、4、6、8 乘 10 的幂,一半处的刻度也是整数。 */
     fun niceMax(max: Long): Long {
         if (max <= 0) return 1
         var scale = 1L
@@ -250,7 +235,6 @@ object UsageCopy {
         return listOf(1L, 2L, 4L, 6L, 8L, 10L).map { it * scale }.first { it >= max }
     }
 
-    /** 按模型排行:选了服务商只列这家的,没选列全部服务商的;按 token 从多到少,占比按这一排的合计。 */
     fun modelRanking(report: UsageReport, providerId: String?): List<ModelRank> {
         val from = providerId?.let { id -> listOfNotNull(report.provider(id)) } ?: report.providers
         val rows = from.flatMap { p -> p.models.map { p to it } }
@@ -261,15 +245,10 @@ object UsageCopy {
 }
 
 /**
- * 设置 › Token 用量。选时间和查看总用量及三张图：用量趋势(按服务商叠起来)、
- * 按服务商排行(点一家选中,再点取消)、按模型排行(可切服务商)。选中的服务商只影响图里亮哪家、模型列哪家的,
- * 总用量始终是全部。账本每记一笔([UsageLedger.version])就重新统计;本地时区在统计时换算。
- * 服务商的当前额度在服务商页面上看([UsageAllowanceCard])。
  */
 @Composable
 fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     var preset by rememberSaveable { mutableStateOf(UsagePreset.Week) }
-    // 自定义范围的两头,存成纪元日(rememberSaveable 能存的类型)
     var customFrom by rememberSaveable { mutableStateOf<Long?>(null) }
     var customTo by rememberSaveable { mutableStateOf<Long?>(null) }
     var picking by remember { mutableStateOf(false) }
@@ -280,11 +259,9 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
     val zone = ZoneId.systemDefault()
     val report by produceState<UsageReport?>(null, version, range, live) {
         value = withContext(Dispatchers.Default) {
-            // 连着的服务商按连接先后传进去,配色按这个先后固定
             UsageQuery.report(ledger.snapshot(), range, Instant.now(), zone, live.associate { it.id to it.name })
         }
     }
-    // 换了时间后选中的服务商在这段里没有用量了,就退回全部
     LaunchedEffect(report) {
         val r = report ?: return@LaunchedEffect
         if (selected?.let(r::provider) == null) selected = null
@@ -313,9 +290,6 @@ fun UsageScreen(ledger: UsageLedger, store: ProviderStore, onBack: () -> Unit) {
 }
 
 /**
- * 不带状态的用量页，便于测试。[report] 为 null 表示还在统计历史用量。
- * [onPreset] 收到 [UsagePreset.Custom] 时由调用方打开日期选择;已经是自定义时点「改日期」也打开([onPickCustom])。
- * [selected] 是选中的服务商(null 为全部),点排行或胶囊经 [onSelect] 改。
  */
 @Composable
 fun UsageContent(
@@ -401,7 +375,6 @@ fun UsageContent(
 
 private fun seriesColor(c: AnztdroidColors, p: ProviderUsage): Color = UsageCopy.colorSlot(p)?.let { c.series.getOrNull(it) } ?: c.seriesOther
 
-/** 总用量卡:大字是输入加输出,下面一排输入、输出、缓存命中、调用次数。 */
 @Composable
 private fun TotalsCard(t: UsageTotals) {
     val c = AnztdroidTheme.colors
@@ -438,7 +411,6 @@ private fun Stat(label: String, value: String, modifier: Modifier) {
     }
 }
 
-/** 一张图的卡片:左边标题,右边一句小字。 */
 @Composable
 private fun ChartCard(title: String, hint: String, content: @Composable () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -455,7 +427,6 @@ private fun ChartCard(title: String, hint: String, content: @Composable () -> Un
 
 private val CardTitle = AnztdroidType.Value.copy(fontWeight = FontWeight.SemiBold)
 
-/** 没有用量时:一张居中的说明卡。 */
 @Composable
 private fun EmptyCard() {
     val c = AnztdroidTheme.colors
@@ -472,8 +443,6 @@ private fun EmptyCard() {
 }
 
 /**
- * 排行的一行:名字、横条(颜色是服务商的)、用量和占比。[dim] 时整行变淡(选了别的服务商),[bold] 时名字加粗(选中的);
- * [muted] 的名字用辅助文字色(已删除的服务商)。
  */
 @Composable
 private fun RankRow(
@@ -518,7 +487,6 @@ private val RankMono = AnztdroidType.Hint.copy(fontWeight = FontWeight.Medium, f
 private val RankValue = AnztdroidType.Caption
 private val RankShare = AnztdroidType.Micro
 
-/** 切换服务商的胶囊:选中时强调色实底;[deleted] 的名字变淡、后面写「（已删除）」。 */
 @Composable
 private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, deleted: Boolean = false, tag: String) {
     val c = AnztdroidTheme.colors
@@ -542,13 +510,9 @@ private fun UsageChip(text: String, selected: Boolean, onClick: () -> Unit, dele
 
 private val ChipText = AnztdroidType.Body.copy(fontWeight = FontWeight.Medium)
 
-/** 趋势图里的一段:有自己颜色的服务商各一段([slot] 是颜色序号),其余合成「其他」([slot] 为 null)。 */
 private data class StackPart(val slot: Int?, val tokens: Long)
 
 /**
- * 用量趋势:每格一根柱子,按服务商叠起来(有颜色的在下、「其他」在最上),段与段、柱与柱之间留 2dp,每根柱子顶上圆角 4dp。
- * 右边留一列写两条虚线网格的刻度(整数的顶和一半)。点一根在上方写出这一格的合计和各家的用量,再点一次收起;
- * 选了服务商时别家的段淡到四分之一。
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -561,7 +525,6 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
     val colored = report.providers.filter { UsageCopy.colorSlot(it) != null }.sortedBy { it.order }
     val hasOthers = report.providers.any { UsageCopy.colorSlot(it) == null && it.totals.tokens > 0 }
     val selectedSlot = selected?.let(byId::get)?.let { UsageCopy.colorSlot(it) ?: -1 }
-    // 自下而上:有颜色的按先后,「其他」在最上
     val slots: List<Int?> = colored.map(UsageCopy::colorSlot) + if (hasOthers) listOf(null) else emptyList()
     val stacks = series.map { b ->
         val bySlot = b.byProvider.entries.groupBy { byId[it.key]?.let(UsageCopy::colorSlot) }
@@ -623,7 +586,6 @@ private fun TrendChart(report: UsageReport, selected: String?, today: LocalDate)
                 }
             }
         }
-        // 网格刻度写在右边那一列
         GridLabel(UsageCopy.tokens(nice), Modifier.align(Alignment.TopEnd).offset(y = (-7).dp))
         GridLabel(UsageCopy.tokens(nice / 2), Modifier.align(Alignment.CenterEnd).offset(y = (-7).dp))
         tapped?.let { i -> TrendTip(series[i], report, i, gutter, today) }
@@ -657,7 +619,6 @@ private fun GridLabel(text: String, modifier: Modifier) {
 
 private val GridText = AnztdroidType.Micro
 
-/** 点中一根柱子时的说明:哪段时间、合计,下面各家服务商各一行(按用量从多到少);横向对着那根柱子,不出图的左右边。 */
 @Composable
 private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp, today: LocalDate) {
     val c = AnztdroidTheme.colors
@@ -688,11 +649,9 @@ private fun TrendTip(b: UsageBucket, report: UsageReport, index: Int, gutter: Dp
 private val TipShape = AnztdroidShapes.Tile
 private val TipText = AnztdroidType.Micro
 
-/** 自定义范围的日期选择:只能选账本还留着的日子(最近 [UsageLedger.KEEP_DAYS] 天)到今天,两头都选了才可查看。 */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun UsageRangePicker(today: LocalDate, from: LocalDate?, to: LocalDate?, onPicked: (LocalDate, LocalDate) -> Unit, onDismiss: () -> Unit) {
-    // 日期选择器的日期是 UTC 零点的毫秒数
     fun millis(d: LocalDate) = d.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
     val earliest = today.minusDays(UsageLedger.KEEP_DAYS.toLong())

@@ -42,10 +42,6 @@ import com.anztdree.anztdroid.core.model.usage.TokenBudgetLimits
 import com.anztdree.anztdroid.device.ui.DeviceAccessSection
 
 /**
- * 设置 › 任务运行:自主模式默认关;屏幕常亮、被操作的 App 静音默认开,可以关;[parallel] 是同时操作手机的任务数(手机座位)。
- * 下面一组是操作节奏:快(默认) / 标准 / 像人,选了下一个任务起生效。
- * [deviceAccess] 非空时挂「锁屏时运行本机任务」一组:与「连接电脑」的远程开关互不影响,凭据编辑区共用。
- * [scrollState] 由切页的一方给进来,从「操作节奏」回来才停在原来的位置。
  */
 @Composable
 fun DuringWorkScreen(
@@ -174,7 +170,6 @@ fun DuringWorkScreen(
             }
             ParallelRow(parallel, onParallelMax, Modifier.focusHighlightTarget(SettingsFocusKey.PARALLEL_TASKS))
         }
-        // 锁屏时运行本机任务:独立开关 + 共用的锁屏凭据编辑区(组名/脚注说清与远程开关互不影响)
         deviceAccess?.let { DeviceAccessSection(it, localTasks = true) }
         if (editingLimit) StepLimitDialog(
             current = stepLimit,
@@ -197,7 +192,6 @@ fun DuringWorkScreen(
             onPick = { onTokenBudget(it); editingTokenBudget = false },
             onDismiss = { editingTokenBudget = false },
         )
-        // 允许 anztdroid 改自己的设置:默认关,打开后任务里才有 settings_list、settings_set
         GroupCard {
             ListRow(
                 AnztdroidIcons.Spark, stringResource(R.string.settings_self_config),
@@ -209,7 +203,6 @@ fun DuringWorkScreen(
                 AnztdroidSwitch(selfConfig, onSelfConfig, Modifier.testTag("work-self-config"))
             }
         }
-        // 允许 anztdroid 操作自己的界面:默认关;打开后任务里才有 mika_open_screen/open_file/notify/copy
         GroupCard {
             ListRow(
                 AnztdroidIcons.Screens, stringResource(R.string.settings_self_operate),
@@ -221,7 +214,6 @@ fun DuringWorkScreen(
                 AnztdroidSwitch(selfOperate, onSelfOperate, Modifier.testTag("work-self-operate"))
             }
         }
-        // 允许你在对话里的小窗直接操作虚拟屏(点/滑/返回);默认关,开着时展开小窗就能直接点
         GroupCard {
             ListRow(
                 AnztdroidIcons.Back, stringResource(R.string.settings_pip_operate),
@@ -232,7 +224,6 @@ fun DuringWorkScreen(
                 AnztdroidSwitch(pipOperate, onPipOperate, Modifier.testTag("work-pip-operate"))
             }
         }
-        // 允许外部脚本经广播建定时任务;默认关,开着时仍受每分钟限流并标记来源
         GroupCard {
             ListRow(
                 AnztdroidIcons.Code, stringResource(R.string.settings_external_schedule),
@@ -251,7 +242,6 @@ fun DuringWorkScreen(
                     RadioRow(paceLabel(p), selected = p == operatingPace, onClick = { onOperatingPace(p) }, note = paceDetail(p), first = i == 0)
                 }
             }
-            // 按应用覆盖:单个 App 单独设快慢,没设的跟着上面选的全局档
             ListRow(
                 null, stringResource(R.string.settings_pace_per_app), note = stringResource(R.string.settings_pace_per_app_sub),
                 onClick = onOpenAppPace,
@@ -261,10 +251,8 @@ fun DuringWorkScreen(
     }
 }
 
-/** 步数上限的几个现成选项;别的数在输入框里填。 */
 private val STEP_LIMIT_PRESETS = listOf(30, 60, 120, 240)
 
-/** 定时任务最长运行时间:不限制或几档分钟数,选了就生效。 */
 @Composable
 private fun TriggerRunLimitDialog(current: Int?, onPick: (Int?) -> Unit, onDismiss: () -> Unit) {
     AnztdroidDialog(
@@ -341,7 +329,6 @@ private fun paceDetail(p: OperatingPace): String = stringResource(
     },
 )
 
-/** 同时进行几个任务:设备不支持时灰掉、写明原因,上限固定为 1。 */
 @Composable
 private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modifier = Modifier) {
     val supported = p.limit.reason == null
@@ -367,4 +354,3 @@ private fun ParallelRow(p: ParallelSetting, onMax: (Int) -> Unit, modifier: Modi
     }
 }
 
-// ---------- 悬浮胶囊 ----------

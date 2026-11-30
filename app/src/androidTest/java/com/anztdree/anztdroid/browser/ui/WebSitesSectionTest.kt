@@ -15,7 +15,6 @@ import org.junit.runner.RunWith
 import com.anztdree.anztdroid.ui.awaitOne
 import com.anztdree.anztdroid.ui.clickInDialog
 
-/** 设置页「网站登录」:列表、单站退出(带「可能仍在」提示)、全部退出要二次确认。 */
 @RunWith(AndroidJUnit4::class)
 class WebSitesSectionTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

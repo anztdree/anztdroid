@@ -120,7 +120,6 @@ private data class ExportRequest(
     val bundle: Boolean,
 )
 
-/** 导出与预览都消费这里创建的不可变来源快照；离开页面会取消任务并释放预览暂存。 */
 @Composable
 internal fun ExportConversationDialog(
     conversationId: String,
@@ -168,7 +167,7 @@ internal fun ExportConversationDialog(
                 turn.steers.forEachIndexed { i, steer ->
                     add(ExportCandidate(ExportIds.steer(index, i), context.getString(R.string.export_label_steer), preview(steer)))
                 }
-                add(ExportCandidate(ExportIds.answer(index), context.getString(R.string.export_label_mika), preview(turn.outcome)))
+                add(ExportCandidate(ExportIds.answer(index), context.getString(R.string.export_label_anztdroid), preview(turn.outcome)))
             }
         }
         exportPreview = ExportSnapshot(ConversationExportSource(context, conversationId, records), list, files, screens)
@@ -218,7 +217,6 @@ internal fun ExportConversationDialog(
                 ) { p -> handler.post { progress = p } }
                 outcome = result
             } catch (e: CancellationException) {
-                // 用户取消；runtime 只清理这次暂存。
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -247,7 +245,6 @@ internal fun ExportConversationDialog(
                     formatId = request.format,
                 ) { p -> handler.post { progress = p } }
             } catch (e: CancellationException) {
-                // 取消或离开面板时，runtime 清理尚未交付的暂存目录。
             } catch (e: Exception) {
                 failure = e.message ?: e.javaClass.simpleName
             } finally {
@@ -537,7 +534,6 @@ internal fun ExportConversationDialog(
     DisposableEffect(previewResult) {
         val current = previewResult
         onDispose {
-            // 必须释放 effect 创建时的值；重组后的新预览不能替旧值清理。
             (current as? ExportPreview.Html)?.release()
         }
     }

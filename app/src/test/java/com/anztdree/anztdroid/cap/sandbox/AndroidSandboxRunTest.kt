@@ -19,7 +19,7 @@ class AndroidSandboxRunTest {
     private val sb = AndroidSandbox(SandboxDirs(File(tmp, "files/sandbox"), File(tmp, "cache"), File(tmp, "lib"), JVM_GATE, SandboxTree()), { SandboxStatus.Ready(false) }, { emptyList() })
 
     @Test fun cwdOutsideWorkspaceRejected() = runBlocking {
-        for (cwd in listOf("../..", "/etc", "/opt/mika/skills/x", "a/../../b")) {
+        for (cwd in listOf("../..", "/etc", "/opt/anztdroid/skills/x", "a/../../b")) {
             try {
                 sb.run("c1", listOf("true"), cwd, 1_000) {}
                 fail("cwd $cwd was accepted")
@@ -29,7 +29,6 @@ class AndroidSandboxRunTest {
         }
     }
 
-    /** 技能目录还没同步也先建好再绑:源目录缺了 PRoot 会往命令输出里写警告。 */
     @Test fun bindSourcesExistBeforeLaunch() = runBlocking {
         val dirs = SandboxDirs(File(tmp, "s3/files/sandbox"), File(tmp, "s3/cache"), File(tmp, "s3/lib"), JVM_GATE, SandboxTree())
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() })
@@ -42,7 +41,7 @@ class AndroidSandboxRunTest {
 
     @Test fun existingSandboxGetsUpdatedClientScript() = runBlocking {
         val dirs = SandboxDirs(File(tmp, "client/files/sandbox"), File(tmp, "client/cache"), File(tmp, "client/lib"), JVM_GATE, SandboxTree())
-        val client = File(dirs.rootfs, "usr/local/bin/mika")
+        val client = File(dirs.rootfs, "usr/local/bin/anztdroid")
         client.parentFile!!.mkdirs()
         client.writeText("old bridge")
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() },
@@ -52,7 +51,6 @@ class AndroidSandboxRunTest {
         assertTrue(client.canExecute())
     }
 
-    /** 工具调用时运行环境还没好:开始准备并等它;准备完成就就绪,超时返回当时的状态,不支持不等。 */
     @Test fun awaitReadyStartsPreparationAndWaits() = runBlocking {
         var status: SandboxStatus = SandboxStatus.NotInstalled
         var starts = 0
@@ -97,13 +95,11 @@ class AndroidSandboxRunTest {
         val calls = mutableListOf<Pair<String, String>>()
         var fail: Exception? = null
         val sb = AndroidSandbox(dirs, { SandboxStatus.Ready(false) }, { emptyList() }, exporter = { g, n ->
-            // 交给导出的是过了关口的句柄:内容从它读
             calls += String(g.read(0, 100)) to n; fail?.let { throw it }; com.anztdree.anztdroid.chat.SharedFile(n, g.size, "Download/anztdroid/$n", "content://x")
         })
         val f = sb.hostPath("c1", "out/a.txt", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
         assertEquals("Download/anztdroid/a.txt", sb.share(f, "a.txt"))
         assertEquals("a" to "a.txt", calls.single())
-        // 工作区里的硬链接(可能链着 anztdroid 的私有文件)不导出
         val private = File(tmp, "s2/private.db").apply { writeText("secret") }
         val linked = File(f.parentFile, "linked.db")
         Files.createLink(linked.toPath(), private.toPath())
@@ -117,16 +113,14 @@ class AndroidSandboxRunTest {
         assertEquals("share_unavailable", runCatching { none.share(f, "a.txt") }.exceptionOrNull().let { (it as SandboxError).code })
     }
 
-    // 网页上传与沙箱同一套路径规则:只认本对话工作区里的普通文件
     @Test fun uploadCheckUsesWorkspaceRules() {
         val ok = sb.hostPath("c1", "in/a.pdf", forWrite = true)!!.apply { parentFile?.mkdirs(); writeText("a") }
         assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.Ok, sb.uploadCheck("c1", "/workspace/in/a.pdf"))
         assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c1", "/workspace/in/none.pdf"))
         assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c1", "/workspace/in"))
-        assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/opt/mika/skills/skills/x/SKILL.md"))
+        assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/opt/anztdroid/skills/skills/x/SKILL.md"))
         assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.Outside, sb.uploadCheck("c1", "/workspace/../etc/passwd"))
         assertEquals(com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.NotFound, sb.uploadCheck("c2", "/workspace/in/a.pdf")) // 别的对话看不到
-        // 指向工作区外的链接不跟过去
         val outside = File(tmp, "secret.txt").apply { writeText("s") }
         Files.createSymbolicLink(File(ok.parentFile, "link.txt").toPath(), outside.toPath())
         assertTrue(sb.uploadCheck("c1", "/workspace/in/link.txt") != com.anztdree.anztdroid.core.workspace.WorkspacePathCheck.Ok)

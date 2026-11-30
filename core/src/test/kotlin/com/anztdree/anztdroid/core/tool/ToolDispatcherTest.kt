@@ -37,7 +37,6 @@ class FakeScreen : ScreenPort {
         snapshots++
         return ScreenSnapshot("snap$snapshots", "com.x", listOf(el), 1080, 2400)
     }
-    /** 和真实端口一样:看一眼不登记编号,不算一次读屏。 */
     override suspend fun peek() = ScreenSnapshot("peek", "com.x", listOf(el), 1080, 2400)
     override suspend fun screenshotPng() = png
     override suspend fun tapRef(ref: String, snapshotId: String): ActionResult { calls += "tapRef $ref $snapshotId"; return result }
@@ -64,7 +63,6 @@ class ToolDispatcherTest {
         assertEquals("打开设置看电量", d.callReason("phone_launch_app", args("""{"packageName":"com.x","reason":" 打开设置看电量 "}""")))
         assertNull(d.callReason("phone_observe", args("{}")))
         assertNull(d.callReason("phone_observe", args("""{"reason":"  "}""")))
-        // 接管的 reason 是原因代号,不是用意
         assertNull(d.callReason("hand_to_user", args("""{"reason":"captcha","message":"m"}""")))
     }
 
@@ -80,7 +78,6 @@ class ToolDispatcherTest {
         assertEquals(listOf("tapXY 540 2399"), s.calls)
     }
 
-    // 端口不会双击时如实报错,不退成单击
     @Test fun doubleTapOnAPortThatCannotIsRecoverableError() = runTest {
         val s = FakeScreen(); val r = toolDispatcher(s).execute(call("phone_tap", """{"x":1,"y":1,"clicks":2}"""))
         assertEquals("double_tap_unsupported", r.content.s("error")); assertTrue(s.calls.isEmpty())
@@ -132,13 +129,11 @@ class ToolDispatcherTest {
     }
 
     @Test fun refusedPayDeclarationFillsPaymentTakeover() = runTest {
-        // 模型先按 request_confirmation 申报付款被拒,随后接管时没写金额:用申报里的
         val d = toolDispatcher(FakeScreen())
         val refused = d.execute(call("request_confirmation", """{"action":"pay","target":"某店","content":"咖啡豆 ×1","amount":"¥89.00","app":"com.x"}"""))
         assertEquals("payment_requires_takeover", refused.content.s("error"))
         val r = d.execute(call("hand_to_user", """{"reason":"payment","message":"请付款"}"""))
         assertEquals(Outcome.Takeover("payment", "请付款", item = "咖啡豆 ×1", amount = "¥89.00"), r.outcome)
-        // 模型自己写了的不覆盖;别的原因不填
         assertEquals("¥10", (d.execute(call("hand_to_user", """{"reason":"payment","message":"m","amount":"¥10"}""")).outcome as Outcome.Takeover).amount)
         assertNull((d.execute(call("hand_to_user", """{"reason":"login","message":"m"}""")).outcome as Outcome.Takeover).amount)
     }
@@ -146,18 +141,15 @@ class ToolDispatcherTest {
     @Test fun refusedPayIsUsedOnceAndClearedOnAppChange() = runTest {
         val pay = call("request_confirmation", """{"action":"pay","target":"某店","content":"咖啡豆 ×1","amount":"¥89.00","app":"com.x"}""")
         fun payTakeover() = call("hand_to_user", """{"reason":"payment","message":"请付款"}""")
-        // 一次付款接管用掉之后,之后无关的付款接管不再带上
         val d = toolDispatcher(FakeScreen())
         d.execute(pay)
         assertEquals("¥89.00", (d.execute(payTakeover()).outcome as Outcome.Takeover).amount)
         assertNull((d.execute(payTakeover()).outcome as Outcome.Takeover).amount)
-        // 打开别的 App 后作废
         val d2 = toolDispatcher(FakeScreen())
         d2.execute(pay)
         d2.execute(call("phone_launch_app", """{"package":"com.y"}"""))
         val t2 = d2.execute(payTakeover()).outcome as Outcome.Takeover
         assertNull(t2.amount); assertNull(t2.item)
-        // 被切到别的 App 后作废
         val s3 = FakeScreen()
         val d3 = toolDispatcher(s3)
         d3.execute(pay)
@@ -181,7 +173,6 @@ class ToolDispatcherTest {
         val r = toolDispatcher(FakeScreen()).execute(call("ask_user", """{"prompt":"  选哪个?\n","options":[" 同事张伟 ","同学张伟\t"]}"""))
         assertEquals(Outcome.Input("选哪个?", listOf("同事张伟", "同学张伟")), r.outcome)
         val d = toolDispatcher(FakeScreen())
-        // 去空白后为空、选项重复到不足两个:参数不对
         assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"  \n "}""")).content.s("error"))
         assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"选","options":["A"," "]}""")).content.s("error"))
         assertEquals("invalid_arguments", d.execute(call("ask_user", """{"prompt":"选","options":["A"," A "]}""")).content.s("error"))
@@ -190,7 +181,6 @@ class ToolDispatcherTest {
 
     @Test fun terminalOutcomes() = runTest {
         val d = toolDispatcher(FakeScreen())
-        // 办完不经工具:没有 finish 这个工具了
         assertTrue(d.definitions().none { it.name == "finish" })
         assertEquals(Outcome.Input("哪个?"), d.execute(call("ask_user", """{"prompt":"哪个?"}""")).outcome)
         assertEquals(Outcome.Input("选", listOf("a", "b")), d.execute(call("ask_user", """{"prompt":"选","options":["a","b"]}""")).outcome)
@@ -384,7 +374,6 @@ class ToolDispatcherTest {
         for (t in lookupTools) assertFalse(t, isWritingTool(t, JsonObject(emptyMap())))
     }
 
-    // 知识和技能各查各的、各读各的;读错了组的名字时说清该用哪个工具
     @Test fun knowledgeAndSkillLookupsThroughDispatcher() = runTest {
         val d = toolDispatcher(FakeScreen(), skills = com.anztdree.anztdroid.core.learn.knowledge.GuideCatalog.loadBundled())
         val found = d.execute(call("knowledge_search", """{"query":"闲鱼"}""")).content
@@ -430,7 +419,6 @@ class ToolDispatcherTest {
         assertEquals("当前 App:com.x\n搜索", e.freshText)
         assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // 同样的读屏只记一次
         assertNull(e.freshImage)
-        // 密码框不写原文
         assertEquals(listOf("第5步 phone_tap(搜索) 生效", "第6步 phone_type_text(「天气」) 生效", "第7步 phone_type_text() 画面没变化", "第8步 phone_back() 画面没变化"), e.actions)
         assertNotNull(d.evidence(withImage = true).freshImage)
     }
@@ -444,7 +432,6 @@ class ToolDispatcherTest {
         assertEquals("当前 App:com.x\n搜索", e.freshText)
     }
 
-    /** 还没有虚拟屏时的端口:读屏是空屏,写操作失败 no_app_open。 */
     private class NoDisplayScreen(private val inner: FakeScreen = FakeScreen()) : ScreenPort by inner {
         override suspend fun snapshot() = ScreenSnapshot("empty", null, emptyList(), 1080, 2400, hasWindow = false)
         override suspend fun screenshotPng(): ByteArray? = null
@@ -508,7 +495,6 @@ class ToolDispatcherTest {
     }
 
     @Test fun loginAndCaptchaHintsUnchangedInMeaning() = runTest {
-        // M1 的两种:都是叫 hand_to_user(带同名 reason)、交回后重新读屏;带 reason 参数不影响结果
         for (k in listOf("login", "captcha")) {
             val h = barrier(k, reason = "页面要求登录后查看").s("hint")
             assertTrue(h, "hand_to_user with reason $k" in h && "observe again" in h)

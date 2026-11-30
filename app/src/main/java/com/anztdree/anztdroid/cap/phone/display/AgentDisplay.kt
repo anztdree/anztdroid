@@ -19,9 +19,6 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 
 /**
- * Agent 专用的虚拟屏。画面输出到本进程的 ImageReader,截图不依赖无障碍截图接口。
- * 帧处理限速到 ≤10 帧/秒:来帧时若离上次处理不足 100ms 就延后到期再取最新一帧,
- * 期间旧帧由 acquireLatestImage 丢弃。
  */
 class AgentDisplay(
     private val shell: IAnztdroidShell,
@@ -36,24 +33,21 @@ class AgentDisplay(
 
     val displayId: Int
 
-    // ImageReader 使用当前缓冲区的物理尺寸;应用的逻辑坐标随虚拟屏旋转,与主屏的方向无关。
     private val geometry get() = DisplayFrameGeometry(bufferWidth, bufferHeight,
         displayManager.getDisplay(displayId)?.rotation ?: Surface.ROTATION_0)
     val width: Int get() = geometry.width
     val height: Int get() = geometry.height
 
     private val _frames = MutableStateFlow<Bitmap?>(null)
-    /** 实时画面:限速 ≤10 帧/秒,普通预览短边 ≤360，双栏调整虚拟屏后短边 ≤720。 */
     val frames: StateFlow<Bitmap?> = _frames.asStateFlow()
 
     private val frameLock = Any()
-    private var fullFrame: Bitmap? = null // 带行填充的整帧,宽 = rowStride / pixelStride
-    private var scratch: ByteBuffer? = null // 缓冲比整帧短时垫用,只在帧线程上动
+    private var fullFrame: Bitmap? = null // Seluruh frame dengan padding baris, lebar = rowStride / pixelStride
+    private var scratch: ByteBuffer? = null // Penyangga saat lebih pendek dari seluruh frame, hanya bergerak di thread frame
     private var hasFrame = false
     private var frameGeometry = DisplayFrameGeometry(bufferWidth, bufferHeight, Surface.ROTATION_0)
     private var lastProcessedAt = 0L
     private var pending = false
-    /** 虚拟屏生产者的单调时钟纳秒时间戳，与整帧和缩略帧一起在 frameLock 下发布。 */
     private var frameTimestampNanos = 0L
     @Volatile private var released = false
 
@@ -81,11 +75,9 @@ class AgentDisplay(
         }
         displayId = id
         reader.setOnImageAvailableListener({ schedule() }, handler)
-        // 建屏期间可能已经有帧排进来;先有正确的屏号,再处理这些帧。
         handler.post { schedule() }
     }
 
-    /** 在帧线程上换接收器，保持同一 displayId 和应用任务；失败时继续使用旧画面。 */
     suspend fun resize(newWidth: Int, newHeight: Int, newDpi: Int): Boolean = kotlin.coroutines.suspendCoroutine { continuation ->
         if (released) { continuation.resumeWith(Result.success(false)); return@suspendCoroutine }
         val posted = handler.post {
@@ -136,7 +128,6 @@ class AgentDisplay(
         val image = try {
             reader.acquireLatestImage()
         } catch (t: Throwable) {
-            // 没拿到新帧时沿用现有null/新鲜度保护;留下取帧失败证据,不把旧帧当新帧。
             Log.w(TAG, "acquireLatestImage failed: ${t.javaClass.simpleName}", t)
             null
         } ?: return
@@ -151,10 +142,8 @@ class AgentDisplay(
                     bmp = Bitmap.createBitmap(strideWidth, bufferHeight, Bitmap.Config.ARGB_8888)
                     fullFrame = bmp
                 }
-                // 最后一行可能不带填充,缓冲比整块位图短:直接拷会抛异常,copyStridedFrame 先垫等长的缓冲
                 scratch = copyStridedFrame(bmp!!, plane.buffer, scratch)
                 hasFrame = true
-                // 限速或线程调度会延后消费，不能把复制位图的时刻记成帧时刻。
                 frameTimestampNanos = image.timestamp
                 frameGeometry = capturedGeometry
                 _frames.value = uprightDisplayFrame(bmp, capturedGeometry, capturedGeometry.previewWidth(previewLimit), paint)
@@ -164,7 +153,6 @@ class AgentDisplay(
         }
     }
 
-    /** 最新一帧的整幅 PNG;还没收到画面时返回 null。 */
     fun latestFramePng(): ByteArray? {
         val crop = latestFrameBitmap() ?: return null
         return try {
@@ -174,12 +162,10 @@ class AgentDisplay(
         }
     }
 
-    /** 最新已发布帧的单调时钟纳秒时间戳。 */
     fun lastFrameAt(): Long? = synchronized(frameLock) {
         frameTimestampNanos.takeIf { !released && it > 0 }
     }
 
-    /** OCR 使用原始尺寸的画面副本，避免 PNG 编码和解码；调用方负责 recycle。 */
     fun latestFrameBitmap(): Bitmap? = synchronized(frameLock) {
         val bmp = fullFrame
         if (!hasFrame || bmp == null) null else uprightDisplayFrame(bmp, frameGeometry, paint = paint)
@@ -196,7 +182,6 @@ class AgentDisplay(
     private fun closeLocal() {
         released = true
         handler.removeCallbacks(process)
-        // 在帧线程上收尾,避免与正在处理的帧并发
         handler.post {
             reader.close()
             synchronized(frameLock) {

@@ -24,7 +24,6 @@ class ChatFollowUpTest {
 
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    // 聊天走前台后,补充的话交给前台转达,排着的消息不再带「引导」箭头
     @Test fun trayShowsMessagesWithoutAGuideArrow() {
         compose.setContent {
             AnztdroidTheme {

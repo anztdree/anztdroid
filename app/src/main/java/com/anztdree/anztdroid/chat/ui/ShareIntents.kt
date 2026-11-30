@@ -9,7 +9,6 @@ import android.os.Parcelable
 import android.os.Process
 import com.anztdree.anztdroid.chat.SharedDraftStore
 
-/** 系统分享进来的内容:一段文字,或带附言的一个或多个文件;对不上、过长、非法的一律拒收。 */
 internal sealed interface ShareContent {
     data class Text(val text: String) : ShareContent
     data class Files(
@@ -37,7 +36,6 @@ internal sealed interface ParsedShare<out U> {
 internal fun isShareIntent(intent: Intent): Boolean =
     intent.action == Intent.ACTION_SEND || intent.action == Intent.ACTION_SEND_MULTIPLE
 
-/** 纯逻辑解析分享字段,便于在 JVM 单测里覆盖单文件、多文件与各类异常输入。 */
 internal fun <U> parseShareInput(
     multiple: Boolean,
     type: String?,
@@ -74,7 +72,6 @@ internal fun <U> parseShareInput(
     return ParsedShare.Files(text, accepted, normalizedType, clipUris.toSet(), overLimit)
 }
 
-/** 读出分享 intent 的内容;不是分享(ACTION_SEND/ACTION_SEND_MULTIPLE)时为 null。 */
 internal fun readShare(intent: Intent): ShareContent? {
     val multiple = when (intent.action) {
         Intent.ACTION_SEND -> false
@@ -133,7 +130,6 @@ internal fun readShare(intent: Intent): ShareContent? {
     }
 }
 
-/** 检查分享方的读取权，避免用 anztdroid 的相册或文件夹权限代读任意 URI。 */
 internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>): Boolean {
     if (uri.scheme != "content") return false
     val read = Intent.FLAG_GRANT_READ_URI_PERMISSION
@@ -141,7 +137,6 @@ internal fun Activity.shareCanRead(intent: Intent, uri: Uri, clipUris: Set<Uri>)
         if (Build.VERSION.SDK_INT >= 35) {
             caller?.let { return@runCatching it.checkContentUriPermission(uri, read) == PackageManager.PERMISSION_GRANTED }
         }
-        // 旧系统无法查询启动方，只接受带有读取标志、并且 anztdroid 确实有 URI 授权的内容。
         (intent.flags and read) != 0 && (uri in clipUris || intent.data == uri) &&
             checkUriPermission(uri, Process.myPid(), Process.myUid(), read) == PackageManager.PERMISSION_GRANTED
     }.getOrDefault(false)

@@ -8,9 +8,6 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 /**
- * 内置的模型资料(models.dev 生成,见 tools/models/refresh-catalog.py),按预设服务商的地址分。
- * 只补服务商自己的模型列表没给的字段:上下文、看图、工具调用、思考;列表给了的照用列表的。
- * 认不出地址或模型时原样返回。
  */
 object ModelFacts {
     private data class Fact(val context: Int?, val vision: Boolean?, val tools: Boolean?, val reasoning: Boolean?)
@@ -30,7 +27,6 @@ object ModelFacts {
 
     private fun normalize(url: String) = url.trim().trimEnd('/').lowercase()
 
-    /** 服务商列表里的模型名可能带厂商前缀(openai/gpt-x);先按原名找,再按去掉前缀的找。 */
     private fun lookup(baseUrl: String, id: String): Fact? {
         val models = byProvider[normalize(baseUrl)] ?: return null
         val key = id.lowercase()

@@ -33,7 +33,6 @@ class TaskRegistryTest {
 
     @Test fun sameConversationQueues() {
         registry.tryStart("a", "一")
-        // 同一对话里已有任务:照 M1 规则交给对话自己排队,登记处不收
         assertSame(StartResult.AlreadyRunningInConversation, registry.tryStart("a", "二"))
         assertEquals(1, registry.runs().size)
     }
@@ -56,7 +55,6 @@ class TaskRegistryTest {
         assertEquals(listOf("a"), registry.running().map { it.conversationId })
         assertEquals(listOf("b", "c"), registry.queued().map { it.conversationId })
         assertTrue(registry.isQueued(b.run))
-        // 排着队的对话也不能再收第二个
         assertSame(StartResult.AlreadyRunningInConversation, registry.tryStart("c", "四"))
     }
 
@@ -69,13 +67,11 @@ class TaskRegistryTest {
         assertEquals(listOf("b"), registry.running().map { it.conversationId })
         assertEquals(listOf("c"), registry.queued().map { it.conversationId })
         assertNull(registry.byConversation("a"))
-        // 排队中的被取消:不放出新的,队伍往前挪
         val c = registry.byConversation("c")!!
         assertEquals(emptyList<Run>(), registry.onEnded(c))
         assertEquals(emptyList<Run>(), registry.queued())
     }
 
-    // 只在聊天的任务不占座位:回锁不用等它
     @Test fun phoneUsersIgnoreChatOnlyRuns() = runTest {
         val a = (registry.tryStart("a", "一") as StartResult.Started).run
         (registry.tryStart("b", "二") as StartResult.Started).run
@@ -93,7 +89,6 @@ class TaskRegistryTest {
         launch { center.seats.take(b.key) {} }
         runCurrent()
         assertEquals(listOf(b.key), center.seats.waiting())
-        // 等座的也算用手机
         assertEquals(listOf(a, b), center.phoneUsers())
         center.onEnded(a)
         runCurrent()
@@ -101,7 +96,6 @@ class TaskRegistryTest {
         assertEquals(emptyList<String>(), center.seats.waiting())
     }
 
-    // 两个用手机的任务同时收尾:各自先放座位再判断回锁,后判断的那个不会因为前一个还没走完 onEnded 而等
     @Test fun runsEndingTogetherSeeNoPhoneUsersAfterReleasingSeats() = runTest {
         val registry = TaskRegistry({ limit }, { it.conversationId }, { it.key }, seatCount = { 2 }) { c, g -> Run(c, g) }
         val a = (registry.tryStart("a", "一") as StartResult.Started).run
@@ -112,23 +106,19 @@ class TaskRegistryTest {
         assertEquals(listOf(b), registry.phoneUsers(ignore = a))
         registry.seats.release(b.key)
         assertEquals(emptyList<Run>(), registry.phoneUsers(ignore = b))
-        // onEnded 再放一次无害
         registry.onEnded(a)
         registry.onEnded(b)
         assertEquals(emptyList<String>(), registry.seats.holders())
     }
 
-    // 两个任务同时要开同一个 App:先占到的那个才能开,另一个拿到「别的任务在用」
     @Test fun sameAppReservedByFirstRun() {
         val a = (registry.tryStart("a", "一") as StartResult.Started).run
         val b = (registry.tryStart("b", "二") as StartResult.Started).run
         assertTrue(registry.reserve("settings", a.key) { true })
         assertTrue(registry.reserve("settings", a.key) { true })
         assertFalse(registry.reserve("settings", b.key) { true })
-        // 占着的任务已不在用它(App 自己关了):放给后来的
         assertTrue(registry.reserve("settings", b.key) { false })
         assertFalse(registry.reserve("settings", a.key) { true })
-        // 任务结束,占的包一起放掉
         registry.onEnded(b)
         assertTrue(registry.reserve("settings", a.key) { true })
     }
@@ -198,16 +188,13 @@ class TaskRegistryTest {
         val run = (registry.tryStart("thread", "原来的") as StartResult.Started).run
         assertFalse(registry.deferOrStart("thread", "first", "id-1"))
         assertFalse(registry.deferOrStart("thread", "second", "id-2"))
-        // 对话还有任务:不交出
         assertEquals(emptyList<QueuedFollowUp>(), registry.takeReady())
         registry.onEnded(run)
-        // 同一对话一次只取一件;第一件跑完之前第二件继续排着
         assertEquals(listOf("first"), registry.takeReady().map { it.text })
         assertEquals(listOf("second"), registry.takeReady().map { it.text })
         assertEquals(emptyList<QueuedFollowUp>(), registry.takeReady())
     }
 
-    // 收尾和留话同时发生:要么当场开始,要么留下后在收尾时交出,不会两头都落空
     @Test fun deferRacingWithEndNeverStrandsTheMessage() {
         repeat(200) { i ->
             val run = (registry.tryStart("t$i", "原来的") as StartResult.Started).run
@@ -221,7 +208,6 @@ class TaskRegistryTest {
         }
     }
 
-    // 留下的话只等自己的对话空出来,不等别的对话的任务
     @Test fun deferredMessageStartsWhenItsConversationIsFree() {
         val a = (registry.tryStart("a", "一") as StartResult.Started).run
         registry.tryStart("b", "别的对话")
@@ -250,11 +236,9 @@ class TaskRegistryTest {
         assertEquals(2, third.position)
         assertEquals(listOf(first, other), shared.running())
 
-        // 结束 other 时，p1-b/p1-c 仍需等 p1-a 完成，不能并发跑进 p:proj-1
         assertEquals(emptyList<Run>(), shared.onEnded(other))
         assertEquals(listOf(first), shared.running())
 
-        // 结束 p1-a 时仅按 FIFO 放出 p1-b，p1-c 继续排队
         assertEquals(listOf(second.run), shared.onEnded(first))
         assertEquals(listOf(second.run), shared.running())
         assertEquals(listOf(third.run), shared.queued())

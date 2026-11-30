@@ -31,7 +31,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.voicecall.VoiceCallState
 
-/** 还没结束的那一通(在通、在连、出错等重试);没有或已经挂了为 null。跟着会话状态变。 */
 @Composable
 fun VoiceCallController.liveCall(): VoiceCallHolder? {
     val call = (stage as? VoiceCallStage.InCall)?.call ?: return null
@@ -40,8 +39,6 @@ fun VoiceCallController.liveCall(): VoiceCallHolder? {
 }
 
 /**
- * 通话页不在最上面时,所有页面顶上的一条绿条:「通话中 · 回到通话」和计时,点了回到通话页。
- * 它占了状态栏那一块,下面的页面从它下面开始。
  */
 @Composable
 fun VoiceCallBar(call: VoiceCallHolder, onClick: () -> Unit) {

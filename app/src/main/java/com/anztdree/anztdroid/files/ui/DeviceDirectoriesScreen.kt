@@ -74,7 +74,7 @@ fun DeviceDirectoriesScreen(store: DeviceDirectoryStore, hub: HelperHub, onBack:
                 }
                 val source = when (directory.source) {
                     "preset" -> stringResource(R.string.device_dirs_source_preset)
-                    "mika" -> stringResource(R.string.device_dirs_source_mika)
+                    "anztdroid" -> stringResource(R.string.device_dirs_source_anztdroid)
                     else -> stringResource(R.string.device_dirs_source_user)
                 }
                 ListRow(null, directory.name, "${directory.path}\n${directory.description}\n$status · $source", first = index == 0 && synced,

@@ -25,7 +25,6 @@ class AppsAfterTaskTest {
         val muted = AppsAfterTask.Task(2, listOf("a.music"), standard = true, own = false, playing = null, muted = true)
         assertEquals(false to Why.PlaybackUnknown, fates(muted)[2])
         assertEquals(true to Why.Marked, fates(muted, keep = setOf("a.music"))[2])
-        // 读得到、没在出声的,静着也留下
         assertEquals(true to Why.Default, fates(muted.copy(playing = false))[2])
     }
 
@@ -36,7 +35,7 @@ class AppsAfterTaskTest {
     }
 
     @Test fun ownPagesAndNonAppPagesAlwaysClose() {
-        val f = fates(task(1, "mika", own = true), task(2, "a.home", standard = false), keep = setOf("mika", "a.home"))
+        val f = fates(task(1, "anztdroid", own = true), task(2, "a.home", standard = false), keep = setOf("anztdroid", "a.home"))
         assertEquals(false to Why.Own, f[1])
         assertEquals(false to Why.NotApp, f[2])
     }

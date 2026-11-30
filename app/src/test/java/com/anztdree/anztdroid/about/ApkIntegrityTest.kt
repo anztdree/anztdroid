@@ -28,7 +28,6 @@ class ApkIntegrityTest {
         )) rejects { ApkIntegrity.requireOfficialUrl(url) }
     }
 
-    /** 下载地址只信 GitHub 官方,或「镜像前缀 + 官方地址」这个精确形式;别的主机、路径和参数都不行。 */
     @Test fun acceptsOnlyOfficialOrConfiguredMirrorUrls() {
         val official = "https://github.com/wangzan101/mika/releases/download/v0.2.0/anztdroid.apk"
         val mirrors = listOf(UpdateMirror("m", "GhFast", "https://ghfast.top/"))
@@ -69,7 +68,6 @@ class ApkIntegrityTest {
 
     @Test fun signerMustMatchInstalledOrCarryItInHistory() {
         ApkIntegrity.requireSameSigner(setOf("a"), setOf("a"), setOf("a"))
-        // 新包轮换到新证书,旧证书在签名历史里
         ApkIntegrity.requireSameSigner(setOf("a"), setOf("b"), setOf("a", "b"))
         for ((installed, archive, history) in listOf(
             Triple(setOf("a"), setOf("b"), setOf("b")),

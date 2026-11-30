@@ -17,15 +17,10 @@ import com.anztdree.anztdroid.task.TaskService.Companion.RELOCK_POLL_TRIES
 import com.anztdree.anztdroid.task.TaskService.Companion.RELOCK_POLL_MS
 import com.anztdree.anztdroid.task.TaskService.Companion.cancel
 
-// 任务服务:任务期间解锁与结束后重新上锁
-/** 一次任务驱动的解锁完成:以此刻的主屏交互计数为基线,并挂上常驻提醒(见 [startUnlockGuard])。 */
 internal fun TaskService.noteTaskUnlock() = taskRelock.unlocked(
     com.anztdree.anztdroid.cap.phone.a11y.ScreenAccessibility.mainInteractionCount())
 
 /**
- * 任务收尾时调用([ignore] 是正在收尾的这个)。还有别的任务占着或等着手机座位就等(只聊天的不用等);都放开了才裁决:
- * 已锁→了结;不能锁(无障碍不在、或还留着一页)→警告;等待期里用户动了主屏→等一段空闲再裁;
- * 否则经全局动作回锁,并轮询等系统确认,两次不确认就换成常驻警告。
  */
 internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = relockMutex.withLock {
     val keyguard = getSystemService(android.app.KeyguardManager::class.java)
@@ -50,7 +45,6 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
         TaskRelock.Decision.LOCK -> Unit
     }
     repeat(2) {
-        // 重试间隙里来了新任务、或用户动了手机:这次回锁一律让位,重新裁决
         when (decision()) {
             TaskRelock.Decision.NONE -> { clearUnlockGuardIfSafe(); return@withLock }
             TaskRelock.Decision.WAIT -> return@withLock
@@ -70,13 +64,10 @@ internal suspend fun TaskService.finishTaskRelock(ignore: TaskRun? = null) = rel
     notifyRelockFailed()
 }
 
-/** 系统意义上的已锁:锁屏在显示;有安全锁的还要求设备层也锁上。 */
 internal fun TaskService.systemLockConfirmed(keyguard: android.app.KeyguardManager): Boolean =
     keyguard.isKeyguardLocked && (!keyguard.isKeyguardSecure || keyguard.isDeviceLocked)
 
 /**
- * 解锁期间挂的常驻提醒:任务被中断、进程没了它也留在通知栏,提醒用户检查锁屏。
- * 通知发不出去(权限、渠道被关)时回锁义务立不住,调用方据此不去解锁。
  */
 internal fun TaskService.startUnlockGuard(): Boolean {
     ensureChannels(this)
@@ -93,12 +84,10 @@ internal fun TaskService.startUnlockGuard(): Boolean {
     }.getOrDefault(false)
 }
 
-/** 没有挂着的回锁义务时摘掉常驻提醒;义务还挂着(别的任务解的)不能摘。 */
 internal fun TaskService.clearUnlockGuardIfSafe() {
     if (!taskRelock.hasPending()) runCatching { getSystemService(NotificationManager::class.java).cancel(ID_RELOCK) }
 }
 
-/** 回锁没能确认:同一个编号的常驻警告换上岗,用户看到之前一直在。 */
 internal fun TaskService.notifyRelockFailed() {
     ensureChannels(this)
     runCatching {
@@ -111,7 +100,6 @@ internal fun TaskService.notifyRelockFailed() {
     }
 }
 
-/** 解锁失败后转为等用户手动解锁:发一条可点回对话的提醒([status] 是不含凭据的状态码)。 */
 internal fun TaskService.notifyUnlockRecoveryNeeded(conversationId: String, status: String) {
     ensureChannels(this)
     val safeStatus = status.takeIf { it.matches(Regex("[a-z_]{1,50}")) }.orEmpty()

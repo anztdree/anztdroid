@@ -55,7 +55,7 @@ class McpTaskToolsTest {
 
     @Test fun toolListHasTheSevenHighLevelTools() {
         val names = tools.definitions().map { it.jsonObject.str("name") }
-        assertEquals(listOf("mika_run_task", "mika_task_status", "mika_wait_task", "mika_answer", "mika_steer_task", "mika_cancel_task", "mika_list_tasks"), names)
+        assertEquals(listOf("anztdroid_run_task", "anztdroid_task_status", "anztdroid_wait_task", "anztdroid_answer", "mika_steer_task", "mika_cancel_task", "mika_list_tasks"), names)
         tools.definitions().forEach { t ->
             val schema = t.jsonObject["inputSchema"]!!.jsonObject
             assertEquals("object", schema.str("type"))
@@ -70,7 +70,6 @@ class McpTaskToolsTest {
         rejects(McpTaskTools.RUN, args("goal" to "   "), "goal")
         rejects(McpTaskTools.RUN, args("goal" to 5), "goal must be a string")
         rejects(McpTaskTools.RUN, args("goal" to "x".repeat(McpTaskTools.MAX_GOAL + 1)), "too long")
-        // 只能接着电脑自己开的对话,手机上的对话编号不收
         rejects(McpTaskTools.RUN, args("goal" to "hi", "conversation" to "3f2c1d7e-0000-4000-8000-000000000000"), "conversation")
         rejects(McpTaskTools.RUN, args("goal" to "hi", "conversation" to "mcp-../../x"), "earlier MCP task")
         assertTrue(fake.tasks.isEmpty())
@@ -102,7 +101,6 @@ class McpTaskToolsTest {
             assertEquals("running", it.str("status")); assertEquals("Opening About phone", it.str("progress")); assertEquals("3", it.str("step"))
         }
         assertEquals("paused", status(TaskState.Held(GateReason("waiting_unlock"))).str("status"))
-        // 排在开始队列里的不是暂停:报 queued,点继续也不会开始
         status(TaskState.Held(GateReason.queued("Queued: 1 task ahead"))).let {
             assertEquals("queued", it.str("status")); assertEquals("queued", it.str("waiting_for")); assertEquals("Queued: 1 task ahead", it.str("progress"))
         }
@@ -140,7 +138,7 @@ class McpTaskToolsTest {
         fake.set("t1", TaskState.WaitingConfirmation(ConfirmationRequest(IrrevAction.order, "Shop", "1 item", "¥25", "com.example.shop")))
         rejects(McpTaskTools.ANSWER, args("task_id" to "t1", "text" to "yes"), "cannot be answered over MCP")
         fake.set("t1", TaskState.WaitingTakeover("payment", "Please pay"))
-        rejects(McpTaskTools.ANSWER, args("task_id" to "t1", "text" to "yes"), "mika_wait_task")
+        rejects(McpTaskTools.ANSWER, args("task_id" to "t1", "text" to "yes"), "anztdroid_wait_task")
         fake.set("t1", TaskState.Running(1, "x"))
         rejects(McpTaskTools.ANSWER, args("task_id" to "t1", "text" to "yes"), "not waiting")
         assertTrue("nothing may reach the task", fake.answers.isEmpty())
@@ -163,7 +161,7 @@ class McpTaskToolsTest {
             closingTools.call(McpTaskTools.ANSWER, args("task_id" to "t1", "text" to "M"))
             fail("expected an error")
         } catch (e: McpTaskTools.ToolError) {
-            assertEquals("The question is no longer open; check mika_task_status.", e.message)
+            assertEquals("The question is no longer open; check anztdroid_task_status.", e.message)
         }
     }
 
@@ -211,7 +209,6 @@ class McpTaskToolsTest {
         assertEquals("false", r.str("changed"))
         assertEquals("running", r.str("status"))
         assertTrue(testScheduler.currentTime - start in 3_000..3_500)
-        // 已经结束的立刻返回
         fake.set("t1", TaskState.Succeeded("done"))
         val t0 = testScheduler.currentTime
         assertEquals("done", call(McpTaskTools.WAIT, args("task_id" to "t1")).str("status"))

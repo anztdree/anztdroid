@@ -7,7 +7,6 @@ import com.anztdree.anztdroid.core.learn.teach.TeachTrace
 import com.anztdree.anztdroid.core.workspace.AtomicFiles
 import java.io.File
 
-/** 一份示范轨迹，只留合并后的步骤。放弃、拒绝、删除或收下后整个目录删掉。 */
 class TeachFiles(dir: File) {
     private val root = File(dir, "teach")
     private val file = File(root, "session.json")

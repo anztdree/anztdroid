@@ -102,8 +102,6 @@ internal val MiniShape = AnztdroidShapes.Tile
 internal val InitialSmall = AnztdroidType.Caption.copy(fontWeight = FontWeight.Bold)
 
 /**
- * 网站的方块:有存下的网站图标就画在白底上;没有时是按主机名定的底色加名字的第一个字。
- * 图标文件在后台读,读过的留在进程里的小缓存里(按文件和保存时间)。
  */
 @Composable
 fun SiteTile(face: SiteFace, size: Dp, shape: Shape, initialStyle: TextStyle) {
@@ -137,8 +135,6 @@ private fun rememberSiteIcon(face: SiteFace): ImageBitmap? {
 }
 
 /**
- * 网页的顶栏:关闭(回起始页)、地址栏、刷新(加载时是停止),下面一条 2dp 的进度条。
- * 地址栏平时只显示锁和网站名(搜索结果页是搜的词),电脑版时带一个「电脑版」小标签;点了展开成完整网址可改,右边「取消」收回。
  */
 @Composable
 fun BrowserPageBar(
@@ -214,7 +210,6 @@ private fun AddressPill(page: BrowserPage, face: SiteFace?, engines: List<Search
 
 private val TagText = AnztdroidType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-/** 展开的地址栏:完整网址全选着,键盘上是「前往」。 */
 @Composable
 private fun AddressEditor(url: String, modifier: Modifier, onGo: (String) -> Unit) {
     val c = AnztdroidTheme.colors
@@ -239,7 +234,6 @@ private fun AddressEditor(url: String, modifier: Modifier, onGo: (String) -> Uni
     }
 }
 
-/** 网页下面的工具栏:后退、前进、起始页、分享、更多。 */
 @Composable
 fun BrowserToolbar(
     page: BrowserPage,
@@ -266,13 +260,12 @@ fun BrowserToolbar(
     }
 }
 
-/** 「给 anztdroid 登录」的横幅:说明这次用的是 anztdroid 办事时的那一版,登录完点「登录好了」。 */
 @Composable
 fun LoginBanner(desktop: Boolean, onDone: () -> Unit) {
     val c = AnztdroidTheme.colors
     val text = buildAnnotatedString {
-        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(tr(R.string.browser_login_for_mika)) }
-        append(tr(R.string.browser_login_for_mika_sub, if (desktop) tr(R.string.browser_desktop) else tr(R.string.browser_mobile)))
+        withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(tr(R.string.browser_login_for_anztdroid)) }
+        append(tr(R.string.browser_login_for_anztdroid_sub, if (desktop) tr(R.string.browser_desktop) else tr(R.string.browser_mobile)))
     }
     Row(
         Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 8.dp)
@@ -287,8 +280,6 @@ fun LoginBanner(desktop: Boolean, onDone: () -> Unit) {
 }
 
 /**
- * 「更多」面板:顶上是这个网站(图标、名字、主机名),下面刷新、复制链接、在其他浏览器里打开、加入常用网站(已在常用时是从常用移除)、
- * 换成电脑版 / 换回手机版(这个网站下次也这样)。点任何一项先关面板再做。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -362,7 +353,6 @@ fun BrowserMoreSheet(
 }
 
 /**
- * 书签面板:全部书签,最近加入的在前;「整理」进整理,点一行改标题,× 移除,「完成」退出。
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -440,7 +430,6 @@ fun BookmarksSheet(
     }
 }
 
-/** 改书签标题:预填现在的标题,空标题不保存。 */
 @Composable
 private fun RenameBookmarkDialog(bookmark: PageBookmark, onSave: (String) -> Unit, onDismiss: () -> Unit) {
     var title by rememberSaveable(bookmark.url) { mutableStateOf(bookmark.title) }

@@ -20,8 +20,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 真机 spike:确认 PRoot 里的 pty 能用(用户终端的 P0 门槛)。
- * 需要 arm64 设备、已装好运行环境;其他设备上自动跳过。
  */
 @RunWith(AndroidJUnit4::class)
 class TerminalDeviceTest {

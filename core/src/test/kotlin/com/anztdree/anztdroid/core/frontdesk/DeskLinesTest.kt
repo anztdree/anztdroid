@@ -4,7 +4,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class DeskLinesTest {
-    // 单词里的撇号不是引号:「don't」「it's」之间那段不能被当成引号段剥掉
     @Test
     fun apostrophesInsideWordsAreNotQuotes() {
         assertEquals("I don't think it's ready", stripDetails("I don't think it's ready"))

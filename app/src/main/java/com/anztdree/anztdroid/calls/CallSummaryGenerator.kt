@@ -32,7 +32,6 @@ internal object CallSummaryGenerator {
         }
         val input = transcript.asSequence().mapNotNull { line ->
             // Device submission status is metadata, never a statement by either party.
-            // 没能转告的主人回复也不是通话里说过的话
             if (line.role == "system" || line.role == CallTranscriptLine.OWNER_UNRELAYED) return@mapNotNull null
             val text = line.text.trim().takeIf(String::isNotBlank) ?: return@mapNotNull null
             "${if (line.role == "assistant") "anztdroid" else otherParty}: $text"

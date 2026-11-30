@@ -47,7 +47,6 @@ class AttachedPageTest {
         assertNull(p.page)
         assertEquals("hello\n[End of page]", p.words)
         assertFalse(AttachedPage.has("hello"))
-        // 只有开头一行、没有结束行的不算
         assertNull(AttachedPage.parse(AttachedPage.HEADER + "\nURL: x").page)
     }
 

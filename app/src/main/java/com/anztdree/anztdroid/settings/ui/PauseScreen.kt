@@ -39,11 +39,7 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
- * 「暂停 anztdroid」页:一键停下 anztdroid 的全部工作,再一键恢复。
  *
- * 暂停停下任务、挡住新任务和定时、关掉 anztdroid 的无障碍服务和无线调试、停下内置助手;无线调试的配对留着,
- * 恢复时直接重连,不用新的配对码。无障碍服务能自动修复时先等它修完;修不成才把它列成一步交给用户。
- * 每当暂停标记、助手状态或无障碍实例变了都重读系统,界面永远是实测,不是上次记的。
  */
 @Composable
 fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
@@ -55,7 +51,6 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
     val a11yInstance by ScreenAccessibility.instance.collectAsState()
     var state by remember { mutableStateOf(control.snapshot()) }
     var notice by remember { mutableStateOf<String?>(null) }
-    // 点了恢复、无障碍还在等自动修复的结果:这期间不把「去系统设置打开」列成一步
     var a11yRestoring by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -74,7 +69,6 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
     }
     val wirelessText = stringResource(if (state.wirelessDebugging) R.string.state_on else R.string.state_off)
     val (a11yText, a11yTone) = StatusCopy.accessibilityValue(state.accessibility)
-    // 没暂停时,按真实状态算出恢复后还剩哪些步骤要用户亲手做。
     val resumeSteps = if (state.paused) emptyList() else planResumeSteps(state).let { steps ->
         if (a11yRestoring) steps - ResumeStep.OpenAccessibilitySettings else steps
     }
@@ -166,7 +160,6 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
             )
         }
 
-        // 恢复后还剩的、App 自己做不成的步骤:每一步都是一个直达系统设置的按钮。
         if (!state.paused && resumeSteps.isNotEmpty()) {
             Spacer(Modifier.height(12.dp))
             Text(
@@ -192,7 +185,6 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
             }
         }
 
-        // 助手已配对、却还没连上(例如刚恢复、正在等 Wi-Fi):手动再连一次。
         if (!state.paused && state.helperPaired &&
             state.helper != BuiltinShellStatus.Running && state.helper != BuiltinShellStatus.Connecting
         ) {
@@ -212,7 +204,6 @@ fun PauseScreen(onBack: () -> Unit, onFix: (Fix) -> Unit) {
     }
 }
 
-/** 暂停做完后的一句交代:停了任务就先说;没关掉的逐项说要用户去哪里关。 */
 private fun pauseNotice(context: Context, result: PauseResult): String = buildList {
     if (result.tasksStopped) add(context.getString(R.string.pause_tasks_stopped))
     if (result.complete) add(context.getString(R.string.pause_done))

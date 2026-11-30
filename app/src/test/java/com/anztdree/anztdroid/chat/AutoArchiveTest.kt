@@ -22,7 +22,6 @@ class AutoArchiveTest {
     private fun summary(id: String, updatedAt: Long, pinnedAt: Long? = null, archivedAt: Long? = null, restoredAt: Long? = null) =
         ConversationSummary(id, id, updatedAt, pinnedAt = pinnedAt, archivedAt = archivedAt, restoredAt = restoredAt)
 
-    /** 只挑没归档、没置顶、最后改动早于分界线的;在跑的和当前在看的留着。 */
     @Test fun candidatesOnlyTakeOldUnpinnedChats() {
         val now = 1_000_000_000_000L
         val cutoff = AutoArchive.cutoff(30, now)
@@ -38,7 +37,6 @@ class AutoArchiveTest {
         assertEquals(listOf("old"), AutoArchive.candidates(all, cutoff, setOf("running", "current")))
     }
 
-    /** 手动恢复的对话有 N 天宽限:刚恢复的不收,宽限期过了才可能再收走。 */
     @Test fun candidatesGiveRestoredChatsAGracePeriod() {
         val now = 1_000_000_000_000L
         val cutoff = AutoArchive.cutoff(30, now)
@@ -49,7 +47,6 @@ class AutoArchiveTest {
         assertEquals(listOf("restored-long-ago"), AutoArchive.candidates(all, cutoff))
     }
 
-    /** 按设置把老对话真的归档;新对话、置顶的、在跑的和当前在看的都不动。 */
     @Test fun runArchivesOldChatsAndSkipsTheKeptOnes() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -70,11 +67,9 @@ class AutoArchiveTest {
         assertNull(store.archivedAt("running"))
         assertNull(store.archivedAt("pinned"))
         assertNull(store.archivedAt("current"))
-        // 已经归档的不会重复归档
         assertEquals(0, AutoArchive.run(store, days = 30, running = listOf("running"), currentId = "current", now = now + day))
     }
 
-    /** 从归档里手动恢复的老对话,下次自动归档不会马上又收走。 */
     @Test fun runLeavesAJustRestoredChatAlone() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)
@@ -118,7 +113,6 @@ class AutoArchiveTest {
         assertEquals(now, store.archivedAt("old"))
     }
 
-    /** 扫描已读取运行列表后旧对话才开始任务：逐条归档前重查，不能拿旧快照把它收走。 */
     @Test fun taskStartingAfterRunningSnapshotIsRecheckedBeforeArchiving() {
         val dir = tmp.newFolder()
         val now = System.currentTimeMillis()
@@ -227,7 +221,6 @@ class AutoArchiveTest {
         assertNull(store.archivedAt("fresh"))
     }
 
-    /** 关着(0 天)时一次都不跑。 */
     @Test fun runDoesNothingWhenOff() {
         val dir = tmp.newFolder()
         val store = ConversationStore(dir)

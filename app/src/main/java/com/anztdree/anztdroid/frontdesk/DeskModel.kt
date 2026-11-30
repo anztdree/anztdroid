@@ -15,8 +15,6 @@ import com.anztdree.anztdroid.voice.model.VoiceModelEnvironment
 import com.anztdree.anztdroid.voice.model.VoiceSelections
 
 /**
- * 前台(聊天和通话)用的思考模型:按「通话方式」里选的自定/轻/主模型及其备援链构建。
- * 选了轻模型但没配时退回主模型(并按开关带上主模型备援链)。主模型都没配或自定模型未配时返回 null。
  */
 fun deskModel(
     context: Context,

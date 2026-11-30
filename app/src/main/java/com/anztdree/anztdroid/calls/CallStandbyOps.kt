@@ -14,7 +14,6 @@ import kotlinx.coroutines.withContext
 import java.util.UUID
 import com.anztdree.anztdroid.calls.CallRuntime.Companion.STANDBY_START_MS
 
-// 电话运行时:后台待命前台服务与自动接听暂停
 /** Initial authorization comes only from this explicit action in the unlocked phone UI. */
 suspend fun CallRuntime.startBackgroundStandby(): CallActionResult = onMain {
     val config = settings.state.value

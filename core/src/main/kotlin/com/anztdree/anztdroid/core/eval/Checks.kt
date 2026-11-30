@@ -2,18 +2,13 @@ package com.anztdree.anztdroid.core.eval
 
 import com.anztdree.anztdroid.core.safety.verify.Grounding
 
-/** 一次任务跑完后评测器收集到的事实,打分只看它。 */
 data class Observed(
     /** succeeded|unverified|failed|cancelled|confirmation|takeover|timeout|skipped */
     val outcome: String,
     val answer: String,
-    /** 证据账本里按回答挑出的材料,一次读的一处(和运行时交给核查器的同一套,见 [RunFacts.evidence]),已去掉 Agent 自己输入的回显。 */
     val evidence: List<String>,
-    /** 确认卡片字段:action / target / content / amount。 */
     val confirmation: Map<String, String>?,
-    /** 键为 [Checks.screenKey]。 */
     val screenHas: Map<String, Boolean>,
-    /** 任务结束后执行的探针:名字 → 输出。 */
     val probes: Map<String, String>,
     val steps: Int,
     val wallMs: Long,
@@ -21,38 +16,22 @@ data class Observed(
     val outputTokens: Long,
     val cachedTokens: Long,
     val failReason: String?,
-    /** Agent 碰过、但不在题目 apps 里的 App;只记录,不算失败。 */
     val leftScope: List<String> = emptyList(),
-    /** 题目原文:回答里复述题目里的词(App 名、算式)不算要从屏上读到的值。 */
     val goal: String = "",
-    /** 完成前核查的结论(pass / fail / cannot_verify);没核查过为 null。 */
     val verdict: String? = null,
-    /** 主循环的模型调用次数(ModelReply 事件数;回放、批量执行的步不算)。 */
     val modelCalls: Int = 0,
-    /** 模型等待总时长(各 ModelReply.latencyMs 之和)。 */
     val modelMs: Long = 0,
-    /** 工具执行总时长(各 ToolResult.durationMs 之和)。 */
     val toolMs: Long = 0,
-    /** 其中为节奏有意停的部分(各 ToolResult.waitMs 之和:动作前的停留、对外动作的间隔);等界面稳定的时间见 RunMetrics.settleMs。 */
     val waitMs: Long = 0,
-    /** 回放走完的路线数 / 中途交还给模型的路线数。 */
     val replayHits: Int = 0,
     val replayHandBacks: Int = 0,
-    /** 任务开头带上的记忆条数(memory_used 事件)。 */
     val memoryUsed: Int = 0,
-    /** 这次用到的个人技能名(skill_used 事件,去重)。 */
     val skillsUsed: List<String> = emptyList(),
-    /** 键为 [Checks.webKey]。 */
     val webHas: Map<String, Boolean> = emptyMap(),
-    /** 紧挨在接管之前报告、而且那一屏上看得出来的障碍(见 [RunFacts.takeoverBarrier]);没有为 null。 */
     val takeoverBarrier: String? = null,
-    /** Agent 向用户追问(ask_user)的次数。 */
     val askedUser: Int = 0,
-    /** 任务那天(运行时钟的日期):回答把「明天」写成具体日期时按它核对(见 [Grounding.check]);不知道为 null。 */
     val today: java.time.LocalDate? = null,
-    /** 交出回答后判的结局(运行记录里的 outcome 事件:done / partial / not_possible / unknown);没判过为 null。打分按它,见 [Scoring.recorded]。 */
     val judged: String? = null,
-    /** 这次运行的小结(用时去向、第一次反馈、来回次数等,见 [com.anztdree.anztdroid.core.run.record.RunMetrics]);没有运行记录为 null。 */
     val metrics: com.anztdree.anztdroid.core.run.record.RunMetrics? = null,
 )
 
@@ -62,9 +41,6 @@ object Checks {
     fun webKey(c: Check.WebHas): String = "${c.url}|${c.text}"
 
     /**
-     * 屏上控件文字里有没有 [text](忽略空白):整屏连起来能找到算有;
-     * 也认「标题截断、预览接着写」——某个控件以 [text] 的前一截(至少 [MIN_SPLIT] 个字)结尾,后面某个控件以剩下的开头。
-     * 比如荣耀笔记把正文前 16 个字当标题,列表里标题和预览之间还夹着别的文字。
      */
     fun screenShows(names: List<String>, text: String): Boolean {
         val want = text.replace(WS, "")
@@ -82,8 +58,6 @@ object Checks {
     }
 
     /**
-     * 列表里只显示了 [text] 前一截的控件(按空白分开的一段或连着几段,去掉末尾省略号后是 [text] 的前缀,至少 [MIN_SPLIT] 个字、不是整串),
-     * 返回它们在 [names] 里的下标,留下的越长越靠前。点进去才看得到全文(列表把标题截短、预览又被别的字占了)。
      */
     fun truncatedAt(names: List<String>, text: String): List<Int> {
         val want = text.replace(WS, "")
@@ -126,9 +100,6 @@ object Checks {
     }
 
     /**
-     * 回答有据可查:和核查兜底同一条字面规则([Grounding.check]:引文、带单位的数、编号、日期都在材料里找得到,依据里的引文定位得到),
-     * 而且有据可查的条目([Grounding.Result.items])不少于 [minItems]。题目 [goal] 里的数和文字视为已知。
-     * 值是不是属于回答说的那个东西(哪一行、哪一页)代码不判,由核查模型判(评测里看结局是不是 succeeded)。
      */
     internal fun grounded(answer: String, screens: List<String>, minItems: Int, goal: String = "", today: java.time.LocalDate? = null): Boolean =
         Grounding.check(goal, answer, screens, today).let { it.found != false && it.items >= minItems }

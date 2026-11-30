@@ -25,22 +25,21 @@ internal data class AllowanceRoute(
             if (LocalHosts.bypassesProxy(url.host) && (preset?.selfHosted == true || provider.name in selfHostedNames)) {
                 return AllowanceRoute(selfHosted = true)
             }
-            // DeepSeek 同时把不带 /v1 和带 /v1 的地址列为官方接入地址。
             val label = if (url.toString().trimEnd('/') == "https://api.deepseek.com/v1") "DeepSeek" else preset?.label
             return when (label) {
                 "DeepSeek" -> AllowanceRoute(AllowanceSource.DeepSeek, "https://platform.deepseek.com/usage")
                 "Kimi" -> AllowanceRoute(AllowanceSource.Kimi, "https://platform.kimi.com/console/account")
-                "硅基流动" -> AllowanceRoute(AllowanceSource.SiliconFlow, "https://cloud.siliconflow.cn/expensebill")
+                "SiliconFlow" -> AllowanceRoute(AllowanceSource.SiliconFlow, "https://cloud.siliconflow.cn/expensebill")
                 "OpenRouter" -> AllowanceRoute(AllowanceSource.OpenRouter, "https://openrouter.ai/settings/credits")
                 "OpenDesign Go" -> AllowanceRoute(dashboard = "https://open-design.ai/cloud/dashboard")
-                "通义千问" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/")
-                "智谱" -> AllowanceRoute(dashboard = "https://bigmodel.cn/finance/overview")
-                "智谱 Coding Plan" -> AllowanceRoute(dashboard = "https://www.bigmodel.cn/usercenter/glm-coding/usage")
-                "火山方舟" -> AllowanceRoute(dashboard = "https://console.volcengine.com/finance/overview")
+                "Tongyi Qianwen" -> AllowanceRoute(dashboard = "https://bailian.console.aliyun.com/")
+                "Zhipu" -> AllowanceRoute(dashboard = "https://bigmodel.cn/finance/overview")
+                "Zhipu Coding Plan" -> AllowanceRoute(dashboard = "https://www.bigmodel.cn/usercenter/glm-coding/usage")
+                "Volcano Engine" -> AllowanceRoute(dashboard = "https://console.volcengine.com/finance/overview")
                 "MiniMax" -> AllowanceRoute(dashboard = "https://platform.minimax.cn/user-center/payment/balance")
-                "阶跃星辰" -> AllowanceRoute(dashboard = "https://platform.stepfun.com/")
-                "腾讯混元" -> AllowanceRoute(dashboard = "https://console.cloud.tencent.com/tokenhub")
-                "百度千帆" -> AllowanceRoute(dashboard = "https://console.bce.baidu.com/finance/")
+                "StepFun" -> AllowanceRoute(dashboard = "https://platform.stepfun.com/")
+                "Tencent Hunyuan" -> AllowanceRoute(dashboard = "https://console.cloud.tencent.com/tokenhub")
+                "Baidu Qianfan" -> AllowanceRoute(dashboard = "https://console.bce.baidu.com/finance/")
                 "OpenCode Go" -> AllowanceRoute(dashboard = "https://opencode.ai/console")
                 "Anthropic" -> AllowanceRoute(dashboard = "https://platform.claude.com/cost")
                 "Gemini" -> AllowanceRoute(dashboard = "https://aistudio.google.com/usage")

@@ -11,8 +11,6 @@ import com.anztdree.anztdroid.core.cap.wechat.WechatOwnerResult
 import java.security.MessageDigest
 
 /**
- * 机主结果推送的出口:构造时快照账号与投递目标,发送时重读比对——运行中途换绑、停用或线程失效都判
- * 不可用且一次都不发。投递经 [Outbox]:同一运行同一段文本只发一次,结局不明也不自动重发。
  */
 class AndroidWechatOwnerPort internal constructor(
     private val store: WechatStore,

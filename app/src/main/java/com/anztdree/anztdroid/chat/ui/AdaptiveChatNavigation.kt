@@ -42,7 +42,6 @@ import com.anztdree.anztdroid.ui.AdaptiveLayout
 import com.anztdree.anztdroid.ui.SplitHandleWidth
 import com.anztdree.anztdroid.ui.splitNavigationWidth
 
-/** 两个槽位在抽屉和双栏间移动，不重新创建聊天和列表的 remember/rememberSaveable 状态。 */
 @Composable
 internal fun AdaptiveChatNavigation(
     layout: AdaptiveLayout,

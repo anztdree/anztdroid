@@ -33,8 +33,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
- * 前台的一轮在对话里的几行(按原型):用户的话(汇报那一轮没有)、前台回的话(和别的回答一样的浅灰块,顶上可带一个工具小标签)。
- * 前台派出去的任务不在对话里画卡片,看输入框上方的进度条;要你处理时对话末尾一张问题卡。行 key 与 [chatItemKeys] 一致。
  */
 internal fun LazyListScope.deskExchange(
     index: Int, ex: Exchange, conversationId: String?, reduceMotion: Boolean, highlightKey: String?,
@@ -49,8 +47,6 @@ internal fun LazyListScope.deskExchange(
 }
 
 /**
- * 前台回的话:浅灰块,短的贴字宽、长的铺满;在想时块里三个点加「在想」,边说边长(末尾带光标);
- * 没说出话就收尾的那一轮(只派了单)整行不画。
  */
 @Composable
 private fun DeskReply(ex: Exchange, key: String, reduceMotion: Boolean, joinedAbove: Boolean, joinedBelow: Boolean) {
@@ -76,7 +72,6 @@ private fun DeskReply(ex: Exchange, key: String, reduceMotion: Boolean, joinedAb
     }
 }
 
-/** 还没开口:灰块里三个起伏的点加一句「在想」。 */
 @Composable
 private fun Thinking(reduceMotion: Boolean) {
     val c = AnztdroidTheme.colors
@@ -86,7 +81,6 @@ private fun Thinking(reduceMotion: Boolean) {
     }
 }
 
-/** 前台在想:三个依次起伏的小点;关了动画时静止。 */
 @Composable
 private fun ThinkingDots(reduceMotion: Boolean) {
     val c = AnztdroidTheme.colors

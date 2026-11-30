@@ -44,7 +44,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.memory.ui.Link
 
-/** 设置 › 手机操作:权限与配对的状态,重新配对、解除配对。Root 能力集中在高级与其他的独立页面。 */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PhoneOpsScreen(
@@ -71,14 +70,12 @@ fun PhoneOpsScreen(
                 onClick = check.problems.firstOrNull { it is Problem.Accessibility }?.let { { onProblem(it) } },
                 modifier = Modifier.focusHighlightTarget(SettingsFocusKey.ACCESSIBILITY),
             ) { RowValue(a11yText, a11yTone) }
-            // 安卓 12 以下手机功能不可用,不列这一行(系统版本那一行已说明)
             if (status.sdkInt >= Prerequisites.MIN_SDK) {
                 val helper = status.builtinShell
                 val (hText, hTone) = PhoneSetupCopy.statusValue(helper)
                 val reconnect = PhoneSetupCopy.canReconnect(helper)
                 ListRow(
                     AnztdroidIcons.Link, PhoneSetupCopy.ROW_TITLE,
-                    // 右边的值已说明状态;只有连不上时才在下面说原因
                     if (reconnect && helper is BuiltinShellStatus.Failed) PhoneSetupCopy.failure(helper.reason).title else null,
                     onClick = { onProblem(Problem.PhoneHelper(helper)) },
                 ) { if (reconnect) RowValue(PhoneSetupCopy.RECONNECT, ValueTone.Link) else RowValue(hText, hTone) }
@@ -138,7 +135,6 @@ fun PhoneOpsScreen(
             GroupLabel(stringResource(R.string.phone_transport_title))
             GroupCard {
                 Box(Modifier.fillMaxWidth().focusHighlightTarget(SettingsFocusKey.SHELL_TRANSPORT)) {
-                    // 固定三选一,和其它页面一样用分段控件
                     val options = listOf(
                         ShellTransport.Auto to stringResource(R.string.phone_transport_auto),
                         ShellTransport.WirelessDebugging to stringResource(R.string.phone_transport_wireless),
@@ -220,4 +216,3 @@ fun PhoneOpsScreen(
     }
 }
 
-// ---------- 通知 ----------

@@ -22,7 +22,6 @@ import java.io.PipedOutputStream
 private fun JsonObject.s(k: String) = this[k]!!.jsonPrimitive.content
 private fun args(def: ToolDef, b: JsonObjectBuilder.() -> Unit) = Args(def, buildJsonObject(b))
 
-/** 假的长驻进程:测试往 [out] 里写就是它的输出;关掉时流结束,退出码 [code]。 */
 private class FakeProcess(private val code: Int = 0) : SandboxProcess {
     val out = PipedOutputStream()
     private val inStream = PipedInputStream(out, 1 shl 16)
@@ -66,7 +65,6 @@ class SandboxEditAndJobsTest {
         assertEquals("3", read.s("totalLines"))
         assertEquals("3", read.s("nextLine"))
         val sha = read.s("sha256")
-        // 字节方式读也给同一个 sha256
         assertEquals(sha, tools.run { w, _ -> readFile(args(ReadFile.def) { put("path", "b.txt") }, w) }.content.s("sha256"))
 
         f.writeText("changed\n")
@@ -75,7 +73,6 @@ class SandboxEditAndJobsTest {
         val e1 = tools.run { w, _ -> editFile(args(EditFile.def) { put("path", "b.txt"); put("old", "changed"); put("new", "x"); put("expectedSha256", sha) }, w) }.content
         assertEquals("file_changed", e1.s("error"))
         assertEquals("changed\n", f.readText())
-        // 不给 expectedSha256 的老用法照旧
         val plain = tools.run { w, _ -> writeFile(args(WriteFile.def) { put("path", "b.txt"); put("content", "new") }, w) }.content
         assertEquals("true", plain.s("ok"))
         assertEquals("new", f.readText())
@@ -118,7 +115,6 @@ class SandboxEditAndJobsTest {
         assertEquals("exited", status.s("status"))
         assertEquals("3", status.s("exitCode"))
 
-        // 至多 MAX_JOBS 个同时跑;任务结束全部停掉
         repeat(MAX_JOBS) { t.run { w, _ -> runCommand(args(RunCommand.def) { put("command", "sleep $it"); put("background", true) }, w) } }
         val over = t.run { w, _ -> runCommand(args(RunCommand.def) { put("command", "one more"); put("background", true) }, w) }.content
         assertEquals("too_many_jobs", over.s("error"))

@@ -22,11 +22,9 @@ import com.anztdree.anztdroid.cap.phone.shell.ShellService.Companion.injectMode
 import com.anztdree.anztdroid.cap.phone.shell.ShellService.Companion.sendPair
 import com.anztdree.anztdroid.core.screen.uistate.PressKeys
 
-// 助手服务:向指定屏幕注入按键与触摸
 internal inline fun ShellService.injectPair(down: InputEvent, up: InputEvent, displayId: Int, fallback: () -> Boolean): Boolean =
     sendPair({ inject(down, displayId) }, { inject(up, displayId) }, fallback)
 
-/** 同 [injectPair],但定向投给 [targetUid] 拥有的焦点窗口,不经过全局输入焦点。 */
 internal inline fun ShellService.injectPairTo(down: InputEvent, up: InputEvent, displayId: Int, targetUid: Int, fallback: () -> Boolean): Boolean =
     sendPair({ injectTo(down, displayId, targetUid) }, { injectTo(up, displayId, targetUid) }, fallback)
 
@@ -42,9 +40,6 @@ internal fun ShellService.inject(event: InputEvent, displayId: Int, waitForFinis
 }
 
 /**
- * 只投给 [targetUid] 拥有的焦点窗口,等处理完再返回;焦点不在它那里时系统拒绝,事件不会落到别的窗口。
- * 用安卓 13 起的隐藏重载 `injectInputEvent(event, mode, targetUid)`,没有这个重载时不注入。
- * 失败只记异常类型:被拒的原因里不含按键,但这条路径输入的是锁屏凭据,不留多余信息。
  */
 @SuppressLint("PrivateApi")
 internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid: Int): Boolean = try {
@@ -57,14 +52,12 @@ internal fun ShellService.injectTo(event: InputEvent, displayId: Int, targetUid:
     false
 }
 
-/** API 34 起注入入口在 InputManagerGlobal,更早在 InputManager。 */
 @SuppressLint("PrivateApi")
 internal fun ShellService.inputManager(): Any = runCatching {
     Class.forName("android.hardware.input.InputManagerGlobal").getMethod("getInstance").invoke(null)
 }.getOrNull() ?: Class.forName("android.hardware.input.InputManager").getMethod("getInstance").invoke(null)!!
 
 internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
-    // 与 press_key 同一张白名单:即便调用方出错,也不从这里发出音量、电源、Home 之类的整机按键
     if (!PressKeys.isAllowed(keyCode)) {
         Log.w(TAG, "refused key $keyCode")
         return false
@@ -72,9 +65,6 @@ internal fun ShellService.sendKey(displayId: Int, keyCode: Int): Boolean {
     val now = SystemClock.uptimeMillis()
     val down = KeyEvent(now, now, KeyEvent.ACTION_DOWN, keyCode, 0, 0, VIRTUAL_KEYBOARD, 0, 0, InputDevice.SOURCE_KEYBOARD)
     val up = KeyEvent.changeAction(down, KeyEvent.ACTION_UP)
-    // 按键由系统按输入焦点路由,不认 event 上的 displayId:不定向的话会投到主屏焦点,虚拟屏上的 App 收不到返回键。
-    // 解析到虚拟屏顶部任务的 uid 时定向投给它;定向没投出去再退回非定向注入(和旧路径一致),最后才走 shell 命令。
-    // 逐级实际走的通道记进日志,方便在真机上定位 back 注入失效(#622)。
     val uid = topTaskUid(displayId)
     var channel = if (uid != null) "targeted" else "nontargeted"
     val ok = if (uid != null) {

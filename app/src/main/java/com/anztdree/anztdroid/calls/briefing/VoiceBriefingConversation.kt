@@ -8,7 +8,6 @@ import com.anztdree.anztdroid.calls.VolcRealtimeEvent
 internal object VoiceBriefingAuthorization {
     const val PHRASE = "我说完了，你去打"
     private val zhPattern = Regex("我说完了[，,、\\s]*你去打[。.!！]?")
-    // 语音识别常在两句之间打句号(I'm done. Make the call.),和中文一样只放过两句之间的空白和标点。
     private val enPattern = Regex("(?i)(?:i['’]?m|i am)?\\s*done[,.!;\\s]+make the call[.!]?")
     fun matches(event: VolcRealtimeEvent.UserTranscript): Boolean {
         if (!event.isFinal || !event.isCompleteFinal || !event.isCurrentTurn) return false
@@ -82,7 +81,6 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
             "不要替主人说这句，也不要让主人用别的确认词代替。先说：请交代这通电话要办的事，我在听。"
         const val GREETING = "请交代这通电话要办的事，我在听。"
 
-        /** 交代对话的提示:中文界面用原中文提示;其他语言给模型英文提示,并让它用该语言说话。[greeting] 是应用播的开场白。 */
         fun promptFor(languageTag: String?, greeting: String = GREETING): String {
             if (CallPolicy.isChineseLanguage(languageTag)) return PROMPT
             val lang = java.util.Locale.forLanguageTag(languageTag!!).getDisplayLanguage(java.util.Locale.ENGLISH).ifBlank { "English" }
@@ -93,7 +91,6 @@ internal class VoiceBriefingConversation(initialBrief: CallTaskBrief?) {
                 "Start by saying: $greeting"
         }
 
-        /** 主人已经填好的交代,附在提示后只作本通上下文;语言同 [promptFor]。 */
         fun briefContext(brief: CallTaskBrief, languageTag: String?): String =
             if (CallPolicy.isChineseLanguage(languageTag)) {
                 "\n以下是主人已经填写的交代，只作本通上下文：\n目标：${brief.goal}\n" +

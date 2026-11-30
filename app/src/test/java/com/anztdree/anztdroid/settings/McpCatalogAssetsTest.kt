@@ -11,7 +11,6 @@ class McpCatalogAssetsTest {
     private fun bundled(): McpCatalog = McpCatalogAssets.parse(File("src/main/assets/mcp/catalog.json").readText())
 
     @Test fun bundledCatalogHasUniqueUsablePresets() {
-        // 远程预设只收厂商托管的真实 MCP 端点(tools/mcp/check_catalog.py --online 探测通过),不凑数量。
         val catalog = bundled()
         assertTrue("catalog lost its presets, got ${catalog.presets.size}", catalog.presets.size >= 50)
         assertEquals(catalog.presets.size, catalog.presets.map { it.id }.toSet().size)
@@ -39,7 +38,6 @@ class McpCatalogAssetsTest {
     }
 
     @Test fun remotePresetsPointAtMcpServersNotRestApiRoots() {
-        // 远程预设一律是厂商的 MCP 端点;普通 REST API 根地址(如 https://api.x.com/v1)握手必失败。
         for (preset in bundled().presets.filter { it.transport != "stdio" }) {
             assertTrue("${preset.id}: no user-templated endpoints", !preset.endpoint.contains("{{"))
             val host = java.net.URI(preset.endpoint).host
@@ -49,7 +47,6 @@ class McpCatalogAssetsTest {
     }
 
     @Test fun filesystemFamilyStdioPresetsDeclareAServeDirectory() {
-        // server-filesystem / server-everything 启动必须给「允许访问的目录」参数,否则进程直接退出。
         val byId = bundled().presets.associateBy { it.id }
         for (id in listOf("filesystem", "everything")) {
             val preset = byId.getValue(id)

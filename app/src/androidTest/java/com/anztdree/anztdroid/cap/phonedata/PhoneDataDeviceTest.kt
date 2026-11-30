@@ -16,8 +16,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * 手机数据直读直写、录系统声音、接手用户屏上的 App:在真机上过一遍(需要内置助手)。
- * 读的每一类要么读到,要么如实报缺什么;写只做剪贴板这种能还原的。
  */
 @RunWith(AndroidJUnit4::class)
 class PhoneDataDeviceTest {
@@ -43,7 +41,6 @@ class PhoneDataDeviceTest {
             if (!r.ok()) failed += "$kind:${r["error"]}"
         }
         Log.i(TAG, "read failures=$failed")
-        // 这几类在授完权后必须读得到
         for (k in listOf("device_status", "apps", "system_setting", "clipboard")) assertTrue("$k failed: $failed", failed.none { it.startsWith("$k:") })
     }
 
@@ -83,7 +80,6 @@ class PhoneDataDeviceTest {
             assertTrue(back.toString(), back is ActionResult.Ok)
         } finally {
             agent.release()
-            // 设置留在用户屏上时,后面的测试在虚拟屏开设置会被当成「用户正在用」拒掉
             DeviceSupport.resetScreens()
         }
     }

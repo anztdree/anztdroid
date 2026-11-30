@@ -63,7 +63,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 private val TrayShape = RoundedCornerShape(16.dp)
 
-/** 在办的几件按先后排:要你处理的在最前,再是在做的(最近动过的在前),排队的最后。 */
 internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     tasks.filter { it.inProgress }.sortedWith(
         compareBy<DeskTaskView> {
@@ -76,10 +75,6 @@ internal fun trayOrder(tasks: List<DeskTaskView>): List<DeskTaskView> =
     )
 
 /**
- * 输入栏上方的一条玻璃进度条:前台派出去的事有在做、排队或要你处理时才出现。
- * 收起时一行:状态点(在做时蓝圈外扩、要你处理时橙点呼吸)、最前那件的名字、此刻这一步、用时、还有几件、箭头。
- * 展开是每件一段:名字和阶段、交给后台的原话、一条竖线的步骤(做完的灰点、此刻的蓝点、在等你的橙点,各带用时),
- * 最下面「停止」和「查看详细过程」。
  */
 @Composable
 internal fun DeskTray(
@@ -149,12 +144,10 @@ internal fun DeskTray(
 
 private val TrayText = AnztdroidType.Caption.copy(fontSize = 13.sp, lineHeight = 18.sp)
 
-/** 此刻这一步:任务报的这一句,没有就是记下的最后一步,再没有就是阶段名。 */
 @Composable
 private fun currentStep(view: DeskTaskView): String =
     view.line ?: view.steps.lastOrNull()?.text ?: deskPhaseStyle(view).label
 
-/** 展开后的一件。 */
 @Composable
 private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Unit, onJump: (String) -> Unit) {
     val c = AnztdroidTheme.colors
@@ -174,7 +167,6 @@ private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Uni
             Text(it, Modifier.padding(top = 2.dp), style = AnztdroidType.Hint, color = c.ink3, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
         if (view.steps.isNotEmpty()) {
-            // 等手机座位时点步骤跳到占着手机的那个对话
             val jump = view.jumpTo?.let { to -> Modifier.clickable(role = Role.Button) { onJump(to) } } ?: Modifier
             Column(Modifier.padding(top = 8.dp).then(jump)) {
                 view.steps.forEachIndexed { i, step ->
@@ -205,7 +197,6 @@ private fun TrayTask(view: DeskTaskView, onStop: () -> Unit, onDetail: () -> Uni
 
 private enum class StepKind { Done, Current, Waiting }
 
-/** 竖线上的一步:左边圆点(下面一截竖线连到下一步),中间这一步的话,右边从开始到这一步的用时。 */
 @Composable
 private fun StepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Boolean) {
     val c = AnztdroidTheme.colors
@@ -232,7 +223,6 @@ private fun StepRow(step: DeskStep, startedAt: Long?, kind: StepKind, last: Bool
     }
 }
 
-/** 进度条最前面的状态点:在做时蓝点外一圈往外扩散,要你处理时橙点带一圈呼吸,排队时灰点;关了动画时静止。 */
 @Composable
 private fun StatusDot(phase: DeskTaskPhase, reduceMotion: Boolean) {
     val c = AnztdroidTheme.colors

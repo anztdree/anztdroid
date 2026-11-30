@@ -54,7 +54,6 @@ class McpPackageManagerTest {
     private fun assertThrowsSuspend(type: Class<out Throwable>, block: suspend () -> Unit): SandboxError =
         assertThrows(type) { runBlocking { block() } } as SandboxError
 
-    /** 记录 run 的命令、按命令类型回结果;block 非空时 run 挂起(用于取消)。 */
     private class FakePort : SandboxPort {
         override val tree = SandboxTree()
         val runs = mutableListOf<List<String>>()
@@ -96,21 +95,17 @@ class McpPackageManagerTest {
         val consent = McpPackageConsent()
         val manager = McpPackageManager(port)
 
-        // 未确认且未缓存:要求确认,不执行任何安装。
         val denied = assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = false) }
         assertEquals("mcp_package_consent", denied.code)
         assertTrue("no install must run before consent", port.runs.none { it.firstOrNull() == "npm" })
 
-        // 版本不同:同一包名同意也不算。
         consent.accept(npm.copy(version = "9.9.9"))
         assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = consent.accepted(npm)) }
 
-        // 来源不同:不算。
         consent.clear()
         consent.accept(npm.copy(source = "https://elsewhere.example"))
         assertThrowsSuspend(SandboxError::class.java) { manager.prepare("w", npm, confirmed = consent.accepted(npm)) }
 
-        // 精确同意后,安装进行;取消时不得留下成功标记、不得执行服务。
         consent.clear()
         consent.accept(npm)
         port.block = CompletableDeferred()
@@ -126,20 +121,16 @@ class McpPackageManagerTest {
         consent.accept(npm)
         val manager = McpPackageManager(port)
 
-        // 首次安装:跑 npm install + touch 标记,返回 .bin 目录前缀。
         val prefix = manager.prepare("w1", npm, confirmed = true)
-        assertEquals(listOf("/opt/mika/mcp-cache/npm-_scope_server-filesystem-1.2.3/node_modules/.bin"), prefix)
+        assertEquals(listOf("/opt/anztdroid/mcp-cache/npm-_scope_server-filesystem-1.2.3/node_modules/.bin"), prefix)
         assertEquals(1, port.runs.count { it.firstOrNull() == "npm" })
 
-        // 已缓存:不再安装(同一工作区)。
         manager.prepare("w1", npm, confirmed = false)
         assertEquals(1, port.runs.count { it.firstOrNull() == "npm" })
 
-        // 共享缓存:另一工作区复用同一份,不重装。
         manager.prepare("w2", npm, confirmed = false)
         assertEquals(1, port.runs.count { it.firstOrNull() == "npm" })
 
-        // 失败不留标记,可重试。
         val p2 = FakePort()
         p2.installExit = 1
         p2.installOutput = "EACCES"
@@ -171,7 +162,6 @@ class McpPackageManagerTest {
         val a = McpPackageConsent(file)
         assertFalse(a.accepted(npm))
         a.accept(npm)
-        // 新实例从磁盘读回已确认项;换版本/来源不算同一项。
         val b = McpPackageConsent(file)
         assertTrue(b.accepted(npm))
         assertFalse(b.accepted(npm.copy(version = "9.9.9")))
@@ -185,24 +175,22 @@ class McpPackageManagerTest {
         val manager = McpPackageManager(port)
 
         val npmPrefix = manager.prepare("w", npm, confirmed = true)
-        assertEquals(listOf("/opt/mika/mcp-cache/npm-_scope_server-filesystem-1.2.3/node_modules/.bin"), npmPrefix)
+        assertEquals(listOf("/opt/anztdroid/mcp-cache/npm-_scope_server-filesystem-1.2.3/node_modules/.bin"), npmPrefix)
         val npmInstall = port.runs.first { it.firstOrNull() == "npm" }
         assertEquals("npm", npmInstall[0])
         assertTrue("@scope/server-filesystem@1.2.3" in npmInstall)
         for (f in listOf("--ignore-scripts", "--no-audit", "--no-fund", "--no-save")) assertTrue(f, f in npmInstall)
 
         val pypiPrefix = manager.prepare("w", pypi, confirmed = true)
-        assertEquals(listOf("/opt/mika/mcp-cache/pypi-mcp-server-fetch-0.9.0/bin"), pypiPrefix)
+        assertEquals(listOf("/opt/anztdroid/mcp-cache/pypi-mcp-server-fetch-0.9.0/bin"), pypiPrefix)
         val pypiInstall = port.runs.first { it.firstOrNull() == "python3" }
         assertTrue("mcp-server-fetch==0.9.0" in pypiInstall)
         assertTrue("--only-binary=:all:" in pypiInstall)
 
-        // 秘密绝不出现在 argv 前缀或安装命令里。
         for (argv in port.runs) assertFalse("secret must not reach argv", argv.any { it.contains("SECRET") })
         assertFalse(npmPrefix.any { it.contains("SECRET") })
     }
 
-    /** 只回答 initialize 和 tools/list 的 stdio server,供 store 测试验证启动与 argv 组合。 */
     private fun stdioProcess(): McpStdioProcess {
         val toServer = PipedOutputStream()
         val fromClient = PipedInputStream(toServer)
@@ -238,7 +226,6 @@ class McpPackageManagerTest {
         }
     }
 
-    /** 预设含包的 stdio 服务:未确认不安装不启动;确认后安装并拼成 argv 前缀/可执行名。 */
     @Test fun storeRequiresConsentAndComposesPackageArgv() = runBlocking {
         val preset = McpPreset(
             id = "fs", name = "Filesystem", summary = McpCopy(mapOf("en" to "Filesystem")),
@@ -255,14 +242,12 @@ class McpPackageManagerTest {
         val config = s.presetConfig("fs", emptyMap()).getOrThrow()
         s.add(config).getOrThrow()
 
-        // 未确认:连接失败,不安装、不启动。
         assertTrue(s.test(config).isFailure)
         assertNull(launchedArgv)
         assertTrue(port.runs.none { it.firstOrNull() == "npm" })
 
-        // 确认后:安装并启动,argv 拼成「缓存 .bin 目录 / 可执行名」。
         s.acceptPackage(preset.packageSpec!!)
         assertTrue(s.test(config).isSuccess)
-        assertEquals(listOf("/opt/mika/mcp-cache/npm-server-filesystem-1.0.0/node_modules/.bin/mcp-server-filesystem"), launchedArgv)
+        assertEquals(listOf("/opt/anztdroid/mcp-cache/npm-server-filesystem-1.0.0/node_modules/.bin/mcp-server-filesystem"), launchedArgv)
     }
 }

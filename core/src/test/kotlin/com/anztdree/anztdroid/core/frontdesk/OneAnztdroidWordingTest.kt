@@ -9,8 +9,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 用户眼里只有 anztdroid:模型读得到的字(回话、通话、电话的提示词,每轮的背景标记,工具说明,给任务的之前几轮)
- * 不能带内部分层的说法,否则模型会照着说出「交给后台了」。唯一的例外是提示词里明说「别这么说」的那一条。
  */
 class OneAnztdroidWordingTest {
     private val inside = listOf("front desk", "frontdesk", "backend", "back end", "background task", "前台", "后台")
@@ -20,7 +18,6 @@ class OneAnztdroidWordingTest {
         for (word in inside) assertFalse("$where 里出现了「$word」", word in lower)
     }
 
-    /** 去掉「别提内部怎么做」那一条(它得点名这些词),其余部分照查。 */
     private fun withoutTheDontSayRule(prompt: String): String {
         val start = prompt.indexOf("- Never mention how it works inside")
         assertTrue("提示词里缺「别提内部怎么做」那一条", start >= 0)

@@ -25,17 +25,11 @@ import com.anztdree.anztdroid.settings.ProviderStore.Companion.XAI_ACCOUNT
 import com.anztdree.anztdroid.settings.ProviderStore.Companion.adapterFor
 import com.anztdree.anztdroid.settings.ProviderStore.Companion.get
 
-// 服务商存储:按用途、配置与模型组造出可调用的模型及备用链
 /**
- * 这个用途实际用的配置;没选、不用时为 null。看图标记按当下推出来,不看存着的列表数据有没有写:
- * 看图这一路总是 true(用户选了它来看图);别的用途按 [ModelOptions.seesImages]——用户在这个模型上说过的为准,
- * 没说过而看图也用这条配置(选了同一个模型,或「用主模型」)的,同样算能看,截图直接附给它,不必另调一次看图。
  */
 fun ProviderStore.configFor(role: ModelRole): ProviderConfig? = configFor(role, _roles.value)
 
-/** 按一份有效的角色选择解析代表配置；对话覆盖不会写回全局角色。 */
 internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): ProviderConfig? {
-    // 组按「排在最前的启用成员」给界面一个代表;真正的路由在 modelFor 里按成员走
     val id = choices.resolveConfig(role)
         ?: choices.resolveGroup(role)?.let(::group)?.enabledMembers?.firstOrNull()?.configId ?: return null
     val cfg = _configs.value.firstOrNull { it.id == id } ?: return null
@@ -44,7 +38,6 @@ internal fun ProviderStore.configFor(role: ModelRole, choices: RoleChoices): Pro
     return if (sees == cfg.capabilities.vision) cfg else cfg.copy(capabilities = cfg.capabilities.copy(vision = sees))
 }
 
-/** 一个覆盖此刻是否仍能当主模型；失效覆盖保留在对话旁文件里，仅解析时退回全局。 */
 fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (choice) {
     is ModelChoice.Model -> choice.takeIf { c ->
         _configs.value.any { it.id == c.configId && it.canUseForChat() && it.capabilities.toolCalls }
@@ -54,8 +47,6 @@ fun ProviderStore.usableMainChoice(choice: ModelChoice?): ModelChoice? = when (c
 }
 
 /**
- * 主模型、SameAsMain、备援和提示元数据共用的唯一覆盖解析入口。
- * [mainEffort] 是对话自己选的主模型思考档位，替换全局的主模型档位（「用主模型」的用途跟着它）；null 跟随全局。
  */
 internal fun ProviderStore.effectiveRoles(mainOverride: ModelChoice? = null, mainEffort: String? = null): RoleChoices {
     val current = _roles.value.let { r ->
@@ -68,7 +59,6 @@ internal fun ProviderStore.effectiveRoles(mainOverride: ModelChoice? = null, mai
     }
 }
 
-/** 主模型在它那家还没测试通过时给出那一家；使用与本次运行相同的覆盖解析。 */
 fun ProviderStore.untestedMainProvider(mainOverride: ModelChoice? = null): Provider? {
     val choices = effectiveRoles(mainOverride)
     val cfg = configFor(ModelRole.Main, choices) ?: return null
@@ -78,10 +68,6 @@ fun ProviderStore.untestedMainProvider(mainOverride: ModelChoice? = null): Provi
 }
 
 /**
- * 这个用途用的模型,套好计量;没选、不用时为 null。用量记在 [role] 名下:「用主模型」的看图、轻量调用
- * 记作看图、轻量,服务商和模型是主模型那条配置的。这是 App 里建可调用模型的唯一入口(主动能力走 [proactiveModel])。
- * 选了模型组时返回 [GroupPool]:成员各自计量,组本身只负责选择和转移。
- * [session] 是这次调用属于的对话(同一段对话里建的模型都给同一个);服务商声明了会话头的,每个请求都带上它。
  */
 fun ProviderStore.modelFor(
     role: ModelRole,
@@ -90,7 +76,6 @@ fun ProviderStore.modelFor(
     mainEffort: String? = null,
 ): ChatModel? {
     val choices = effectiveRoles(mainOverride, mainEffort)
-    // 无论组来自对话覆盖还是全局设置，都必须满足这个用途（例如 Vision 至少一个成员能看图）。
     choices.resolveGroup(role)?.let(::group)?.let { group ->
         if (!groupUsable(group, role)) return null
         return groupModelFor(role, group, session, choices)
@@ -101,7 +86,6 @@ fun ProviderStore.modelFor(
         effortOverride = effort, useRoleEffort = false)
 }
 
-/** 按组的成员顺序建出每个成员;成员的上下文设置、思考档位、请求头都按各自的配置来。 */
 internal fun ProviderStore.groupModelFor(
     role: ModelRole,
     group: ModelGroup,
@@ -127,17 +111,14 @@ internal fun ProviderStore.groupModelFor(
     )
 }
 
-/** 成员不支持角色选的档位时传 null,免得把一个服务商不认的值发出去。 */
 internal fun ProviderStore.memberReasoningEffort(cfg: ProviderConfig, p: Provider, effort: String?): String? {
     if (effort == null) return null
     val levels = ReasoningOptions.of(cfg, listedOf(cfg))?.levels ?: return null
     return effort.takeIf { it in levels }
 }
 
-/** [configId] 这条配置本身(不按用途推看图标记);不存在为 null。 */
 fun ProviderStore.configById(configId: String): ProviderConfig? = _configs.value.firstOrNull { it.id == configId }
 
-/** 这条配置当指定角色用时的样子: 看图标记按角色规矩推导。 */
 internal fun ProviderStore.asRole(cfg: ProviderConfig, role: ModelRole): ProviderConfig {
     val sees = role == ModelRole.Vision || ModelOptions.seesImages(cfg.capabilities.vision,
         provider(cfg.providerId)?.visionOverrides?.get(cfg.model), usedForVision = _roles.value.resolve(ModelRole.Vision) == cfg.id)
@@ -145,8 +126,6 @@ internal fun ProviderStore.asRole(cfg: ProviderConfig, role: ModelRole): Provide
 }
 
 /**
- * 按配置 id 建一个当指定角色用的模型(备援链用):计量、每日预算检查都和该角色同一条路。
- * 配置不存在为 null。
  */
 fun ProviderStore.modelForRoleConfig(
     role: ModelRole,
@@ -177,15 +156,11 @@ fun ProviderStore.modelForRoleConfig(
 }
 
 /**
- * 按配置 id 建一个当主模型用的模型(备援链用,见 [RoleChoices.mainFallbacks]):计量、每日预算检查都和主模型同一条路,
- * 用量记在主模型名下。配置不存在为 null。
  */
 fun ProviderStore.modelForConfig(configId: String, session: ModelSession = ModelSession.fresh()): ChatModel? =
     modelForRoleConfig(ModelRole.Main, configId, session)
 
 /**
- * 按指定角色的备援链顺序返回备援模型及其服务商 ID，供故障转移判断预算归属。
- * 配置没了、建不出的位子跳过,链短一点照样能跑。
  */
 fun ProviderStore.fallbackChain(
     role: ModelRole,
@@ -208,7 +183,6 @@ fun ProviderStore.fallbackChain(
 }
 
 /**
- * 按 [RoleChoices.mainFallbacks] 的顺序返回备援模型及其服务商 ID，供故障转移判断预算归属。
  */
 fun ProviderStore.mainFallbackChain(
     session: ModelSession = ModelSession.fresh(),
@@ -216,14 +190,12 @@ fun ProviderStore.mainFallbackChain(
     mainEffort: String? = null,
 ): Pair<List<ChatModel>, List<String?>> = fallbackChain(ModelRole.Main, session, mainOverride, mainEffort)
 
-/** 视觉模型备援链；SameAsMain 按本次有效主模型排除主配置自身。 */
 fun ProviderStore.visionFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
     mainEffort: String? = null,
 ): List<ChatModel> = fallbackChain(ModelRole.Vision, session, mainOverride, mainEffort).first
 
-/** 轻量模型备援链；SameAsMain 按本次有效主模型排除主配置自身。 */
 fun ProviderStore.lightFallbackChain(
     session: ModelSession = ModelSession.fresh(),
     mainOverride: ModelChoice? = null,
@@ -233,7 +205,6 @@ fun ProviderStore.lightFallbackChain(
 fun ProviderStore.mainProviderId(mainOverride: ModelChoice? = null): String? =
     configFor(ModelRole.Main, effectiveRoles(mainOverride))?.providerId
 
-/** 每次实际请求前重查配置和账本；达到预算时不发请求，也不记一笔虚假调用。 */
 internal fun ProviderStore.checkDailyBudget(source: UsageSource) {
     val p = provider(source.providerId) ?: return
     val limit = p.dailyTokenBudget ?: return
@@ -243,20 +214,12 @@ internal fun ProviderStore.checkDailyBudget(source: UsageSource) {
 
 internal fun ProviderStore.headers(sessionHeader: String?, session: ModelSession) = ClientHeaders.of(userAgent, sessionHeader, session)
 
-/** 不属于任何对话的请求(如语音转写)给这家带的头:客户端标识,声明了会话头的用新的会话号。 */
 fun ProviderStore.clientHeaders(p: Provider): Map<String, String> = headers(p.sessionHeader, ModelSession.fresh())
 
-/** 模型单独指定了接口的,按它的协议选适配器、用它的地址;否则按配置的接口类型和地址。Key 都用服务商的。 */
 /**
- * 请求头四种协议一样带。回复上限([ClientSetup.maxOutputTokens])只给 Messages(本来就必填)和 generateContent;
- * Chat Completions 不给(有的模型只认 `max_tokens`、有的只认 `max_completion_tokens`,给错了整个请求被拒,
- * 连接测试就会误报),Responses 也不给(ChatGPT 套餐那条路不收 `max_output_tokens`)。
- * 读超时([ClientSetup.readTimeoutSeconds])配置了的按它派生 client(共享连接池与代理),慢速本地推理可调大(#295);
- * 没配置用全局默认(120 秒)。派生只在建模型时发生一次,不影响别的模型。
  */
 internal fun ProviderStore.buildModel(cfg: ProviderConfig, apiKey: String?, endpoint: ModelEndpoint?, setup: ClientSetup): ChatModel {
     val (kind, adapterBase) = adapterFor(cfg, endpoint)
-    // 订阅登录用服务商当前的地址(登录时可能换过),配置里存的是添加时的
     val baseUrl = if (cfg.kind == ProviderConfig.Kind.Xai) {
         provider(cfg.providerId)?.baseUrl?.takeIf { it.isNotBlank() } ?: adapterBase
     } else adapterBase

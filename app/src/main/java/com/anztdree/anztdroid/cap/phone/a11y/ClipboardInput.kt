@@ -10,17 +10,12 @@ import com.anztdree.anztdroid.cap.phone.a11y.AndroidScreen.Companion.WEB_VIEW
 import com.anztdree.anztdroid.cap.phone.shell.AsciiTextKeys
 import com.anztdree.anztdroid.cap.phone.shell.ShellService
 
-// 写字进输入框:直接 SET_TEXT,或选中原内容后经剪贴板粘贴。都是 [AndroidScreen] 上的扩展,和它同包。
 
 /**
- * 网页里的编辑区(contenteditable)只认真实输入:SET_TEXT 只改了网页上的字,编辑器收不到 input 事件,
- * App 会当作没输入(「完成」不亮、退出不保存)。这类输入框改用选中原内容再粘贴或按删除键。
  */
 internal fun AndroidScreen.inWebView(node: AccessibilityNodeInfo) = ancestorOrSelf(node) { it.className == WEB_VIEW } != null
 
 /**
- * 选中原内容后粘贴(或按删除键清空)。返回 null 表示剪贴板不能安全使用,没有改动任何文字;
- * 其余结果用 [AsciiTextKeys] 三态表示。选择失败时不发删除或粘贴,避免只删一个字符或在光标处插入。
  */
 internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String): Int? {
     if (!node.refresh() || !visibleInputTarget(node)) return AsciiTextKeys.NOT_SENT
@@ -43,9 +38,7 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     return withClipboardText(text) {
         if (!selectAll()) return@withClipboardText AsciiTextKeys.NOT_SENT
         if (!node.refresh() || !visibleInputTarget(node)) return@withClipboardText AsciiTextKeys.NOT_SENT
-        // 标准动作返回 false 时也可能已经产生效果;按不确定处理,不补发快捷键。
         if (!node.performAction(AccessibilityNodeInfo.ACTION_PASTE)) return@withClipboardText AsciiTextKeys.UNCONFIRMED
-        // App 是异步去读剪贴板的:等字变了再还原,最多等一会儿
         val deadline = SystemClock.uptimeMillis() + PASTE_WAIT_MS
         while (SystemClock.uptimeMillis() < deadline) {
             if (node.refresh() && node.text?.toString().orEmpty() != before) break
@@ -55,7 +48,6 @@ internal fun AndroidScreen.inputText(node: AccessibilityNodeInfo, text: String):
     }
 }
 
-/** 持有全局剪贴板锁同步执行;设置后不论结果都尽量留底,只有确认恢复完成才清除持有标记和加密留底。 */
 internal fun AndroidScreen.withClipboardText(text: String, action: () -> Int): Int? {
     clipLock.lock()
     try {

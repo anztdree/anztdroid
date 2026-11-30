@@ -20,7 +20,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.json.Json
 
-/** 计划扩展状态单独落盘；旧版仍能读主文件，多钟点降级为首个钟点。 */
 @Serializable
 private data class ConditionPlanState(
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
@@ -65,7 +64,6 @@ private fun TriggerDefinition.conditionState() = ConditionPlanState(
 private fun TriggerSnapshot.conditionStates(): Map<String, ConditionPlanState> =
     triggers.associate { it.id to it.conditionState() }
 
-/** 主文件保持旧版 schema；新增字段只能进 sidecar。 */
 private fun TriggerDefinition.legacy() = copy(
     notifyWhen = ConditionNotify.BecomesMet,
     cooldownMs = null,
@@ -82,7 +80,6 @@ private fun TriggerDefinition.legacy() = copy(
 
 private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): TriggerDefinition {
     if (state == null) return this
-    // 旧版改过首个钟点、或扩展列表损坏时，沿用主文件，不让 sidecar 破坏整份计划。
     val times = state.calendarTimes.takeIf { it.firstOrNull() == calendarTime &&
         runCatching { normalizedCalendarTimes(it) == it }.getOrDefault(false) }.orEmpty()
     val executionZone = state.executionWindowZone.takeIf { zone ->
@@ -94,7 +91,6 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
         calendarTimes = times,
         executionWindowZone = executionZone,
         executionWindows = if (executionZone == null) emptyList() else state.executionWindows,
-        // 只认规范写法;读到别的(手改、损坏)就当没授权,到时照常要确认
         preauthorizedCallNumber = state.preauthorizedCallNumber?.let(::normalizedCallNumber),
     )
     if (conditionGoal == null) return plan
@@ -109,8 +105,6 @@ private fun TriggerDefinition.withConditionState(state: ConditionPlanState?): Tr
 }
 
 /**
- * 触发器和时段账本同文件原子替换；认领时段落盘成功后才返回给派发器。
- * 扩展状态存于 sidecar，按主文件内容选择同一次提交的状态，主文件保持旧版格式。
  */
 class FileTriggerStore(
     private val file: File,

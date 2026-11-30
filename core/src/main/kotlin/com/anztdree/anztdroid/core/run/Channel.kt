@@ -44,20 +44,16 @@ fun interface ChannelInputSink { suspend fun receive(input: ChannelInput) }
 
 enum class SendOutcome { Delivered, Failed, Uncertain }
 
-/** 渠道负责收发，不决定谁是主人、谁能批准。 */
 interface Channel {
     val id: String
     val supportsImages: Boolean get() = false
-    /** 能在这个渠道里回答付款确认(只有付款要问,只在手机上同意)。 */
     val confirms: Boolean
     fun isAlive(peer: ChannelPeer): Boolean = true
     fun start(sink: ChannelInputSink): AutoCloseable
-    /** 入站消息已持久化为任务后确认；没有待处理账本的渠道无需实现。 */
     fun acknowledge(messageId: String) = Unit
     suspend fun send(peer: ChannelPeer, delivery: Delivery): SendOutcome
 }
 
-/** 配对不等于主人；只有已绑定的 peer 才能给 Run 发消息。 */
 interface OwnerIdentity {
     fun isOwner(peer: ChannelPeer): Boolean
 }

@@ -172,7 +172,6 @@ class SttSelectionControllerTest {
         assertSame(catalog, environment.stt.catalog)
     }
 
-    /** 记下适配器收到的语言,不真的开录音。 */
     private fun spokenLanguage(model: VoiceModel, callerLanguage: String?): String {
         var seen = "<not started>"
         val session = object : com.anztdree.anztdroid.voice.SpeechSession {
@@ -198,12 +197,9 @@ class SttSelectionControllerTest {
 
     @Test fun `self-hosted streaming recognition speaks the language set on the service, and none when it is left on automatic`() {
         fun funAsr(language: String) = VoiceModel("s", "m", "M", stt = SttBinding(SttProtocol.FunAsrStreaming, endpoint = "ws://h:1", language = language))
-        // 没设:不指定语言,不跟调用方(界面语言)
         assertEquals("", spokenLanguage(funAsr(""), "zh-CN"))
         assertEquals("", spokenLanguage(funAsr(""), null))
-        // 设了:用设的,同样不看调用方
         assertEquals("ja", spokenLanguage(funAsr("ja"), "zh-CN"))
-        // 传下去的空串到了协议那里就是「自动」,不发语言
         assertEquals(com.anztdree.anztdroid.voice.AsrLanguage.Auto, com.anztdree.anztdroid.voice.model.adapters.asrLanguage(""))
         assertEquals(com.anztdree.anztdroid.voice.AsrLanguage.Japanese, com.anztdree.anztdroid.voice.model.adapters.asrLanguage("ja"))
         assertEquals(com.anztdree.anztdroid.voice.AsrLanguage.Cantonese, com.anztdree.anztdroid.voice.model.adapters.asrLanguage("yue"))
@@ -221,7 +217,6 @@ class SttSelectionControllerTest {
     }
 
     @Test fun chainSkipsOuterTimeoutForOnDevice() = kotlinx.coroutines.runBlocking {
-        // 本机识别自己按录音长短限时,链上不再套整段上传那 30 秒(否则慢机器会被当成「连不上」)
         val slow = object : com.anztdree.anztdroid.voice.model.adapters.SttAdapter {
             override val protocol = SttProtocol.OnDevice
             override fun spec(model: ResolvedVoiceModel) = com.anztdree.anztdroid.voice.SpeechEngineSpec.OnDevice(model.model.id)

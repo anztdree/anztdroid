@@ -11,12 +11,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
 /**
- * 真机验收时在旁边看聊天页的前台(只读,不改动):每一轮前台(用户发的一句,或前台说的一句汇报)什么时候出现、
- * 第一个字什么时候出来、什么时候派出第一件任务、什么时候说完,说了什么、派了哪些、顶上的工具小标签;
- * 任务板(卡片和「在办」条看的那份)每变一次记一行。时刻都是 [clock] 的毫秒。
+ * Penerimaan di perangkat sebenarnya saat melihat halaman obrolan di latar depan (hanya baca, tidak diubah): setiap putaran latar depan (kalimat yang dikirim pengguna, atau laporan yang dikatakan latar depan) kapan muncul,
+ * karakter pertama kapan muncul, tugas pertama kapan dikerjakan, kapan selesai, apa yang dikatakan, apa yang dikerjakan, label alat kecil di bagian atas;
+ * Papan tugas (kartu dan item 'Dalam Pengerjaan') setiap perubahan dicatat satu baris. Waktu selalu dalam milidetik [clock].
  */
 internal class DeskWatch(private val ui: StateFlow<ChatUi>, private val note: (String) -> Unit, private val clock: () -> Long) {
-    /** 前台的一轮:[goal] 为空的是前台说的汇报。 */
+    /** Putaran latar depan: [goal] yang kosong adalah laporan yang dikatakan latar depan. */
     class Turn(val runId: String, val goal: String, val seenAt: Long) {
         @Volatile var firstWordAt: Long? = null
         @Volatile var firstTaskAt: Long? = null
@@ -47,13 +47,13 @@ internal class DeskWatch(private val ui: StateFlow<ChatUi>, private val note: (S
         job?.cancel()
     }
 
-    /** 此刻记下的各轮,按出现先后。 */
+    /** Putaran yang dicatat saat ini, sesuai urutan muncul. */
     fun turns(): List<Turn> = synchronized(turns) { turns.values.toList() }
 
-    /** 此刻的任务板。 */
+    /** Papan tugas saat ini. */
     fun board(): List<DeskTaskView> = synchronized(turns) { board }
 
-    /** 在 [after] 之后出现的、用户说 [text] 的那一轮。 */
+    /** Putaran di mana pengguna mengatakan [text] yang muncul setelah [after]. */
     fun turnFor(text: String, after: Set<String>): Turn? = turns().firstOrNull { it.runId !in after && it.goal == text }
 
     private fun observe(state: ChatUi) = synchronized(turns) {

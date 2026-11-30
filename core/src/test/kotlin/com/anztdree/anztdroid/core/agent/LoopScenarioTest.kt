@@ -44,9 +44,6 @@ import com.anztdree.anztdroid.core.testing.WEB_SCRIPT_TOOL
 import com.anztdree.anztdroid.core.assembly.toolDispatcher
 
 /**
- * 用假模型驱动真的 AgentLoop 跑典型场景:断言结局,并把每次发给模型的消息序列和金样比对,
- * 重构(执行入口、工具注册表、能力接口、主循环瘦身)前后模型所见不变。
- * 金样重新生成:./gradlew :core:test --tests '*LoopScenarioTest' -PupdateSnapshots
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LoopScenarioTest {
@@ -69,14 +66,12 @@ class LoopScenarioTest {
         LoopSnapshot.check(name, LoopSnapshot.render(end.toString(), models.toList()))
     }
 
-    /** 这次请求里最后一段运行时状态的全文。 */
     private fun List<com.anztdree.anztdroid.core.model.Message>.runtimeState(): String =
         flatMap { it.parts }.filterIsInstance<Part.Text>().last { ContextBuilder.kindOf(it.text) == ContextKind.RuntimeState }.text
 
     private fun FakeChatModel.lastResult(i: Int): String =
         requests[i].messages.last { it.role == Role.Tool }.parts.filterIsInstance<Part.ToolResult>().first().content
 
-    // (a) 手机:看屏(带进度说明)→ 点 → 看屏 → 文字回答;回答里的引文读到过,不请核查模型;参考资料按前台 App 注入
     @Test fun simplePhoneTask() = runTest {
         val screen = ScriptedScreen(listOf(
             Screen(SETTINGS, listOf(label("@e1", "设置", 80), button("@e2", "蓝牙", 300), button("@e3", "WLAN", 400))),
@@ -94,14 +89,12 @@ class LoopScenarioTest {
         end as TaskState.Succeeded
         assertEquals("蓝牙已开启:蓝牙页显示「已开启」。", end.answer)
         assertTrue(end.verified)
-        // 来源是读到「已开启」的那一屏(第 3 步)
         assertEquals(listOf(3), end.sources.map { it.step })
         assertEquals(listOf("tap @e2 s1"), screen.calls)
         assertTrue(checker.requests.isEmpty())
         snapshot("a_simple_phone", end, "main" to main)
     }
 
-    // (b) 网页:打开站点后按域名注入站点知识;沙箱在
     @Test fun webTaskWithSiteKnowledge() = runTest {
         val web = FakeWebPort().apply {
             title = "知乎"
@@ -120,7 +113,6 @@ class LoopScenarioTest {
         snapshot("b_web_site_knowledge", end, "main" to main)
     }
 
-    // (c) 空回复:只提醒一次;最终回答分块到达,按顺序拼起来
     @Test fun emptyReplyIsNudged() = runTest {
         val main = fakeModel("main") {
             reply { thinking("想想") }
@@ -133,7 +125,6 @@ class LoopScenarioTest {
         snapshot("c_empty_reply_nudge", end, "main" to main)
     }
 
-    // (d) 编号过期:端口报 ref_expired,模型重新看屏再点
     @Test fun staleRefThenReobserve() = runTest {
         val screen = ScriptedScreen(
             listOf(Screen(APP, listOf(button("@e1", "搜索", 100))), Screen(APP, listOf(label("@e1", "搜索结果", 100)))),
@@ -153,9 +144,7 @@ class LoopScenarioTest {
         snapshot("d_ref_expired", end, "main" to main)
     }
 
-    // (e) 不可逆操作:被拦下 → 申请确认 → 用户不同意 → 如实放弃
     @Test fun irreversibleDeclined() = runTest {
-        // 询问时只有花钱的那一步先问:提交订单被拦下,申请同意,用户不同意
         val screen = ScriptedScreen(listOf(
             Screen(APP, listOf(label("@e1", "耳机店", 40), label("@e2", "合计 ¥25", 800), button("@e3", "提交订单", 950))),
         ))
@@ -178,7 +167,6 @@ class LoopScenarioTest {
         snapshot("e_irreversible_declined", end, "main" to main)
     }
 
-    // (f) 一次多步(do_steps):整批算一步,子步逐个执行
     @Test fun batchSteps() = runTest {
         val screen = ScriptedScreen(listOf(
             Screen(APP, listOf(field("@e1", "搜索商品", 100), button("@e2", "搜索", 200))),
@@ -192,7 +180,6 @@ class LoopScenarioTest {
         val main = fakeModel("main") {
             call("phone_observe")
             call(DO_STEPS_TOOL, "steps" to steps)
-            // 批做完不带回这一屏(不看图的模型):读过才能说价格
             call("phone_observe")
             answer("咖啡豆 ¥89")
         }
@@ -202,7 +189,6 @@ class LoopScenarioTest {
         snapshot("f_batch_steps", end, "main" to main)
     }
 
-    // (g) 页面脚本:普通子步执行,不可逆的子步被拦下不执行
     @Test fun browserScriptWithGatedSubAction() = runTest {
         val web = FakeWebPort().apply {
             elements = listOf(button("@e1", "搜索", 100).copy(resourceId = "#go"), button("@e2", "提交订单", 300).copy(resourceId = "#order"))
@@ -226,7 +212,6 @@ class LoopScenarioTest {
         snapshot("g_browser_script_gated", end, "main" to main)
     }
 
-    // (h) 服务出错:限流、网络、5xx 都是一时的故障,重发同一个请求(模型看到的内容不变),接着做完
     @Test fun providerErrors() = runTest {
         val main = fakeModel("main") {
             rateLimited(retryAfterMs = 500)
@@ -238,12 +223,10 @@ class LoopScenarioTest {
         val end = loop(main, toolDispatcher(FakeScreen())).run("找搜索按钮")
         com.anztdree.anztdroid.core.testing.assertAnswered("找到了", end)
         assertEquals(5, main.requests.size)
-        // 重发的是同一个请求
         assertEquals(main.requests[3], main.requests[4])
         snapshot("h_provider_errors", end, "main" to main)
     }
 
-    // (i) 上下文超长:狠压缩后重发,同一步接着做
     @Test fun contextOverflowCompressesAndContinues() = runTest {
         val main = fakeModel("main") {
             for (i in 1..8) call("wait", "seconds" to 1 + i / 10.0)
@@ -256,7 +239,6 @@ class LoopScenarioTest {
         snapshot("i_context_overflow", end, "main" to main)
     }
 
-    // (j) 步数用完:最后一轮只给 end_not_done,做完了就用文字回答
     @Test fun stepBudgetExhausted() = runTest {
         val main = fakeModel("main") {
             for (i in 1..3) call("wait", "seconds" to 1 + i / 10.0)
@@ -268,7 +250,6 @@ class LoopScenarioTest {
         snapshot("j_step_budget", end, "main" to main)
     }
 
-    // (k) 输出被截断(只有半截文字,不是回答,提醒一次)与参数不是合法 JSON 的调用
     @Test fun truncatedAndMalformed() = runTest {
         val main = fakeModel("main") {
             truncated("我先打开")
@@ -281,7 +262,6 @@ class LoopScenarioTest {
         snapshot("k_truncated_malformed", end, "main" to main)
     }
 
-    // (l) 回答里的价格没读到过:请核查模型 → 退回一次,点名那一处 → 仍没对上,照样交出并标成未确认
     @Test fun ungroundedValueIsNudgedOnceThenLabelled() = runTest {
         val screen = ScriptedScreen(listOf(Screen(APP, listOf(label("@e1", "咖啡豆 ¥89", 300)))))
         val main = fakeModel("main") {
@@ -301,8 +281,6 @@ class LoopScenarioTest {
         snapshot("l_unconfirmed_labelled", end, "main" to main, "verifier" to checker)
     }
 
-    // (m) 不可逆操作:被拦下 → 申请确认 → 用户同意 → 发送 → 读到「已发送」→ 回答;做过对外的事,回答另请核查模型
-    // 发送不花钱:不先问,直接发,发完读一遍核实
     @Test fun irreversibleDoneDirectlyIsVerified() = runTest {
         val screen = ScriptedScreen(listOf(
             Screen(CHAT, listOf(label("@e1", "张三", 40), field("@e2", "发消息"), button("@e3", "+", 950))),
@@ -323,7 +301,6 @@ class LoopScenarioTest {
         snapshot("m_irreversible_verified", end, "main" to main, "verifier" to checker)
     }
 
-    // (n) 英文问、回答漂成中文:交出前退回一次,让模型整段改写成用户的语言;改写好的英文回答照常交出
     @Test fun answerInOtherLanguageIsNudgedOnce() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "关于手机", 80), label("@e2", "Android 版本 14", 300),
             label("@e3", "已使用 250.53 GB / 512 GB", 400)))))
@@ -341,7 +318,6 @@ class LoopScenarioTest {
         snapshot("n_answer_language_nudge", end, "main" to main)
     }
 
-    // 改写后还是别的语言:不再退回,照样交出
     @Test fun answerLanguageIsNudgedOnlyOnce() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "关于手机", 80), label("@e2", "Android 版本 14", 300),
             label("@e3", "已使用 250.53 GB / 512 GB", 400)))))
@@ -356,7 +332,6 @@ class LoopScenarioTest {
         assertEquals(3, main.requests.size)
     }
 
-    // 浏览器页上问:那句话以页面说明(固定的英文)开头,语言提示和回答的语言检查只看用户打的字,中文回答不退回
     @Test fun browserPageAnswerFollowsTheUserWords() = runTest {
         val attached = AttachedPage.Page("https://shop.example.com/s?k=降噪耳机", "降噪耳机 - 搜索结果")
         val web = FakeWebPort().apply {
@@ -375,17 +350,14 @@ class LoopScenarioTest {
         assertTrue(hint, "latest message: \"这页里 700 以内的挑一个\"" in hint)
     }
 
-    // 浏览器页上插话带着新选中的字:语言提示引插话里打的字,中文回答不退回
     @Test fun browserPageSteerFollowsTheUserWords() = runTest {
         browserPageSteer("就看选中的这个", quoted = "就看选中的这个")
     }
 
-    // 插话只选了字、没打字:语言提示沿用开局那句,中文回答不退回
     @Test fun selectionOnlySteerKeepsTheOpeningWords() = runTest {
         browserPageSteer("", quoted = "这页里 700 以内的挑一个")
     }
 
-    /** 在英文标题的页面上用中文开局,插话带着新选中的字和 [words];模型直接给中文回答。 */
     private suspend fun browserPageSteer(words: String, quoted: String) {
         val attached = AttachedPage.Page("https://shop.example.com/s?k=headphones", "Noise Cancelling Headphones - Search Results")
         val web = FakeWebPort().apply {
@@ -403,7 +375,6 @@ class LoopScenarioTest {
         assertTrue(hint, "latest message: \"$quoted\"" in hint)
     }
 
-    // 引了 anztdroid 之前的一段英文回答、再打一句短中文:按整句算会判成换了语言;引的那段不算用户的话,语言提示引打的字,中文回答不退回
     @Test fun quotedReplyFollowsTheUserWords() = runTest {
         val goal = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.anztdroid, ENGLISH_REPLY), "那哪个更值")
         assertNotNull(ReplyLanguage.mismatch(goal, HEADPHONES_ANSWER))
@@ -415,7 +386,6 @@ class LoopScenarioTest {
         assertTrue(hint, "latest message: \"那哪个更值\"" in hint)
     }
 
-    // 插话里引了那段英文回答:一样只看插话里打的字
     @Test fun quotedSteerFollowsTheUserWords() = runTest {
         val steer = QuoteMessage.compose(QuoteMessage.Quote(QuoteMessage.From.anztdroid, ENGLISH_REPLY), "那哪个更值")
         assertNotNull(ReplyLanguage.mismatch(steer, HEADPHONES_ANSWER))
@@ -428,7 +398,6 @@ class LoopScenarioTest {
         assertTrue(hint, "latest message: \"那哪个更值\"" in hint)
     }
 
-    // 话很短、附件名是长英文:按整句算会判成换了语言;附件那几行不算用户的话,中文回答不退回
     @Test fun attachedFileFollowsTheUserWords() = runTest {
         val goal = AttachmentLines.compose("总结一下", listOf("/workspace/inbox/Quarterly_Financial_Report_Final_v2.pdf" to "2 KB"))
         assertNotNull(ReplyLanguage.mismatch(goal, REPORT_ANSWER))
@@ -440,7 +409,6 @@ class LoopScenarioTest {
         assertTrue(hint, "latest message: \"总结一下\"" in hint)
     }
 
-    // (o) 工具调用漏成了文字(服务端没解析成调用):不当回答,退回一次;模型经工具接口重新调用后照常做完
     @Test fun toolCallLeakedAsTextIsNudgedOnce() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "关于手机", 80), label("@e2", "Android 版本 14", 300)))))
         val main = fakeModel("main") {
@@ -456,7 +424,6 @@ class LoopScenarioTest {
         snapshot("o_tool_call_as_text_nudge", end, "main" to main)
     }
 
-    // 退回后又漏成文字:结束,不把原样的标记交给用户
     @Test fun toolCallLeakedTwiceEndsTheTask() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "关于手机", 80)))))
         val main = fakeModel("main") {
@@ -470,7 +437,6 @@ class LoopScenarioTest {
         assertEquals(2, main.requests.size)
     }
 
-    // 正常调过工具之后又漏一次:每次都还能退回一次(偶发的服务端问题,长任务里不止出一次)
     @Test fun toolCallLeakAfterARealCallIsNudgedAgain() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "关于手机", 80), label("@e2", "Android 版本 14", 300)))))
         val main = fakeModel("main") {
@@ -484,7 +450,6 @@ class LoopScenarioTest {
         assertEquals(0, main.remaining)
     }
 
-    // 回答里讲的就是这种格式,但没提到这次的任何工具:正常交出
     @Test fun answerAboutToolCallMarkupIsDelivered() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "设置", 80)))))
         val explanation = "有的模型写工具调用时用 <tool_call> 包起来,里面是 <function=工具名> 和若干 <parameter=参数名>。"
@@ -494,7 +459,6 @@ class LoopScenarioTest {
         assertEquals(1, main.requests.size)
     }
 
-    // (p) 插话打断正在流式输出的回复:用户看到的那段字作为只有文字的回复记进历史,插话接在它后面,模型带着两者重问
     @Test fun steerKeepsTheInterruptedReply() = runTest {
         val screen = ScriptedScreen(listOf(Screen(SETTINGS, listOf(label("@e1", "蓝牙", 80), label("@e2", "已开启", 300)))))
         val main = fakeModel("main") {
@@ -516,7 +480,6 @@ class LoopScenarioTest {
         val kept = seen.indexOfFirst { it.role == Role.Assistant }
         assertEquals(listOf(Part.Text("我先看看 WLAN 开没开")), seen[kept].parts)
         assertTrue((seen[kept + 1].parts.first() as Part.Text).text.startsWith(AgentLoop.STEER_MARKER))
-        // 语言提示引的是插话里用户打的字,不带插话标记
         val hint = seen.runtimeState()
         assertTrue(hint, "latest message: \"不是 WLAN,是蓝牙\"" in hint)
         snapshot("p_steer_keeps_interrupted_reply", end, "main" to main)

@@ -11,7 +11,6 @@ import com.anztdree.anztdroid.ui.ToolLabels
 private val tools by lazy { knownTools() }
 private val labels by lazy { ToolLabels(tools) }
 
-/** 收起时优先显示需要用户处理的事项，运行中显示当前大阶段。 */
 internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = null): String? {
     if (origin != RunOrigin.Ui) return null
     val label = when (state) {
@@ -20,7 +19,6 @@ internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = n
         is TaskState.WaitingTakeover -> R.string.chip_take_over
         is TaskState.Held -> when {
             state.reason.queued -> return null
-            // 等手机座位仍在干活:和运行中一样
             state.reason.waitingSeat -> return stage?.compact ?: tr(R.string.task_running)
             state.reason == TaskGate.LOCKED -> R.string.task_wait_unlock
             state.reason.needsYou -> R.string.screens_needs_you
@@ -33,7 +31,6 @@ internal fun taskChip(origin: RunOrigin, state: TaskState, stage: TaskStage? = n
     return tr(label)
 }
 
-/** 没有旁白时展开卡片也能看懂当前动作；等模型时不沿用上一步的工具名。 */
 internal fun chipDetail(state: TaskState.Running, stage: TaskStage? = null): String {
     if (stage != null) return "${stage.ordinal} · ${stage.detail}"
     val tool = state.tool

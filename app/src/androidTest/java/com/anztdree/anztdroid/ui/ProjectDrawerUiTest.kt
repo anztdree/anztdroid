@@ -44,8 +44,6 @@ import com.anztdree.anztdroid.chat.ui.ChatWithDrawer
 import com.anztdree.anztdroid.chat.ui.TaskActions
 
 /**
- * 侧栏项目分组 UI 测试:新建项目并在其中发起对话、聊天页顶部显示项目胶囊、
- * 折叠/展开项目、重命名项目、以及删除项目时清理成员对话并保留独立对话。
  */
 @RunWith(AndroidJUnit4::class)
 class ProjectDrawerUiTest {
@@ -149,7 +147,6 @@ class ProjectDrawerUiTest {
         val vm = vm(projectImpact = ProjectDeleteImpact(conversations = 2, runningTasks = 1, schedules = 2))
         show(vm, drawerOpen = true)
 
-        // 展开/收起项目会隐藏和重新显示成员对话
         compose.onNode(hasTestTag("conversation-row") and hasText("成员聊天")).assertExists()
         compose.onNode(hasTestTag("project-header") and hasText("客户端")).performClick()
         compose.waitForIdle()
@@ -158,7 +155,6 @@ class ProjectDrawerUiTest {
         compose.waitForIdle()
         compose.onNode(hasTestTag("conversation-row") and hasText("成员聊天")).assertExists()
 
-        // 长按项目头重命名为「端侧内核」
         compose.onNode(hasTestTag("project-header") and hasText("客户端")).performTouchInput { longClick() }
         compose.onNodeWithTag("project-menu-rename").performClick()
         compose.onNodeWithTag("project-name-field").performTextReplacement("端侧内核")
@@ -166,7 +162,6 @@ class ProjectDrawerUiTest {
         compose.waitForIdle()
         compose.onNode(hasTestTag("project-header") and hasText("端侧内核")).assertExists()
 
-        // 长按项目头删除项目:确认弹窗写明影响并保留原有对话
         compose.onNode(hasTestTag("project-header") and hasText("端侧内核")).performTouchInput { longClick() }
         compose.onNodeWithTag("project-menu-delete").performClick()
         compose.onNodeWithTag("delete-project-body").assertExists()

@@ -24,7 +24,6 @@ import com.anztdree.anztdroid.ui.components.ValueTone
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import kotlinx.coroutines.launch
 
-/** 手机数据(短信、通话记录、联系人…)的权限:一键经内置助手全部授好;授不上的组照旧走 App 界面。 */
 @Composable
 fun PhoneDataSection() {
     val phoneData = (LocalContext.current.applicationContext as AnztdroidApp).phoneData

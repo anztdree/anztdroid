@@ -49,7 +49,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import kotlinx.coroutines.launch
 
-/** 设置 › MCP 服务器 › 自定义服务器:完整自定义 HTTP/SSE/stdio,含多请求头与折叠的高级数值项。 */
 @Composable
 fun McpCustomServerScreen(
     store: McpServerStore,
@@ -111,7 +110,6 @@ fun McpCustomServerScreen(
         } else {
             store.update(cfg).also {
                 if (it.isSuccess) {
-                    // 传输/认证切换时清掉不再适用的旧秘密,避免残留。
                     when {
                         cfg.transport == "stdio" -> {
                             store.setToken(cfg.id, null)

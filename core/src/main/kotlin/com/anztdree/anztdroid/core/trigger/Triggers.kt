@@ -8,7 +8,6 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** 计划是谁建的:用户手动、模型(schedule_task)、外部脚本(broadcast);只影响展示,出事能追溯。 */
 @Serializable
 enum class TriggerSource { User, Model, External }
 
@@ -18,42 +17,26 @@ data class TriggerDefinition(
     val threadId: String,
     val goal: String,
     val nextAtMs: Long,
-    /** null 是一次性；间隔触发会合并积压的时段，只补跑一次。 */
     val intervalMs: Long? = null,
-    /** 先在沙箱/网页里检查；检查成立才运行 [goal]。 */
     val conditionGoal: String? = null,
     val enabled: Boolean = true,
-    /** 到点后只在没有前台任务时执行；忙时看门狗稍后重查。 */
     val idleOnly: Boolean = false,
-    /** 上一次有效检查是否满足条件(冷却期内跳过的那次不算);用于只在状态变化时执行动作。 */
     val lastConditionMet: Boolean? = null,
-    /** 固定提醒原文；非空时到点直接送达，不启动模型。 */
     val reminderText: String? = null,
-    /** 按指定时区的当地钟点重复；空表示使用固定毫秒间隔或只运行一次。 */
     val calendarTime: String? = null,
     val calendarZone: String? = null,
     val calendarDays: List<Int> = emptyList(),
-    /** 有条件时:只在条件刚满足时执行(默认),或每次检查满足都执行。 */
     val notifyWhen: ConditionNotify = ConditionNotify.BecomesMet,
-    /** 两次派发动作之间至少隔这么久;冷却期内满足的推迟到冷却结束后再算。 */
     val cooldownMs: Long? = null,
-    /** 最近一次有效检查记下的关键值。 */
     val lastValue: String? = null,
-    /** 比较基准:上次派发动作时的值;从没派发过时是第一次检查到的值。 */
     val baselineValue: String? = null,
     val baselineAtMs: Long? = null,
-    /** 上次因条件满足而派发动作的那次检查的计划时间,冷却从这里算。 */
     val lastFiredAtMs: Long? = null,
-    /** 多钟点计划；单钟点仍只用 calendarTime，主文件兼容旧版，完整列表由宿主存入扩展状态。 */
     val calendarTimes: List<String> = emptyList(),
-    /** 计划是谁建的:用户手动 / 模型 / 外部脚本,只影响展示与追溯。 */
     val source: TriggerSource = TriggerSource.Model,
     /**
-     * 用户在计划编辑里预先同意这件计划拨打的唯一号码(规范写法,见 [normalizedCallNumber]);这件计划跑起来时拨它不再逐次确认,
-     * 拨别的号码照常要确认。只有用户在编辑界面能设;模型改了计划的目标或条件就清掉(见 ScheduleTask)。
      */
     val preauthorizedCallNumber: String? = null,
-    /** 模型任务允许执行的当地窗口；空表示随时执行。固定提醒和手动立即执行不受此限制。 */
     val executionWindowZone: String? = null,
     val executionWindows: List<ExecutionWindow> = emptyList(),
 ) {
@@ -71,7 +54,6 @@ data class TriggerDefinition(
 
     fun calendarClocks(): List<String> = calendarTimes.ifEmpty { listOfNotNull(calendarTime) }
 
-    /** 到点后的实际可执行时间；提醒不消耗模型，不被低价窗口推迟。 */
     fun executionAtOrAfter(atMs: Long): Long =
         if (executionWindows.isEmpty() || reminderText != null) atMs
         else nextExecutionWindowAt(executionWindows, executionWindowZone!!, atMs)
@@ -93,8 +75,6 @@ data class TriggerWindow(
 }
 
 /**
- * 这个计划在 [currentKey] 这一次之前已经接连失败了几次:从紧挨着的上一次往前数失败的,遇到送达了的或结果不明的就停;
- * 条件没满足而跳过的、还没出结果的不算数,也不打断。认不出 [currentKey] 时为 0。
  */
 fun failureStreakBefore(windows: List<TriggerWindow>, currentKey: String): Int {
     val current = windows.firstOrNull { it.key == currentKey } ?: return 0
@@ -109,17 +89,14 @@ fun failureStreakBefore(windows: List<TriggerWindow>, currentKey: String): Int {
     return streak
 }
 
-/** claimDue 必须把下次时间与待处理账本一起写入，返回后才可派发。 */
 interface TriggerStore {
     fun upsert(trigger: TriggerDefinition)
     fun get(id: String): TriggerDefinition?
     fun all(): List<TriggerDefinition>
     fun windows(): List<TriggerWindow>
     fun claimDue(nowMs: Long, eligible: (TriggerDefinition) -> Boolean = { true }): List<TriggerWindow>
-    /** 手动执行一次，不改变原来的下一次计划时间。 */
     fun claimNow(id: String, nowMs: Long): TriggerWindow?
     fun mark(key: String, state: TriggerWindowState, reason: String? = null): Boolean
-    /** 一次性任务只在结果确定送达后删除。 */
     fun retireDeliveredOneShots()
     fun remove(id: String)
 }
@@ -133,7 +110,6 @@ data class TriggerSnapshot(val triggers: List<TriggerDefinition>, val windows: L
         .toList()
 }
 
-/** 纯内存实现，文件实现沿用相同的状态转换。 */
 class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(), emptyList())) : TriggerStore {
     private val triggers = linkedMapOf<String, TriggerDefinition>()
     private val ledger = linkedMapOf<String, TriggerWindow>()
@@ -147,7 +123,6 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 
     @Synchronized override fun upsert(trigger: TriggerDefinition) { triggers[trigger.id] = trigger }
 
-    /** 保存编辑并终止旧条件检查的派发资格；已经开始的动作继续收尾。 */
     @Synchronized fun edit(trigger: TriggerDefinition): Boolean {
         val previous = triggers[trigger.id] ?: return false
         if (previous.conditionGoal != null) {
@@ -221,23 +196,17 @@ class MemoryTriggerStore(initial: TriggerSnapshot = TriggerSnapshot(emptyList(),
 }
 
 /**
- * 这个计划眼下这一次的时段已经记过账(认领过,跑过或正在跑):[TriggerStore.claimDue] 不会再认领它,两边的条件要一致。
- * 一次性计划认领后下次时间不往前走,就是这样;循环的计划认领时就换到下一个时段了。
  */
 fun TriggerDefinition.slotTaken(windows: List<TriggerWindow>): Boolean =
     windows.any { it.triggerId == id && it.dueAtMs == nextAtMs }
 
 /**
- * 计划页的开关能不能拨:已启用的总能暂停;已停用的看这次时段跑过没有,和 [TriggerEngine.setEnabled] 一致。
- * 一次性计划这次时段跑过就不能再开(要再跑得改时间或立即执行);手动运行只记在别的时段,不算占用。
  */
 fun TriggerDefinition.canToggle(windows: List<TriggerWindow>): Boolean = enabled || !slotTaken(windows)
 
-/** 以当地日历递进，跨夏令时仍保持同一钟点；不存在的钟点使用系统的向前调整规则。 */
 fun nextCalendarAt(time: String, zone: String, days: List<Int>, afterMs: Long): Long =
     nextCalendarAt(listOf(time), zone, days, afterMs)
 
-/** 同一天的多个时刻统一选下一次；夏令时跳时导致两个钟点落在同一瞬间时只派发一次。 */
 fun nextCalendarAt(times: List<String>, zone: String, days: List<Int>, afterMs: Long): Long {
     require(times.isNotEmpty())
     val localTimes = times.map(LocalTime::parse)
@@ -256,7 +225,6 @@ fun nextCalendarAt(times: List<String>, zone: String, days: List<Int>, afterMs: 
 
 private val CALENDAR_CLOCK: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
 
-/** UI 和模型共用的分钟钟点校验、去重与排序。 */
 fun normalizedCalendarTimes(times: List<String>): List<String> {
     require(times.isNotEmpty())
     return times.map { raw ->
@@ -266,7 +234,6 @@ fun normalizedCalendarTimes(times: List<String>): List<String> {
     }.distinct().sorted()
 }
 
-/** 修改下次时间时,日历计划也改用新钟点重复;保存与预览必须共用这份转换。 */
 fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     val local = calendarZone?.let { zone ->
         CALENDAR_CLOCK.format(Instant.ofEpochMilli(nextAtMs).atZone(ZoneId.of(zone)))
@@ -276,7 +243,6 @@ fun TriggerDefinition.rescheduledTo(nextAtMs: Long): TriggerDefinition {
     return copy(nextAtMs = nextAtMs, enabled = true, calendarTime = times.firstOrNull(), calendarTimes = times)
 }
 
-/** 编辑/创建时预览:首个不早于 [afterMs] 的触发也计入,再按计划自身的时区与重复规则递进。 */
 fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     if (count <= 0) return emptyList()
     val out = ArrayList<Long>(count)
@@ -309,10 +275,8 @@ fun upcoming(def: TriggerDefinition, afterMs: Long, count: Int): List<Long> {
     return out
 }
 
-/** 排期由宿主实现；核心负责先记账再派发，异常重启时不会重复执行已认领的时段。 */
 class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: (Long?) -> Unit,
     private val isIdle: () -> Boolean = { true }, private val idleRetryMs: Long = 60_000L,
-    /** 用户暂停了 anztdroid:到点的时段照样认领、记成「因暂停跳过」,不派发;恢复后不补跑。 */
     private val paused: PauseFlag = PauseFlag.Never,
     private val dispatch: (TriggerDefinition, TriggerWindow) -> Unit) {
     fun rearm(nowMs: Long) {
@@ -323,7 +287,6 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         val active = windows.filter { it.state == TriggerWindowState.Claimed ||
             it.state == TriggerWindowState.Dispatched || it.state == TriggerWindowState.ActionDispatched }
             .map { it.triggerId }.toSet()
-        // 时段已记过账的计划 claimDue 不会认领,不为它排闹钟:按到期时间排就是「马上响」,响了又认领不了,一直空转
         scheduleAlarm(store.all().filter { it.enabled && (it.id in active || !it.slotTaken(windows)) }.minOfOrNull {
             if (it.id in active) nowMs + idleRetryMs
             else {
@@ -334,8 +297,6 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
     }
 
     /**
-     * 暂停或恢复 [id];没有这个计划、或要恢复的计划这一次的时段已经记过账([slotTaken],认领过的一次性计划)时不改,返回 false:
-     * 恢复了也不会再跑,要再跑用改时间或立即执行(计划页对这种计划也不给开关)。
      */
     fun setEnabled(id: String, enabled: Boolean, nowMs: Long): Boolean {
         val trigger = store.get(id) ?: return false
@@ -345,7 +306,6 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
         return true
     }
 
-    /** 时区变化后,跟随设备旧时区的当地时间与自定义窗口重算到新时区;显式钉了其他时区(如 UTC 价格窗口)的不动。 */
     fun rezone(nowMs: Long, fromZone: String, toZone: ZoneId) {
         if (fromZone == toZone.id) return
         store.all().filter { (it.enabled && it.calendarTime != null && it.calendarZone == fromZone) ||
@@ -367,7 +327,6 @@ class TriggerEngine(private val store: TriggerStore, private val scheduleAlarm: 
 
     fun fire(nowMs: Long) {
         if (paused.paused()) {
-            // 暂停时不等空闲:等着的时段若留到恢复以后,就成了恢复时自动补跑的暗队列
             store.claimDue(nowMs) { it.executionAtOrAfter(nowMs) == nowMs }
                 .forEach { store.mark(it.key, TriggerWindowState.Skipped, PauseFlag.REASON) }
             rearm(nowMs)

@@ -29,30 +29,23 @@ import com.anztdree.anztdroid.voice.model.VoiceModelEnvironment
 import java.util.Locale
 
 /**
- * 换系统朗读用的引擎:先把引擎写进目录,写成了才把音色清回默认(音色名只在一个引擎里有效);
- * 写失败时引擎和音色都保持原样。重选当前引擎不动音色。
  */
 internal fun chooseSystemTtsEngine(tts: TtsSelectionController, settings: VoiceSettings, engine: String): Boolean {
     val changed = try {
         tts.setSystemEngine(engine)
     } catch (e: Exception) {
-        // 目录读不出、写不进(VoiceCatalogStore.commit 的检查)或系统朗读没登记:什么都不改
         return false
     }
     if (changed) settings.setVoice("")
     return changed
 }
 
-/** 引擎面板里每项的文字:同名的引擎后面带上包名,分得清是哪个。 */
 internal fun engineLabels(engines: List<SystemTtsEngineInfo>): Map<String, String> {
     val duplicated = engines.groupBy { it.label }.filterValues { it.size > 1 }.keys
     return engines.associate { it.packageName to if (it.label in duplicated) "${it.label} (${it.packageName})" else it.label }
 }
 
 /**
- * 内置系统朗读的「引擎」「音色」两行。引擎列手机上登记的语音合成引擎,音色列所选引擎已装好的音色,
- * 都在后台查,查不到时只给「默认」。行和面板只认公开接口给的名字,不对任何厂商的引擎特殊处理。
- * 给了 [onAudition] 时音色面板每项带试听按钮;播放归调用方,面板关掉时调 [onVoicesClosed] 让它停下。
  */
 @Composable
 internal fun SystemTtsRows(

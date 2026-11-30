@@ -25,7 +25,6 @@ import org.junit.runner.RunWith
 import java.io.File
 import java.util.UUID
 
-/** 空输入框可直接填推荐任务;已有草稿时,误触只会询问,明确确认后才替换。 */
 @RunWith(AndroidJUnit4::class)
 class ChatRecommendationTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

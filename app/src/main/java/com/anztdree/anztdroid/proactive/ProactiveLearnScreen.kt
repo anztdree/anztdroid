@@ -76,12 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 「anztdroid 知道了什么」里的各级页面。最上面是索引(栈是空的):每天、每周、每月各一行,话题、联系人、清除各一个入口。
- * 往下:某一天([Day])、某一周或某个月([Span])的句子;再往下是一句的依据([DayLine]、[SpanLine])和一句分段归纳
- * 那段时间的通知原文([Note])。
  *
- * 用稳定的东西认(哪一天、哪一周、哪一句、句子的 id),不用列表里的位置:下面的数据随时会变(重做、删除往上传、到期)。
- * 指的东西不在了就退回上一级([KnowData.valid]),删除也就不会落到「现在排在那个位置上的另一条」头上。
  */
 internal sealed interface KnowPage {
     data object Topics : KnowPage
@@ -89,18 +84,13 @@ internal sealed interface KnowPage {
     data object Clear : KnowPage
     data class Day(val day: Long) : KnowPage
     data class Span(val kind: SpanKind, val start: Long) : KnowPage
-    /** 当日归纳里的一句:看它依据的分段归纳。 */
     data class DayLine(val day: Long, val line: DigestLine) : KnowPage
-    /** 周、月归纳里的一句:看它出自哪几天、哪几周。 */
     data class SpanLine(val kind: SpanKind, val start: Long, val line: DigestLine) : KnowPage
-    /** 一句分段归纳:看它那段时间的通知原文。 */
     data class Note(val id: String) : KnowPage
 }
 
-/** 这一页存着的归纳(运行时那几条流此刻的值),和由它算出来的:索引上列哪些、某一页指的东西还在不在。 */
 internal class KnowData(
     val today: Long,
-    /** 现在能做新的归纳(总开关、「当日消息归纳」都开着,模型确认过):今天、本周、本月即使还没有东西也各占一行。 */
     val canMake: Boolean,
     val notes: List<DigestNote>,
     val days: List<DayDigest>,
@@ -115,11 +105,9 @@ internal class KnowData(
 
     fun span(kind: SpanKind, start: Long): SpanDigest? = spans(kind).firstOrNull { it.start == start }
 
-    /** 索引上「每天」列的日子,新的在前:有当日归纳的、还有分段归纳的(归纳还没做出来、或被删掉了,句子还在),能做时加上今天。 */
     fun dayKeys(): List<Long> =
         (days.map { it.day } + notes.map { it.day } + if (canMake) listOf(today) else emptyList()).distinct().sortedDescending()
 
-    /** 索引上「每周」「每月」列的,新的在前:存着的,能做时加上本周(本月)。 */
     fun spanKeys(kind: SpanKind): List<Long> =
         (spans(kind).map { it.start } + if (canMake) listOf(current(kind)) else emptyList()).distinct().sortedDescending()
 
@@ -133,7 +121,6 @@ internal class KnowData(
     }
 }
 
-/** 各级页面都要用的那些:数据、怎么起名字、怎么写日期、往下一级和回上一级。 */
 private class KnowUi(
     val runtime: ProactiveRuntime,
     val data: KnowData,
@@ -144,13 +131,11 @@ private class KnowUi(
     val monthText: (Long) -> String,
     val dateFormat: java.text.DateFormat,
     val timeFormat: java.text.DateFormat,
-    /** 「归纳到现在」这会儿点了也做不了的原因;做得了为 null。 */
     val blockedNote: String?,
     val listState: (KnowPage) -> LazyListState,
     val open: (KnowPage) -> Unit,
     val up: () -> Unit,
 ) {
-    /** 一个月的归纳管的是结束在这个月的那几周,和日历上的月份差几天:把实际管到的日子写出来。 */
     fun cover(month: Long): String = DigestPool.monthCover(month).let { "${dayText(it.first)} – ${dayText(it.last)}" }
 
     fun spanName(kind: SpanKind, start: Long): String =
@@ -168,13 +153,7 @@ private class KnowUi(
 }
 
 /**
- * 主动能力 ›「anztdroid 知道了什么」:归纳出的内容,和它们的删除。分几级([KnowPage]):先是一页索引,点进去才列句子,
- * 再点一句看它是照着什么写的。设置都在上一页([ProactiveScreen]);这里不看开关也照样显示存着的东西(关着时东西还留着),
- * 只有「归纳到现在」那几行要开着、模型确认过才给。
- * 句子、概述、话题名、名字、通知原文都来自别处(模型照着通知写的、通知里的),一律当普通文字显示。
  *
- * 存着的东西能有几百行(一天几十上百句分段归纳,话题、联系人各几百个):索引页只有十几行,长的列表都在下一级,
- * 一行一项按需渲染([LazyPage]、[card])。
  */
 @Composable
 fun ProactiveLearnScreen(onBack: () -> Unit) {
@@ -199,7 +178,6 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
     val contacts = contactsView.contacts
     var editRelation by remember { mutableStateOf<ObservedContact?>(null) }
     var merging by remember { mutableStateOf<ObservedTopic?>(null) }
-    // 模型配置和用量账本只在主动能力开着时才碰(和主动能力页一样);话题和删除关着时也能用
     var usageTick by remember { mutableStateOf(0) }
     val budgetOut = remember(enabled, state, limit, usageTick) {
         if (!enabled) false else runtime.triageUsage().let { (tokens, calls) ->
@@ -216,7 +194,6 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
     LaunchedEffect(enabled, consent, targetRead) { target = if (enabled) runtime.triageTarget() else null }
     LifecycleResumeEffect(Unit) {
         targetRead++
-        // 打开(回到)本页时读出话题池并整理一遍
         runtime.onLearn { open() }
         onPauseOrDispose {}
     }
@@ -231,28 +208,23 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
     fun label(pkg: String) = labels[pkg] ?: pkg
     val dateFormat = remember { android.text.format.DateFormat.getMediumDateFormat(context) }
     val timeFormat = remember { android.text.format.DateFormat.getTimeFormat(context) }
-    // 「11月9日」「2026年11月」:按系统语言和历法的写法(系统自己的格式器,不拿它的写法去喂别的格式器)
     val dayFormat = remember { android.icu.text.DateFormat.getInstanceForSkeleton("MMMd", java.util.Locale.getDefault()) }
     val monthFormat = remember { android.icu.text.DateFormat.getInstanceForSkeleton("yMMMM", java.util.Locale.getDefault()) }
     fun dayText(epochDay: Long): String = dayFormat.format(java.util.Date(java.time.LocalDate.ofEpochDay(epochDay).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()))
     fun monthText(epochDay: Long): String = monthFormat.format(java.util.Date(java.time.LocalDate.ofEpochDay(epochDay).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()))
     val gate = TriageGate.of(enabled, consent, target)
-    // 已经归纳出的东西关了开关也还留着(只是不再做新的)。「归纳到现在」那几行只在真能做的时候给
     val canMake = enabled && digestOn && gate == TriageGate.Ready
     val blockedNote = makeBlocked(budgetOut, state.status)?.let { stringResource(it) }
     val today = java.time.LocalDate.now().toEpochDay()
     val data = remember(today, canMake, notes, days, weeks, months) { KnowData(today, canMake, notes, days, weeks, months) }
 
-    // 一级一级往下走的栈(空的是索引)。指的东西不在了的那几级不显示,并从栈里去掉
     var stack by remember { mutableStateOf(listOf<KnowPage>()) }
     val shown = stack.dropLastWhile { !data.valid(it) }
     LaunchedEffect(shown, stack) { if (shown != stack) stack = shown }
-    // 各级页面滚到哪儿了:从下一级回来时还在原处;那一级从栈里出去了就不留
     val indexScroll = rememberScrollState()
     val listStates = remember { HashMap<KnowPage, LazyListState>() }
     LaunchedEffect(shown) { listStates.keys.retainAll(shown.toSet()) }
     val up = { if (shown.isEmpty()) onBack() else stack = shown.dropLast(1) }
-    // 返回先退回上一级,到索引了才离开这一页
     BackHandler(onBack = up)
     var moreDays by remember { mutableStateOf(false) }
     var moreWeeks by remember { mutableStateOf(false) }
@@ -299,7 +271,6 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
         )
     }
     editRelation?.let { c ->
-        // 关系由用户设:列出几种关系和「不确定」;「交回给 anztdroid 判断」是清掉用户设的
         AnztdroidDialog(
             onDismissRequest = { editRelation = null },
             title = { Text(stringResource(R.string.proactive_learn_relation_title, c.name)) },
@@ -319,16 +290,10 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
                     }
                 }
             },
-            // 点一项就设好并关掉,所以只有「取消」一个按钮。它要放在 confirmButton 上:AnztdroidDialog 总会画出那一格,
-            // 放在 dismissButton 上的话旁边会多出一个没有字的蓝色按钮(和「应用访问」里改分类的弹窗同一个写法)
             confirmButton = { TextButton({ editRelation = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
     merging?.let { t ->
-        // 把这个话题并进另一个:列出其他话题(名字像的排在前面),点一个就并好并关掉。并了分不开,弹窗里写明。
-        // 话题可以有几百个:列表限高、能滚。
-        // 先后只在弹窗打开时排一次:开着的时候话题池会变(来了一批归纳、有通知被点开),跟着重排的话,
-        // 手指落下去的那一行可能已经换成了别的话题,而点一下就并了、分不开。中途没了的话题从列表里去掉
         val order = remember(t.id) { TopicPool.mergeCandidates(t, topics, System.currentTimeMillis()).map { it.id } }
         val others = remember(order, topics) { topics.associateBy { it.id }.let { now -> order.mapNotNull(now::get) } }
         AnztdroidDialog(
@@ -347,7 +312,6 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
                     }
                 }
             },
-            // 只有「取消」一个按钮,放在 confirmButton 上(同上面改关系的弹窗)
             confirmButton = { TextButton({ merging = null }) { Text(stringResource(R.string.cancel)) } },
         )
     }
@@ -367,9 +331,7 @@ fun ProactiveLearnScreen(onBack: () -> Unit) {
     }
 }
 
-// ---- 页面的骨架:长列表一行一项按需渲染 ----
 
-/** 带返回的顶栏下面一个按需渲染的列表(和 [PageScaffold] 一样的留白,只是不一次把所有行都画出来)。 */
 @Composable
 private fun LazyPage(title: String, onBack: () -> Unit, state: LazyListState, content: LazyListScope.() -> Unit) {
     PageBackground {
@@ -385,13 +347,11 @@ private fun LazyPage(title: String, onBack: () -> Unit, state: LazyListState, co
     }
 }
 
-/** 一张卡片里的各项:行([row],有分隔线)和说明([note],没有)。 */
 private class CardRows {
     class Entry(val key: String?, val isRow: Boolean, val content: @Composable (first: Boolean) -> Unit)
 
     val entries = ArrayList<Entry>()
 
-    /** [key]:这一行指的东西(句子的 id 之类),列表变了它也认得出是同一行;没有就按位置。[first]:它前面这张卡里还没有别的行。 */
     fun row(key: String? = null, content: @Composable (first: Boolean) -> Unit) {
         entries += Entry(key, true, content)
     }
@@ -401,7 +361,6 @@ private class CardRows {
     }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
 private fun cardRowShape(i: Int, n: Int): RoundedCornerShape {
     val r = AnztdroidRadius.Card
     return RoundedCornerShape(
@@ -411,8 +370,6 @@ private fun cardRowShape(i: Int, n: Int): RoundedCornerShape {
 }
 
 /**
- * 懒加载列表里的一张分组卡片([GroupCard] 的样子,拆成一行一项)。[id] 在这一页里不能重复。
- * 列表里的 key 重了会崩,所以行自己带的 key 万一重了(存着的数据里有两个一样的 id)就退回按位置。
  */
 private fun LazyListScope.card(id: String, build: CardRows.() -> Unit) {
     val entries = CardRows().apply(build).entries
@@ -432,9 +389,7 @@ private fun LazyListScope.label(id: String, text: @Composable () -> String) {
     item(key = "label:$id", contentType = 2) { GroupLabel(text()) }
 }
 
-// ---- 索引 ----
 
-/** 一份归纳在索引上的那一行小字:有概述写概述;没有(老的、被清掉了)写「几句 · 哪些 App」;一句都没有的写 [empty]。 */
 @Composable
 private fun digestSub(ui: KnowUi, brief: String, lines: List<DigestLine>, empty: Int): String = when {
     lines.isEmpty() -> stringResource(empty)
@@ -478,7 +433,6 @@ private fun spanSub(ui: KnowUi, kind: SpanKind, start: Long): String {
     }
 }
 
-/** 索引上先列几行,更早的点一下再展开(每天最多三十多行、每周二十多行,不必懒加载,但也不必一上来全摆出来)。 */
 private const val INDEX_DAYS = 7
 private const val INDEX_WEEKS = 4
 private const val INDEX_MONTHS = 3
@@ -530,7 +484,6 @@ private fun IndexPage(
     }
 }
 
-// ---- 某一天:当日归纳的句子,和这一天的分段归纳 ----
 
 @Composable
 private fun DayPage(ui: KnowUi, page: KnowPage.Day) {
@@ -546,11 +499,9 @@ private fun DayPage(ui: KnowUi, page: KnowPage.Day) {
             d?.lines?.forEach { line ->
                 row { first -> ListRow(null, line.text, ui.apps(line), first = first, onClick = { ui.open(KnowPage.DayLine(day, line)) }) { RowChevron() } }
             }
-            // 这一天的句子太多、没能全放进去的:说出来,这一份不是照着全部写的
             if (d != null && d.leftOut > 0) note { EmptyNote(stringResource(R.string.proactive_learn_left_out, d.leftOut)) }
             if (canMake) row { first ->
                 val made = d?.let { stringResource(R.string.proactive_learn_day_made, ui.timeFormat.format(java.util.Date(it.madeAtMs))) }
-                // 预算用完了之类:点了也发不出去,写明原因,不给按钮(照样能点的话,点了没有任何反应)
                 ListRow(
                     null, stringResource(R.string.proactive_learn_day_make), ui.blockedNote ?: made, first = first,
                     onClick = if (ui.blockedNote != null) null else ({ ui.runtime.onLearn { digestToday() } }),
@@ -576,7 +527,6 @@ private fun DayPage(ui: KnowUi, page: KnowPage.Day) {
     }
 }
 
-/** 一句分段归纳:点开看它那段时间的通知原文;右边删掉。 */
 @Composable
 private fun NoteRow(ui: KnowUi, n: DigestNote, first: Boolean) {
     ListRow(null, n.text, ui.noteSub(n), first = first, onClick = { ui.open(KnowPage.Note(n.id)) }) {
@@ -584,7 +534,6 @@ private fun NoteRow(ui: KnowUi, n: DigestNote, first: Boolean) {
     }
 }
 
-// ---- 某一周、某个月 ----
 
 @Composable
 private fun SpanPage(ui: KnowUi, page: KnowPage.Span) {
@@ -603,7 +552,6 @@ private fun SpanPage(ui: KnowUi, page: KnowPage.Span) {
         card("digest") {
             spanNote(d, (kind to start) in ui.removedSpans, kind, canMake)?.let { text -> note { EmptyNote(stringResource(text)) } }
             d?.lines?.forEach { line ->
-                // 一句下面写它是哪几天的(周归纳)、来自哪些 App
                 val sub = ((if (isWeek) line.days.sorted().map(ui.dayText) else emptyList()) + line.apps.map(ui.label)).joinToString(" · ")
                 row { first -> ListRow(null, line.text, sub, first = first, onClick = { ui.open(KnowPage.SpanLine(kind, start, line)) }) { RowChevron() } }
             }
@@ -627,7 +575,6 @@ private fun SpanPage(ui: KnowUi, page: KnowPage.Span) {
                 ListRow(null, stringResource(R.string.proactive_learn_delete), first = first, onClick = { ui.runtime.onLearn { deleteSpan(kind, start) } })
             }
         }
-        // 这一周的各天(这个月的各周):这一份还没做出来的时候,从这里也看得到这段时间里已经有的东西
         if (isWeek) {
             val inWeek = ui.data.dayKeys().filter { DigestPool.weekOf(it) == start }
             if (inWeek.isNotEmpty()) {
@@ -656,9 +603,7 @@ private fun SpanPage(ui: KnowUi, page: KnowPage.Span) {
     }
 }
 
-// ---- 一句的依据 ----
 
-/** 当日归纳里的一句是照着哪几句分段归纳写的(句子上记着它们的 id;分段归纳只留八天,过期的、删掉的说个数)。 */
 @Composable
 private fun DayLinePage(ui: KnowUi, page: KnowPage.DayLine) {
     val line = page.line
@@ -677,8 +622,6 @@ private fun DayLinePage(ui: KnowUi, page: KnowPage.DayLine) {
 }
 
 /**
- * 周、月归纳里的一句出自哪几天、哪几周:句子上只记到「哪几天(哪几周)」,没记是其中哪一句,所以点开是去那一天(那一周)的页面。
- * 那一份已经到期或删掉了的只写一句,不能点。
  */
 @Composable
 private fun SpanLinePage(ui: KnowUi, page: KnowPage.SpanLine) {
@@ -714,8 +657,6 @@ private fun SpanLinePage(ui: KnowUi, page: KnowPage.SpanLine) {
 }
 
 /**
- * 一句分段归纳是照着哪些通知写的。句子只记了 App、会话名和起止时间,所以列的是那个会话(没记会话名的是那个 App)
- * 在那段时间里还存着的通知,可能比当时依据的多几段。原文只留两天:没有了的时候说清是到期了、开关关着被删了,还是读不出来。
  */
 @Composable
 private fun NotePage(ui: KnowUi, page: KnowPage.Note) {
@@ -742,7 +683,6 @@ private fun NotePage(ui: KnowUi, page: KnowPage.Note) {
                     }
                     r.entries.forEach { e ->
                         row { first ->
-                            // 句子没记会话名的:这几段可能来自好几个会话,把各自的会话名写出来
                             val chat = e.title.takeIf { n.title == null && it.isNotBlank() }
                             ListRow(null, e.text, listOfNotNull(chat, e.sender, ui.timeFormat.format(java.util.Date(e.atMs))).joinToString(" · "), first = first)
                         }
@@ -753,13 +693,10 @@ private fun NotePage(ui: KnowUi, page: KnowPage.Note) {
     }
 }
 
-// ---- 话题、联系人、清除 ----
 
 @Composable
 private fun TopicsPage(ui: KnowUi, topics: List<ObservedTopic>, level: LearnLevel, storeUnavailable: Boolean, onMerge: (ObservedTopic) -> Unit) {
-    // 只有一个话题时没有可并的对象,不给「并入」
     val merge: ((ObservedTopic) -> Unit)? = if (topics.size > 1) onMerge else null
-    // 几天算已确立跟着激进程度走。只在话题变了的时候重排,不是每次重组都排一遍
     val (sure, unsure) = remember(topics, level) {
         val now = System.currentTimeMillis()
         topics.sortedByDescending { it.score(now) }.partition { level.established(it) }
@@ -812,9 +749,7 @@ private fun ClearPage(
 ) {
     PageScaffold(stringResource(R.string.proactive_know_clear), ui.up) {
         GroupCard {
-            // 「清空全部」一直在:页面上什么都没列出来时也可能有东西——哪一份存盘读不出来的时候,它只能靠清空删掉(见 StoreCodec)
             ListRow(null, stringResource(R.string.proactive_learn_clear_all), first = true, onClick = onClearAll)
-            // 清掉某个 App 的:有话题证据、有联系人,或各级归纳里有它的句子的 App 都列出来
             clearable.forEach { pkg ->
                 ListRow(null, stringResource(R.string.proactive_learn_clear_app, ui.label(pkg)), onClick = { onClearApp(pkg) })
             }
@@ -836,13 +771,11 @@ private fun ClearPage(
     }
 }
 
-/** 一个话题:名字(纯文字)、种类、哪些 App 在几天里印证过、上次出现、点开/划掉几次;右边删掉。 */
 @Composable
 private fun TopicRow(
     t: ObservedTopic, first: Boolean, label: (String) -> String, dateFormat: java.text.DateFormat, onMerge: (() -> Unit)?, onDelete: () -> Unit,
 ) {
     val apps = t.evidence.keys.joinToString(", ", transform = label)
-    // 话题名按纯文字显示;敏感的在后面加一个纯文字的小标记
     ListRow(
         null, if (t.sensitive) t.label + " · " + stringResource(R.string.proactive_learn_sensitive_tag) else t.label,
         stringResource(R.string.proactive_learn_topic_detail, stringResource(kindLabel(t.kind)), apps, t.days, dateFormat.format(java.util.Date(t.lastSeenMs))),
@@ -857,8 +790,6 @@ private fun TopicRow(
 }
 
 /**
- * 一个联系人:名字(纯文字)、类型、哪个 App、关系(猜的标「猜测」,用户设的标「你设定的」)、出现过几天、上次出现;
- * 下一行是连着的话题。右边改关系、删掉。
  */
 @Composable
 private fun ContactRow(
@@ -910,9 +841,6 @@ private fun kindLabel(k: TopicKind): Int = when (k) {
 }
 
 /**
- * 「清空来自它的」列哪些 App:话题上有它的证据、有它的联系人,分段归纳、当日(周、月)归纳里有依据过它的句子,
- * 某一份归纳的概述是照着它的句子写的(概述还在时才算;分段归纳到期之后,它可能只剩在概述里),
- * 或者还留着它的通知原文([raw])——刚来了几条通知、还没归纳出任何东西的 App 只有原文,不列它就只能全部清空。
  */
 internal fun clearableApps(
     topics: List<com.anztdree.anztdroid.core.proactive.ObservedTopic>,
@@ -925,7 +853,6 @@ internal fun clearableApps(
     topics.forEach { addAll(it.evidence.keys) }
     contacts.forEach { add(it.packageName) }
     notes.forEach { add(it.packageName) }
-    // 概述清掉之后来源记录可能还留着:只在概述还有字时才算,不然列出来的 App 其实已经没东西可清
     days.forEach { d ->
         d.lines.forEach { addAll(it.apps) }
         if (d.brief.isNotEmpty()) addAll(d.briefApps)
@@ -938,19 +865,15 @@ internal fun clearableApps(
 }
 
 /**
- * 某一天的页面上,当日归纳那张卡片顶上的一句说明;不用说为 null(有句子)。页面上写的要是真的:
- * 说「会自动归纳」「点下面这一行」的那几句,只在现在真能做([canMake]:总开关、「当日消息归纳」都开着,模型确认过)时才用。
  */
 internal fun dayNote(digest: DayDigest?, removed: Boolean, isToday: Boolean, canMake: Boolean): Int? = when {
     digest != null -> if (digest.lines.isEmpty()) R.string.proactive_learn_day_nothing else null
-    // 被删掉的:不会再自动做了。今天的在能做的时候可以点下面那一行做回来
     removed -> if (isToday && canMake) R.string.proactive_learn_span_removed else R.string.proactive_know_removed
     !canMake -> R.string.proactive_learn_empty
     isToday -> R.string.proactive_learn_day_none
     else -> R.string.proactive_know_day_pending
 }
 
-/** 某一周(某个月)的页面上,那张卡片顶上的一句说明;[canMake] 是「这是本周(本月),而且现在能做」。 */
 internal fun spanNote(digest: SpanDigest?, removed: Boolean, kind: SpanKind, canMake: Boolean): Int? = when {
     digest != null -> if (digest.lines.isEmpty()) R.string.proactive_learn_span_nothing else null
     removed -> if (canMake) R.string.proactive_learn_span_removed else R.string.proactive_know_removed
@@ -960,9 +883,6 @@ internal fun spanNote(digest: SpanDigest?, removed: Boolean, kind: SpanKind, can
 }
 
 /**
- * 手动「归纳到现在」这会儿为什么做不了(要显示的那句话);做得了为 null。
- * 预算用完了——按账本算出来的([budgetOut]),或者请求时被拒、执行器记着今天不再发([LearnStatus.BudgetUsedUp]);
- * 「应用访问」设置读不出来、整个停着。这些时候点了按钮也不会发请求,页面要说出来而不是没有反应。
  */
 internal fun makeBlocked(budgetOut: Boolean, status: LearnStatus): Int? = when {
     status == LearnStatus.Suspended -> R.string.proactive_status_access

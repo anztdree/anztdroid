@@ -341,7 +341,6 @@ class VoiceCatalogViewModelTest {
         assertEquals("hello mika", vm.transcripts.value[fp])
     }
 
-    /** 非实时识别的录音会话:电平和结果由测试推送,记录被 release / cancel 了几次。 */
     private class RecordingSession : SpeechSession {
         val events_ = kotlinx.coroutines.flow.MutableSharedFlow<SpeechEvent>()
         override val events: Flow<SpeechEvent> = kotlinx.coroutines.flow.channelFlow {

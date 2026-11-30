@@ -28,66 +28,62 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.settings.ui.models.use
 
-/** 许可证页上第三方组件的数据;与仓库 licenses/THIRD_PARTY_NOTICES.md 的条目一一对应(LicensesTest 核对)。 */
 object Licenses {
     data class Entry(val name: String, val license: String, val note: String)
 
     const val GPL_SOURCE_OFFER =
-        "PRoot(GPL-2.0-or-later)与 talloc(LGPL-3.0-or-later)以独立程序的形式随 anztdroid 安装包发布,anztdroid 不链接它们。" +
-            "它们的完整源码、anztdroid 打的补丁和编译脚本随每个版本放在 anztdroid 的发布页,文件名 mika-<版本>-gpl-sources.tar.gz;" +
-            "源码仓库的 tools/sandbox/ 里也有源码地址、校验值、补丁与编译脚本,可以自己重新编译。"
+        "PRoot (GPL-2.0-or-later) dan talloc (LGPL-3.0-or-later) disertakan sebagai program terpisah di dalam paket instalasi anztdroid; anztdroid tidak menautkannya." +
+            "Kode sumber lengkapnya, patch anztdroid, dan skrip kompilasinya tersedia di halaman rilis proyek upstream (Mika), dengan nama berkas mika-<versi>-gpl-sources.tar.gz;" +
+            "alamat sumber, nilai checksum, patch, dan skrip kompilasi juga ada di folder tools/sandbox/ pada repositori sumber, sehingga bisa dikompilasi ulang sendiri."
 
     const val RUNTIME_NOTE =
-        "运行 Python、Node 等程序用的系统随 anztdroid 安装包发布,来自 Alpine Linux 3.22,下面逐个列出其中的软件包与许可证。" +
-            "其中 GPL、LGPL、MPL 软件包的源码(Alpine 的构建配方与上游源码)同样放在 mika-<版本>-gpl-sources.tar.gz 里。"
+        "Sistem untuk menjalankan Python, Node, dan program lain disertakan di dalam paket instalasi anztdroid, berasal dari Alpine Linux 3.22; daftar paket dan lisensinya ada di bawah." +
+            "Kode sumber paket berlisensi GPL, LGPL, dan MPL (resep build Alpine dan sumber upstreamnya) juga tersedia di berkas mika-<versi>-gpl-sources.tar.gz pada rilis upstream."
 
-    /** 自带运行环境里的软件包(assets/runtime/packages.json,由 tools/sandbox/build-runtime.py 生成)。 */
     fun runtimePackages(json: String): List<Entry> =
         Json.parseToJsonElement(json).jsonObject.getValue("packages").jsonArray.map { e ->
             val o = e.jsonObject
             fun f(k: String) = o[k]?.jsonPrimitive?.content.orEmpty()
-            Entry(f("name"), f("license"), "版本 ${f("version")}。${f("url")}")
+            Entry(f("name"), f("license"), "Versi ${f("version")}. ${f("url")}")
         }
 
     val ENTRIES = listOf(
-        Entry("anztdroid", "Apache-2.0", "anztdroid 本身,包括运行环境的启动器、其中的 mika 命令与技能脚本。许可证全文见本页顶上。"),
-        Entry("PRoot", "GPL-2.0-or-later", "运行 Python、Node 等程序用的环境,版本 5.4.0,打了一个补丁(PRoot 退出时结束所有子进程)。$GPL_SOURCE_OFFER"),
-        Entry("talloc", "LGPL-3.0-or-later", "版本 2.4.3,未修改,静态链接进 PRoot 程序。可用 tools/sandbox/ 的源码与脚本重新链接。"),
-        Entry("Apache Commons Compress", "Apache-2.0", "首次启动时解包自带的运行环境。Copyright 2002-2025 The Apache Software Foundation."),
-        Entry("Apache Commons Codec", "Apache-2.0", "Apache Commons Compress 的依赖。Copyright 2002-2025 The Apache Software Foundation."),
-        Entry("Apache Commons IO", "Apache-2.0", "Apache Commons Compress 的依赖。Copyright 2002-2025 The Apache Software Foundation."),
-        Entry("Apache Commons Lang", "Apache-2.0", "Apache Commons Compress 的依赖。Copyright 2001-2025 The Apache Software Foundation."),
-        Entry("Kotlin 标准库", "Apache-2.0", "kotlin-stdlib 2.1.20 等,以及 JetBrains annotations 23.0.0。https://kotlinlang.org/"),
-        Entry("kotlinx.coroutines", "Apache-2.0", "版本 1.9.0。https://github.com/Kotlin/kotlinx.coroutines"),
-        Entry("kotlinx.serialization", "Apache-2.0", "版本 1.7.3。https://github.com/Kotlin/kotlinx.serialization"),
-        Entry("OpenTelemetry", "Apache-2.0", "详细 Trace 的 OTLP 消息定义。 https://opentelemetry.io/"),
-        Entry("Protocol Buffers", "BSD-3-Clause", "详细 Trace 的 Protobuf 编码。 https://protobuf.dev/"),
-        Entry("OkHttp", "Apache-2.0", "版本 4.12.0,用于访问模型接口。https://square.github.io/okhttp/"),
-        Entry("Okio", "Apache-2.0", "版本 3.6.0,OkHttp 的依赖。https://github.com/square/okio/"),
-        Entry("AndroidX(含 Jetpack Compose)", "Apache-2.0", "Compose 1.7.6、Material3 1.3.1、Activity 1.9.3、Lifecycle 2.8.3、Core 1.13.1、WebKit 1.12.1 等界面与系统组件库。https://developer.android.com/jetpack/androidx"),
-        Entry("Guava ListenableFuture(由 AndroidX 库引入)", "Apache-2.0", "listenablefuture 1.0。https://github.com/google/guava"),
-        Entry("scrcpy", "Apache-2.0", "以 shell 身份取得系统上下文的做法仿照 scrcpy,相关源文件头部保留出处。"),
-        Entry("通话功能（calls/）实现", "Apache-2.0", "通话功能（拨号、接听、挂断、AI 接听、人工接管、PCM 音频桥、实时语音客户端）按 Apache-2.0 许可并入;实时语音经火山引擎（Volcengine）的 WebSocket 接口。"),
-        Entry("Alpine Linux", "各软件包各自的许可证", RUNTIME_NOTE),
-        Entry("XZ for Java", "0BSD", "版本 1.10,首次启动时解压自带的运行环境。https://tukaani.org/xz/java.html"),
-        Entry("ZXing", "Apache-2.0", "版本 3.5.3,在本机生成微信绑定二维码。https://github.com/zxing/zxing"),
-        Entry("commonmark-java", "BSD-2-Clause", "版本 0.30.1(含表格、删除线扩展),把回答里的 Markdown 解析成结构后显示。Copyright (c) 2015, Atlassian Pty Ltd. https://github.com/commonmark/commonmark-java"),
-        Entry("xterm.js", "MIT", "版本 5.5.0(及 @xterm/addon-fit 0.10.0),用户终端页的终端仿真器。https://github.com/xtermjs/xterm.js"),
-        Entry("Shizuku API", "Apache-2.0", "版本 13.1.5(api 与 provider),仅在设备已安装、启动并授权 Shizuku 时按官方 API 绑定本地助手服务。https://github.com/RikkaApps/Shizuku-API"),
-        Entry("MCP 服务品牌 logo（mcp/mcp-logos.json）", "CC0 1.0", "服务目录/列表/管理页的品牌轮廓图标字形本体为 CC0 1.0;各品牌标志仍归各自品牌所有,仅用于「可连接的服务」标识。"),
-        Entry("MCP 服务品牌 logo 补充集（mcp/mcp-logos.json）", "MIT", "Lobe Icons 版本 1.106.0,补上前一项没有的 AI/搜索服务单色标志。Copyright (c) 2023 LobeHub. https://github.com/lobehub/lobe-icons"),
-        Entry("sherpa-onnx", "Apache-2.0", "版本 2.0.3(静态链接 ONNX Runtime 的 AAR,只带 arm64-v8a),本机离线语音识别。https://github.com/k2-fsa/sherpa-onnx"),
-        Entry("ONNX Runtime", "MIT", "由 sherpa-onnx 静态链接,离线识别的推理引擎。Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime"),
-        Entry("SenseVoice Small(离线识别语音包)", "FunASR Model License 1.1", "不随安装包发布,下载语音包后存在手机上。FunAudioLLM(阿里巴巴集团通义实验室)。https://github.com/FunAudioLLM/SenseVoice"),
-        Entry("Dolphin Base(离线识别语音包)", "Apache-2.0", "不随安装包发布,下载语音包后存在手机上。Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin"),
-        Entry("Whisper(离线识别语音包)", "MIT", "不随安装包发布,下载语音包后存在手机上。Copyright (c) 2022 OpenAI. https://github.com/openai/whisper"),
-        Entry("models.dev", "MIT", "内置的模型资料(上下文、看图、工具调用、思考)由它的数据生成。Copyright (c) 2025 models.dev. https://models.dev"),
+        Entry("anztdroid", "Apache-2.0", "anztdroid sendiri, termasuk peluncur lingkungan runtime, perintah anztdroid di dalamnya, dan skrip skill. Teks lengkap lisensi ada di bagian atas halaman ini."),
+        Entry("PRoot", "GPL-2.0-or-later", "Lingkungan untuk menjalankan Python, Node, dan program lain; versi 5.4.0 dengan satu patch (mengakhiri semua proses anak saat PRoot keluar). $GPL_SOURCE_OFFER"),
+        Entry("talloc", "LGPL-3.0-or-later", "Versi 2.4.3, tanpa perubahan, ditautkan statis ke dalam program PRoot. Bisa ditautkan ulang dengan sumber dan skrip dari tools/sandbox/."),
+        Entry("Apache Commons Compress", "Apache-2.0", "Membongkar lingkungan runtime bawaan saat pertama kali dijalankan. Copyright 2002-2025 The Apache Software Foundation."),
+        Entry("Apache Commons Codec", "Apache-2.0", "Dependensi Apache Commons Compress. Copyright 2002-2025 The Apache Software Foundation."),
+        Entry("Apache Commons IO", "Apache-2.0", "Dependensi Apache Commons Compress. Copyright 2002-2025 The Apache Software Foundation."),
+        Entry("Apache Commons Lang", "Apache-2.0", "Dependensi Apache Commons Compress. Copyright 2001-2025 The Apache Software Foundation."),
+        Entry("Kotlin Standard Library", "Apache-2.0", "kotlin-stdlib 2.1.20 dan lainnya, serta JetBrains annotations 23.0.0. https://kotlinlang.org/"),
+        Entry("kotlinx.coroutines", "Apache-2.0", "Versi 1.9.0. https://github.com/Kotlin/kotlinx.coroutines"),
+        Entry("kotlinx.serialization", "Apache-2.0", "Versi 1.7.3. https://github.com/Kotlin/kotlinx.serialization"),
+        Entry("OpenTelemetry", "Apache-2.0", "Definisi pesan OTLP untuk trace terperinci. https://opentelemetry.io/"),
+        Entry("Protocol Buffers", "BSD-3-Clause", "Encoding Protobuf untuk trace terperinci. https://protobuf.dev/"),
+        Entry("OkHttp", "Apache-2.0", "Versi 4.12.0, untuk mengakses API model. https://square.github.io/okhttp/"),
+        Entry("Okio", "Apache-2.0", "Versi 3.6.0, dependensi OkHttp. https://github.com/square/okio/"),
+        Entry("AndroidX (termasuk Jetpack Compose)", "Apache-2.0", "Compose 1.7.6, Material3 1.3.1, Activity 1.9.3, Lifecycle 2.8.3, Core 1.13.1, WebKit 1.12.1, dan pustaka komponen UI serta sistem lainnya. https://developer.android.com/jetpack/androidx"),
+        Entry("Guava ListenableFuture (dibawa oleh AndroidX)", "Apache-2.0", "listenablefuture 1.0. https://github.com/google/guava"),
+        Entry("scrcpy", "Apache-2.0", "Cara mengambil konteks sistem sebagai shell meniru scrcpy; sumber berkas terkait mencantumkan asalnya di kepala berkas."),
+        Entry("Implementasi panggilan (calls/)", "Apache-2.0", "Fitur panggilan (memanggil, menjawab, mengakhiri, AI menjawab, ambil alih manual, jembatan audio PCM, klien suara realtime) digabungkan di bawah lisensi Apache-2.0; suara realtime lewat antarmuka WebSocket Volcengine."),
+        Entry("Alpine Linux", "Lisensi masing-masing paket", RUNTIME_NOTE),
+        Entry("XZ for Java", "0BSD", "Versi 1.10, mengekstrak lingkungan runtime bawaan saat pertama kali dijalankan. https://tukaani.org/xz/java.html"),
+        Entry("ZXing", "Apache-2.0", "Versi 3.5.3, membuat kode QR lokal di perangkat. https://github.com/zxing/zxing"),
+        Entry("commonmark-java", "BSD-2-Clause", "Versi 0.30.1 (dengan ekstensi tabel dan strikethrough), mengurai Markdown pada jawaban menjadi struktur untuk ditampilkan. Copyright (c) 2015, Atlassian Pty Ltd. https://github.com/commonmark/commonmark-java"),
+        Entry("xterm.js", "MIT", "Versi 5.5.0 (dan @xterm/addon-fit 0.10.0), emulator terminal di halaman terminal. https://github.com/xtermjs/xterm.js"),
+        Entry("Shizuku API", "Apache-2.0", "Versi 13.1.5 (api dan provider), hanya mengikat layanan asisten lokal lewat API resmi saat Shizuku terpasang, berjalan, dan sudah diberi izin. https://github.com/RikkaApps/Shizuku-API"),
+        Entry("Logo merek layanan MCP (mcp/mcp-logos.json)", "CC0 1.0", "Bentuk ikon garis luar merek di halaman katalog/daftar/kelola layanan berlisensi CC0 1.0; logo masing-masing merek tetap milik pemegang mereknya, hanya dipakai sebagai penanda layanan yang bisa terhubung."),
+        Entry("Set pelengkap logo merek layanan MCP (mcp/mcp-logos.json)", "MIT", "Lobe Icons versi 1.106.0, melengkapi logo monokrom layanan AI/pencarian yang belum ada di entri sebelumnya. Copyright (c) 2023 LobeHub. https://github.com/lobehub/lobe-icons"),
+        Entry("sherpa-onnx", "Apache-2.0", "Versi 2.0.3 (AAR dengan ONNX Runtime yang ditautkan statis, hanya arm64-v8a), pengenalan suara luring di perangkat. https://github.com/k2-fsa/sherpa-onnx"),
+        Entry("ONNX Runtime", "MIT", "Ditautkan statis oleh sherpa-onnx, mesin inferensi untuk pengenalan luring. Copyright (c) Microsoft Corporation. https://github.com/microsoft/onnxruntime"),
+        Entry("SenseVoice Small (paket suara pengenalan luring)", "FunASR Model License 1.1", "Tidak disertakan di dalam paket instalasi; tersimpan di ponsel setelah paket suara diunduh. FunAudioLLM (Tongyi Lab, Alibaba Group). https://github.com/FunAudioLLM/SenseVoice"),
+        Entry("Dolphin Base (paket suara pengenalan luring)", "Apache-2.0", "Tidak disertakan di dalam paket instalasi; tersimpan di ponsel setelah paket suara diunduh. Copyright 2025 DataoceanAI. https://github.com/DataoceanAI/Dolphin"),
+        Entry("Whisper (paket suara pengenalan luring)", "MIT", "Tidak disertakan di dalam paket instalasi; tersimpan di ponsel setelah paket suara diunduh. Copyright (c) 2022 OpenAI. https://github.com/openai/whisper"),
+        Entry("models.dev", "MIT", "Data model bawaan (konteks, gambar, pemanggilan alat, berpikir) dibuat dari datanya. Copyright (c) 2025 models.dev. https://models.dev"),
     )
 }
 
 /**
- * 许可证页(关于页底部「Apache-2.0 开源许可」进来):先是许可证原文(assets/licenses/Apache-2.0.txt),
- * 下面列出随 anztdroid 发布的第三方组件,一个组件一行(名称、许可证),说明在行下面;页脚指向完整文本。
  */
 @Composable
 fun LicensesScreen(onBack: () -> Unit) {

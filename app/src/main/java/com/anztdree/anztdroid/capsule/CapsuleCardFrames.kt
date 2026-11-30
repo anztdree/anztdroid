@@ -60,7 +60,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 
-/** 卡片的底:[fixed] 时就是 [height] 高(对话卡片),否则按内容高、最多 [height](任务卡片)。 */
 @Composable
 internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
     val c = AnztdroidTheme.colors
@@ -71,7 +70,6 @@ internal fun CardFrame(height: Dp, fixed: Boolean = true, content: @Composable C
     )
 }
 
-/** 标题栏(按着它能拖卡片,见 [CapsuleCard] 的 onHandle):左边 anztdroid 图标,中间标题和状态,右边收起。 */
 @Composable
 internal fun Header(title: String, sub: String, actions: CardActions, handle: Modifier) {
     val c = AnztdroidTheme.colors
@@ -86,7 +84,6 @@ internal fun Header(title: String, sub: String, actions: CardActions, handle: Mo
     }
 }
 
-/** 空闲卡片的标题栏:「接着「…」聊 · 新对话」或「新对话 · 接着上次聊」;没有任何对话时只有「新对话」。 */
 @Composable
 internal fun IdleHeader(card: CardView.Chat, actions: CardActions, handle: Modifier) {
     val c = AnztdroidTheme.colors
@@ -120,9 +117,6 @@ private fun IconButton(icon: ImageVector, label: String, onClick: () -> Unit) {
 }
 
 /**
- * 「完全退出」的确认:标题栏的电源按钮点过后替掉卡片内容。说清楚会发生什么:后台任务停下、胶囊和通知收起,
- * 下次打开 anztdroid 就回来。「取消」回到刚才那张卡片,「退出」交给 [CardActions.quit]。
- * 卡片按内容高,最矮和任务卡片一样,最高不超过 [height]。
  */
 @Composable
 internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
@@ -141,7 +135,6 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
                     .clickable(role = Role.Button, onClickLabel = tr(R.string.cancel)) { actions.cancelQuit() },
                 contentAlignment = Alignment.Center,
             ) { Text(tr(R.string.cancel), style = Strong, color = c.ink) }
-            // 和「关闭网页」一样:淡红底、红字,和别的操作分开
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("capsule-quit").clip(AnztdroidShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClickLabel = quitLabel) { actions.quit() },
@@ -151,7 +144,6 @@ internal fun QuitCard(actions: CardActions, height: Dp = Dp.Unspecified) {
     }
 }
 
-/** 任务卡片:此刻在操作 App 或网页的那件事;按内容高,中间那段取左边小画面和右边文字里高的那个(步骤最多和小画面一样高)。 */
 @Composable
 internal fun Detail(
     card: CardView.Detail, preview: Bitmap?, actions: CardActions, elapsed: @Composable (Long?) -> String?,
@@ -163,22 +155,18 @@ internal fun Detail(
     CardFrame(height, fixed = false) {
         Header(ScreenCopy.plain(r.run.goal).ifBlank { "anztdroid" }, sub, actions, handle)
         val screen = preview?.takeIf { CapsuleCards.showsScreen(card.content) }
-        // 步骤那段的高度上限 = 小画面的高;还没有画面时按主屏的宽高比算同样的高,画面来了不跳
         val config = LocalConfiguration.current
         val stepsMax = ScreenWidth / (screen?.let(::ratio) ?: ratio(config.screenWidthDp, config.screenHeightDp))
         Row(Modifier.padding(top = 10.dp).weight(1f, fill = false).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (screen != null) MiniScreen(screen) { actions.zoom(true) }
             Column(Modifier.weight(1f)) {
                 val content = card.content
-                // 干活中的步骤单独排(自己滚、最多和小画面一样高),没有要你点的按钮
                 if (content is CardContent.Working) Steps(content.steps, stepsMax) else {
-                    // 文字放不下就在这一段里滚;要你点的按钮放在下面,不跟着滚走
                     Column(
                         Modifier.testTag("capsule-scroll").weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         when (content) {
-                            // 干活中在上面单独排
                             is CardContent.Working -> Unit
                             is CardContent.Takeover -> {
                                 Text(content.need, style = Strong, color = c.warn)
@@ -192,7 +180,6 @@ internal fun Detail(
                             }
                             is CardContent.Question -> Text(content.prompt, style = Body, color = c.ink)
                             is CardContent.Held -> Text(content.why, style = Body, color = c.ink2)
-                            // 结束了的是对话卡片,不在这里
                             is CardContent.Result -> Unit
                         }
                     }
@@ -202,13 +189,11 @@ internal fun Detail(
         }
         QueuedLine(queuedCount, onQueued)
         input()
-        FooterLinks(actions, CardCopy.SEE_PROCESS to { actions.openMika(r.run.state.jumpTarget(r.run.conversationId)) })
+        FooterLinks(actions, CardCopy.SEE_PROCESS to { actions.openAssistant(r.run.state.jumpTarget(r.run.conversationId)) })
     }
 }
 
 /**
- * 留在后台运行的那一页的卡片:标题「后台网页 · 还剩 1 小时 52 分」,实时画面(它那块显示的最新一帧,点一下放大),
- * 站点和来自哪个对话,下面「打开对话」「关闭网页」。按内容高。剩下的时间每分钟走一次。
  */
 @Composable
 internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardActions, height: Dp, handle: Modifier) {
@@ -242,8 +227,7 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
             )
         }
         Row(Modifier.padding(top = 12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Box(Modifier.weight(1f).testTag("kept-open")) { Action(tr(R.string.kept_open_chat), ButtonKind.Tonal) { actions.openMika(p.conversationId) } }
-            // 关闭是红字的淡红按钮,和别的按钮分开
+            Box(Modifier.weight(1f).testTag("kept-open")) { Action(tr(R.string.kept_open_chat), ButtonKind.Tonal) { actions.openAssistant(p.conversationId) } }
             Box(
                 Modifier.weight(1f).height(40.dp).testTag("kept-close").clip(AnztdroidShapes.Pill).background(c.badSoft)
                     .clickable(role = Role.Button, onClick = actions::closeKeptPage),
@@ -255,7 +239,6 @@ internal fun KeptCard(card: CardView.Kept, preview: Bitmap?, actions: CardAction
 
 private const val KEPT_TICK_MS = 30_000L
 
-/** 要你点的按钮(接管、同意、选项、继续),固定在卡片中间那段的下面,不跟着滚。 */
 @Composable
 internal fun Pinned(content: CardContent?, key: String, actions: CardActions) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

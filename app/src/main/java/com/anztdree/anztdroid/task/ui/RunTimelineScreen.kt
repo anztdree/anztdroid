@@ -83,16 +83,12 @@ import com.anztdree.anztdroid.ui.MarkdownModel
 import com.anztdree.anztdroid.ui.MarkdownText
 
 /**
- * 一次运行的时间线(只读):顶部是目标、标准、一行小结(点开看时间去向)和结局(模型调用次数这类细节收在「更多详情」里),
- * 下面是竖线步骤,每步一行,点有画面的步骤看当时的画面。
  */
-/** 任务还在跑时,运行记录多久重读一次。 */
 private const val LIVE_REFRESH_MS = 1_000L
 
 @Composable
 fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
     BackHandler(onBack = onBack)
-    // 还在跑就每秒再读一次运行记录(不自动滚到底:用户翻到哪就停在哪)
     val ui by produceState<TimelineUi>(TimelineUi.Loading, vm) {
         while (true) {
             val next = withContext(Dispatchers.IO) { vm.load() }
@@ -129,7 +125,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
                     item("header") {
                         HeaderGroup(u.header, u.steps.size) {
                             try {
-                                saveLog.launch("mika-usage-${vm.runId}.jsonl")
+                                saveLog.launch("anztdroid-usage-${vm.runId}.jsonl")
                             } catch (_: ActivityNotFoundException) {
                                 Toast.makeText(context, R.string.timeline_export_failed, Toast.LENGTH_SHORT).show()
                             }
@@ -158,9 +154,7 @@ fun RunTimelineScreen(vm: RunTimelineViewModel, onBack: () -> Unit) {
 private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit) {
     val c = AnztdroidTheme.colors
     var more by rememberSaveable { mutableStateOf(false) }
-    // 1. 结果总览:一眼看清办没办成 + 目标 + 用时/步数/Token
     ResultSummaryCard(h, stepCount)
-    // 2. 完成标准(有才显示)
     if (h.criteria.isNotEmpty()) {
         GroupCard {
             Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 13.dp, bottom = 13.dp)) {
@@ -176,7 +170,6 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit)
             }
         }
     }
-    // 3. 技术详情(折叠):模型来回、Token、步数上限这些细节收起来
     GroupCard {
         ListRow(null, stringResource(R.string.timeline_more), onClick = { more = !more }) {
             RowValue(if (more) stringResource(R.string.collapse) else stringResource(R.string.expand))
@@ -220,7 +213,6 @@ private fun HeaderGroup(h: TimelineHeader, stepCount: Int, onExport: () -> Unit)
     }
 }
 
-/** 结果总览卡:左边圆形状态图标 + 结局一句 + 目标,下面分隔线和用时/步数/Token 三栏,一眼看清办没办成。 */
 @Composable
 private fun ResultSummaryCard(h: TimelineHeader, stepCount: Int) {
     val c = AnztdroidTheme.colors
@@ -274,17 +266,14 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     val shot = s.screenshotId
     val failed = s.result?.startsWith(stringResource(R.string.result_error_prefix)) == true
     val hasMore = s.said.isNotEmpty() || s.activities.isNotEmpty() || s.tags.isNotEmpty() || shot != null
-    // 经 MCP 的一步:标题说连接器名,不露出 MCP 工具的原始名字
     val mcpLabels = s.activities.filter { it.kind == "mcp" }.map { it.label }.distinct()
     val context = LocalContext.current
     val target = s.targetName?.takeIf { it.isNotBlank() }
     val detail = s.detail?.takeIf { it.isNotBlank() }
-    // 包名查询走 PackageManager,按参数记忆,别在每次重组里重查
     val appName = remember(detail) { detail?.let { packageLabel(context, it) } }
     val action = if (mcpLabels.isNotEmpty()) mcpLabels.joinToString(" · ")
         else RunTimelineViewModel.actionLabel(s.tool, target, detail, appName)
             .ifEmpty { s.activities.firstOrNull()?.let { listOfNotNull(it.label, it.target).joinToString(" · ") }.orEmpty() }
-    // 标题说"做了什么"(带控件名/应用名);没有就用结果(完成/生效/出错)。模型的话仍在展开里按 Markdown 显示
     val title = action.ifBlank { s.result.orEmpty() }
     val showResult = s.result != null && s.result != title
     StepItem(
@@ -336,7 +325,6 @@ private fun TimelineRow(s: TimelineStep, first: Boolean, last: Boolean, vm: RunT
     }
 }
 
-/** 参数里是包名时换成应用名;不是包名或查不到就返回 null。 */
 private fun packageLabel(context: android.content.Context, detail: String): String? {
     if (!detail.contains('.') || detail.contains(' ')) return null
     return runCatching {
@@ -360,7 +348,6 @@ private fun TagChip(t: Tag) {
     )
 }
 
-/** 当时的画面:在后台线程解码;文件已被清理时只说一句。 */
 @Composable
 private fun Shot(vm: RunTimelineViewModel, id: Int, step: Int) {
     val image by produceState<ImageBitmap?>(null, id) {

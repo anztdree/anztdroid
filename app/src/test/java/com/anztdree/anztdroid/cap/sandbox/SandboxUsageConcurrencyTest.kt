@@ -100,12 +100,10 @@ class SandboxUsageConcurrencyTest {
         verifyWritesWaitForCleanup { reader.clearAll() == 0 }
     }
 
-    // 删对话时删工作区走同一条独占的路
     @Test(timeout = 10_000) fun conversationDeleteBlocksNewWorkspaceWrites() = runBlocking {
         verifyWritesWaitForCleanup { dirs.deleteWorkspace(WorkspaceKey.Conversation("a")); true }
     }
 
-    // 删一个没往工作区写过东西的对话(没有工作区):没东西可删,不拿独占许可,也就不收回别的对话开着的终端、stdio MCP server 拿着的租约
     @Test(timeout = 10_000) fun deletingAConversationWithoutAWorkspaceKeepsOtherLeases() = runBlocking {
         workspace("b")
         var revoked = false

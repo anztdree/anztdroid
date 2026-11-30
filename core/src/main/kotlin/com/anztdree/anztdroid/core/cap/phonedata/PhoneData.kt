@@ -14,13 +14,9 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.*
 
 /**
- * 手机数据能力:直接读写短信、通话记录、联系人、日历、健康、媒体、剪贴板、系统设置、App 管理等,不经界面。
- * 权限由内置助手(shell 身份)替 anztdroid 一次授好,之后走标准接口;只有 shell 才有的(后台剪贴板、部分开关)每次经助手做。
- * 某项拿不到权限时如实报 permission_missing,原来经界面操作的路照样能用。
  */
 const val PHONE_DATA = "phonedata"
 
-/** 读哪类数据;App 侧按这些名字分发。 */
 object PhoneDataKinds {
     val read = listOf(
         "sms", "sms_thread", "call_log", "contacts", "contact", "calendar", "health", "media",
@@ -30,14 +26,11 @@ object PhoneDataKinds {
         "sms_insert", "sms_mark_read", "sms_delete", "call_log_delete", "contact_save", "contact_delete",
         "calendar_save", "calendar_delete", "health_write", "clipboard", "system_setting", "toggle", "app", "screen",
     )
-    /** 删掉东西、卸载、清数据:改了收不回,每次先问用户。 */
     val irreversible = setOf("sms_delete", "call_log_delete", "contact_delete", "calendar_delete")
     val irreversibleAppOps = setOf("uninstall", "clear_data")
 }
 
 /**
- * App 侧实现。参数原样交给 App(工具已校验过 kind);结果是给模型的 JSON,失败时为
- * `{"ok":false,"error":码,"message":...}`。写入的结果带 before/after/changed/verified(写完读回核对)。
  */
 interface PhoneDataPort {
     suspend fun read(kind: String, args: JsonObject): JsonObject
@@ -90,7 +83,7 @@ private val commonProps = mapOf(
 
 internal object PhoneDataRead : PhoneDataTool {
     override val verb = Verb.PhoneDataRead
-    override val label = "读取手机数据"
+    override val label = "Baca data ponsel"
     override val risk = Risk.Read
     override val entry = Entry.Opens
     override val def = ToolDef("phone_data_read", Prompts.tool("phone_data_read"), mapOf(
@@ -110,7 +103,7 @@ internal object PhoneDataRead : PhoneDataTool {
 
 internal object PhoneDataWrite : PhoneDataTool {
     override val verb = Verb.PhoneDataWrite
-    override val label = "修改手机数据"
+    override val label = "Ubah data ponsel"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true
@@ -144,7 +137,7 @@ internal object PhoneDataWrite : PhoneDataTool {
 
 internal object SmsSend : PhoneDataTool {
     override val verb = Verb.SmsSend
-    override val label = "发送短信"
+    override val label = "Kirim SMS"
     override val risk = Risk.Write
     override val logged = true
     override val wideTarget = true

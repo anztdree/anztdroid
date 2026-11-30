@@ -21,13 +21,13 @@ class SandboxPathsTest {
         assertNull(SandboxPaths.normalize("/workspace/../etc"))
         assertNull(SandboxPaths.normalize("/etc/passwd"))
         assertNull(SandboxPaths.normalize("/workspacex/a"))
-        assertNull(SandboxPaths.normalize("/opt/mika/skills/../../../root"))
+        assertNull(SandboxPaths.normalize("/opt/anztdroid/skills/../../../root"))
         assertNull(SandboxPaths.resolveHost(Files.createTempDirectory("r").toFile(), "../x"))
     }
 
     @Test fun skillsReadableNotWritable() {
-        val p = SandboxPaths.normalize("/opt/mika/skills/app/x/scripts/a.py")
-        assertEquals("/opt/mika/skills/app/x/scripts/a.py", p)
+        val p = SandboxPaths.normalize("/opt/anztdroid/skills/app/x/scripts/a.py")
+        assertEquals("/opt/anztdroid/skills/app/x/scripts/a.py", p)
         assertFalse(SandboxPaths.isWritable(p!!))
         assertTrue(SandboxPaths.isWritable(SandboxPaths.normalize("out/a.png")!!))
     }
@@ -44,7 +44,6 @@ class SandboxPathsTest {
 
         assertNull(SandboxPaths.resolveHost(root, "x"))
         assertNull(SandboxPaths.resolveHost(root, "x/secret"))
-        // 指向外面、目标还不存在的链接:写下去就会落到外面
         assertNull(SandboxPaths.resolveHost(root, "dangling"))
         assertEquals(File(root, "inner/f").canonicalFile, SandboxPaths.resolveHost(root, "ok/f"))
         assertEquals(File(root, "new/file.txt").canonicalFile, SandboxPaths.resolveHost(root, "new/file.txt"))

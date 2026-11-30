@@ -209,7 +209,6 @@ internal fun CallHistorySection(
             }
         }
     }
-    // 清空是危险操作,放在列表最下面,不放在最显眼的顶上
     if (history.isNotEmpty() || historyWriteFailed) {
         GroupCard {
             ListRow(
@@ -644,7 +643,6 @@ private fun CallHistoryAccordionCard(
     }
 }
 
-/** 记录里存的是固定的中文说法([CallEndText]);认得的换成界面语言,其余照原文显示。 */
 @Composable
 private fun localizedCallResult(result: String): String = when (result) {
     CallEndText.FAREWELL_ENDED -> stringResource(R.string.calls_result_farewell_ended)
@@ -659,7 +657,6 @@ private fun localizedCallResult(result: String): String = when (result) {
     else -> result
 }
 
-/** 记录行尾的时间:当天只写时刻,其他日子只写日期。 */
 internal fun callShortTime(at: Long, locale: java.util.Locale): String {
     val now = java.util.Calendar.getInstance()
     val then = java.util.Calendar.getInstance().apply { timeInMillis = at }

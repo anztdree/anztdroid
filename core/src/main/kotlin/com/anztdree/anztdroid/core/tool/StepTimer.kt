@@ -7,12 +7,7 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.coroutineContext
 
 /**
- * 一次工具调用里时间花在哪:等界面稳定([settleMs])、一段一段打字([typeMs])、读控件树、
- * 截图给模型、认屏上文字、动作本身(注入手势、按键,[Part.Gesture])。执行入口每次调用装一个(协程上下文),
- * core 和端口在这些地方各自往里记;没装(别处调用)时什么也不记。只进运行记录,用来看一步慢在哪。
  *
- * 各项互不重叠:套在另一项里的(等界面里的读屏、认字前等画面停稳)只算最外层那一项,
- * 所以各项加起来不超过这次调用的耗时,剩下的是找控件、核对、拼结果这些。
  */
 class StepTimer : AbstractCoroutineContextElement(StepTimer) {
     enum class Part { Settle, Type, Read, Shot, Ocr, Gesture }
@@ -25,7 +20,6 @@ class StepTimer : AbstractCoroutineContextElement(StepTimer) {
     val typeMs: Long get() = ms(Part.Type)
 
     companion object Key : CoroutineContext.Key<StepTimer> {
-        /** [block] 的耗时记进 [part];套在另一项里的不记。 */
         suspend fun <T> measure(part: Part, block: suspend () -> T): T {
             val t = coroutineContext[StepTimer] ?: return block()
             if (t.depth.getAndIncrement() > 0) return try { block() } finally { t.depth.decrementAndGet() }
@@ -38,10 +32,8 @@ class StepTimer : AbstractCoroutineContextElement(StepTimer) {
             }
         }
 
-        /** 等界面稳定、等界面变化。 */
         suspend fun <T> settle(block: suspend () -> T): T = measure(Part.Settle, block)
 
-        /** 像人一样一段一段打字。 */
         suspend fun <T> typing(block: suspend () -> T): T = measure(Part.Type, block)
     }
 }

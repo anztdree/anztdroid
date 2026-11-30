@@ -25,7 +25,6 @@ import java.net.ServerSocket
 import java.util.concurrent.atomic.AtomicReference
 import java.util.concurrent.TimeUnit
 
-/** 真正启动 Go 网关,经 WebSocket 接到与 Android 完全相同的隧道与 MCP 入口。 */
 class RelayGatewayIntegrationTest {
     @get:Rule val tmp = TemporaryFolder()
 
@@ -73,11 +72,11 @@ class RelayGatewayIntegrationTest {
             val init = post("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","capabilities":{},"clientInfo":{"name":"remote-check","version":"1"}}}""")
             assertEquals(200, init.first); assertTrue(init.second.contains("2025-11-25"))
             val tools = post("""{"jsonrpc":"2.0","id":2,"method":"tools/list"}""")
-            assertEquals(200, tools.first); assertTrue(tools.second.contains("mika_run_task"))
-            val run = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"test remote dispatch"}}}""")
+            assertEquals(200, tools.first); assertTrue(tools.second.contains("anztdroid_run_task"))
+            val run = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"anztdroid_run_task","arguments":{"goal":"test remote dispatch"}}}""")
             assertEquals(200, run.first); assertTrue(run.second, run.second.contains("\"task_id\":\"t1\""))
             tasks.set("t1", TaskState.Succeeded("remote result"))
-            val result = post("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"mika_wait_task","arguments":{"task_id":"t1","timeout_s":1}}}""")
+            val result = post("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"anztdroid_wait_task","arguments":{"task_id":"t1","timeout_s":1}}}""")
             assertTrue(result.second, result.second.contains("remote result"))
             assertTrue(endpoints.activity.value.recentClients > 0)
             // Run the shipped Python CLI through the real Go gateway and Kotlin phone API.

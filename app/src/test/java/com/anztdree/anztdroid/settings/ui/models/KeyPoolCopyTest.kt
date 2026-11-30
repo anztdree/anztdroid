@@ -9,7 +9,6 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 
-/** 密钥池里按 Key 数量说话的几处文案:英文和简体中文各按真实译文断言,数量走进各语言自己的复数词条。 */
 class KeyPoolCopyTest {
     private var previous: UiTexts? = null
 
@@ -71,7 +70,6 @@ class KeyPoolCopyTest {
     @Test fun providersSubtitleCountsProvidersWithThePluralForms() {
         UiText.source = ResFileTexts.english
         assertEquals("No providers connected", KeyPoolCopy.providersSubtitle(0, 0))
-        // 只有一家服务商但池里有多把 Key:服务商数用单数,不再写成「1 providers」
         assertEquals("1 provider · 3 keys in pool", KeyPoolCopy.providersSubtitle(1, 3))
         assertEquals("2 providers · 5 keys in pool", KeyPoolCopy.providersSubtitle(2, 5))
         assertEquals("2 providers", KeyPoolCopy.providersSubtitle(2, 1))

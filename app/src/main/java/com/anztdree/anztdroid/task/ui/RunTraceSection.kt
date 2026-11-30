@@ -40,14 +40,12 @@ import java.io.IOException
 import com.anztdree.anztdroid.settings.ui.models.Page
 import com.anztdree.anztdroid.settings.ui.models.use
 
-/** 运行还在录 Trace 时,多久重读一次。 */
 private const val TRACE_REFRESH_MS = 1_000L
 
 @Composable
 internal fun RunTraceSection(runId: String) {
     val context = LocalContext.current
     val store = (context.applicationContext as AnztdroidApp).detailedTraces.store
-    // 运行过程页在任务跑着时就能打开:还在录就按秒重读,录完再读最后一次就停
     val loaded by produceState<Pair<TraceArchive, List<TraceRow>>?>(null, runId) {
         var archive: TraceArchive? = null
         while (true) {
@@ -143,7 +141,7 @@ private fun TraceExportControls(archive: TraceArchive) {
     ListRow(null, stringResource(R.string.trace_attach), note = stringResource(R.string.trace_attach_hint),
         onClick = { includeBody = !includeBody }) { AnztdroidSwitch(includeBody, null) }
     ListRow(AnztdroidIcons.Doc, stringResource(R.string.trace_save), onClick = {
-        if (includeBody) zip.launch("mika-trace-${archive.runId}.zip") else proto.launch("mika-trace-${archive.runId}.pb")
+        if (includeBody) zip.launch("anztdroid-trace-${archive.runId}.zip") else proto.launch("anztdroid-trace-${archive.runId}.pb")
     }) { RowChevron() }
     if (result != 0) Text(stringResource(result), Modifier.padding(horizontal = 16.dp, vertical = 6.dp), style = AnztdroidType.Hint)
 }

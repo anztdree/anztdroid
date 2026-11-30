@@ -23,7 +23,6 @@ import com.anztdree.anztdroid.ui.components.RowChevron
 import com.anztdree.anztdroid.ui.components.RowValue
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 
-/** 只认几档的设置(沙箱时长、上传体积、工作区空间等):一行显示当前档位,点开单选;没有「不限制」。 */
 @Composable
 internal fun TierSettingRow(
     @StringRes title: Int,

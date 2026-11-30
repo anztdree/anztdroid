@@ -23,7 +23,6 @@ import org.junit.Assert.fail
 import org.junit.Test
 import java.net.InetAddress
 
-/** 暂停 anztdroid 时电脑那边:会动手机的工具都回同一句 UNAVAILABLE,读状态、挂断照常。 */
 class McpPauseTest {
     private var paused = true
     private val writes = mutableListOf<String>()
@@ -72,7 +71,6 @@ class McpPauseTest {
             assertTrue("$name: $out", out.contains(PauseFlag.REMOTE_MESSAGE))
         }
         assertTrue(writes.isEmpty())
-        // 读状态、挂断、交还听筒不是新工作:照常
         assertFalse(call(McpCallTools.STATE).contains(PauseFlag.REMOTE_MESSAGE))
         assertFalse(call(McpDeviceTools.STATE).contains(PauseFlag.REMOTE_MESSAGE))
         assertFalse(call(McpCallTools.HANGUP, """{"call_id":"c1"}""").contains(PauseFlag.REMOTE_MESSAGE))

@@ -12,9 +12,8 @@ import java.nio.file.Files
 
 class FileRunStateStoreTest {
     @Test fun failedWriteLeavesMemoryAsOnDisk() {
-        val dir = Files.createTempDirectory("mika-run-store").toFile()
+        val dir = Files.createTempDirectory("anztdroid-run-store").toFile()
         try {
-            // 账本路径被一个非空目录占着:改名落盘必然失败
             val file = dir.resolve("runs.json").apply { mkdirs(); resolve("x").writeText("x") }
             val store = FileRunStateStore(file)
             val failed = runCatching { store.save(StoredRun(RunId("run-1"), "thread-1", "任务原话", RunPhase.Running)) }
@@ -26,7 +25,7 @@ class FileRunStateStoreTest {
     }
 
     @Test fun savedReplyAndUnfinishedMarkerSurviveReopen() {
-        val dir = Files.createTempDirectory("mika-run-store").toFile()
+        val dir = Files.createTempDirectory("anztdroid-run-store").toFile()
         try {
             val file = dir.resolve("runs.json")
             val first = FileRunStateStore(file)
@@ -47,7 +46,6 @@ class FileRunStateStoreTest {
             assertEquals("20261107-010203-abc123", reopened.get(RunId("run-1"))?.recordId)
             assertEquals(1, reopened.interruptUnfinished().size)
             assertEquals(RunPhase.Interrupted, FileRunStateStore(file).get(RunId("run-1"))?.phase)
-            // 账本只记阶段与交付:不存发给模型的上下文(图片、原始参数、密钥都不落盘)
             assertFalse(file.readText().contains("\"context\""))
         } finally {
             dir.deleteRecursively()
@@ -55,7 +53,7 @@ class FileRunStateStoreTest {
     }
 
     @Test fun oldFileWithContextSnapshotStillLoadsAndDropsIt() {
-        val dir = Files.createTempDirectory("mika-run-store").toFile()
+        val dir = Files.createTempDirectory("anztdroid-run-store").toFile()
         try {
             val file = dir.resolve("runs.json")
             file.writeText("""[{"id":"run-1","threadId":"t","goal":"g","phase":"running","roundInProgress":true,""" +

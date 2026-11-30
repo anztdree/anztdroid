@@ -9,7 +9,6 @@ import com.anztdree.anztdroid.calls.CallRuntime.Tracked
 import com.anztdree.anztdroid.calls.CallRuntime.Work
 import com.anztdree.anztdroid.calls.CallRuntime.Companion.disconnected
 
-// 电话运行时:系统通话事件与自动接听触发
 internal fun CallRuntime.onCallAdded(service: AnztdroidInCallService, call: Call) {
     unobservedManagedCall = false
     tracked.getOrPut(call) { Tracked(call, service) }

@@ -70,11 +70,9 @@ class ModelSetupViewModelTest {
     @get:Rule val tmp = TemporaryFolder()
 
     private val key = KeyGenerator.getInstance("AES").apply { init(256) }.generateKey()
-    /** 按地址给出列模型的结果;没写的地址列出空表。 */
     private val listing = mutableMapOf<String, ModelListResult>()
     private val listCalls = mutableListOf<Triple<ProviderConfig.Kind, String, String?>>()
     private val listHeaders = mutableListOf<Map<String, String>>()
-    /** 下一次列模型抛这个;用来确认异常收成失败,不打掉测试协程。 */
     private var listBoom: Throwable? = null
     private var ids = 0
 
@@ -91,7 +89,6 @@ class ModelSetupViewModelTest {
         },
     )
 
-    /** 建过的模型(模型名、请求头等); 显式试调用的结果由 [reply] 决定。 */
     private val built = mutableListOf<Pair<String, ClientSetup>>()
     private var reply: suspend () -> ModelReply = { ModelReply(listOf(Part.ToolCall("c1", "get_time", "{}")), StopReason.ToolUse, null) }
     private val probes = mutableListOf<Triple<String, List<Message>, List<ToolSpec>>>()
@@ -143,7 +140,6 @@ class ModelSetupViewModelTest {
         assertFalse(legacy.systemSilent.value)
     }
 
-    /** 模型名不限制用途;只有主模型先试调用一次(之后核实过不再试)。 */
     @Test fun modelNamesDoNotRestrictExplicitRoleChangesAndOnlyMainIsProbed() = runTest {
         val store = store()
         val id = "fishaudio/drama-3-int4"
@@ -158,7 +154,6 @@ class ModelSetupViewModelTest {
         assertEquals(setOf(id), store.provider(provider.id)?.verifiedModels)
     }
 
-    /** 主模型试调用没通过(不调用工具、找不到模型):原来的主模型不动,说原因;看图、轻量不试。 */
     @Test fun failedMainProbeKeepsThePreviousMain() = runTest {
         val store = store()
         val p = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a"), ListedModel("b")))
@@ -183,7 +178,6 @@ class ModelSetupViewModelTest {
         assertEquals("轻量不试调用", 2, built.size)
     }
 
-    /** 手填的轻量模型先试调用:没通过(找不到、不调用工具)原来的轻量不动,也不记为手填;列表里选的不试。 */
     @Test fun typedLightModelWithFailingProbeKeepsThePreviousLight() = runTest {
         val store = store()
         val p = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a"), ListedModel("b")))
@@ -207,7 +201,6 @@ class ModelSetupViewModelTest {
         assertEquals("列表里选的轻量不试调用", listOf("typo", "typo2"), built.map { it.first })
     }
 
-    /** 手填的看图模型只回话、不调用工具也算通过(看图不靠工具):用上,记为手填和核实过。 */
     @Test fun typedVisionModelThatOnlyRepliesIsAccepted() = runTest {
         val store = store()
         val p = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a")))
@@ -224,7 +217,6 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("vl-typed"), built.map { it.first })
     }
 
-    /** 备援手填的先试调用一次,通了才设上;列表里选的备援不试。 */
     @Test fun typedFallbackProbesOnce() = runTest {
         val store = store()
         val p = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a"), ListedModel("b")))
@@ -246,7 +238,6 @@ class ModelSetupViewModelTest {
         assertEquals("列表里选的备援不试调用", listOf("backup-typed", "nope"), built.map { it.first })
     }
 
-    /** 「用作」里手填的轻量模型先试调用,没通过原来的轻量不动;列表里的直接用,不发请求。 */
     @Test fun typedLightViaUseAsIsProbedButListedLightIsNot() = runTest {
         val store = store()
         val p = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a"), ListedModel("b")))
@@ -267,7 +258,6 @@ class ModelSetupViewModelTest {
         assertEquals("列表里的不试调用", 1, built.size)
     }
 
-    /** 跳过测试存下的那家:从列表里选主模型的备援也先试调用;没通过这一位不动。看图备援不试。 */
     @Test fun mainFallbackFromAnUntestedProviderIsProbed() = runTest {
         val store = store()
         val listed = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a"), ListedModel("b")))
@@ -291,7 +281,6 @@ class ModelSetupViewModelTest {
         assertEquals("看图备援不试", 2, built.size)
     }
 
-    /** 「用作 → 主模型」先试调用,没通过原来的主模型不动;通过才换。 */
     @Test fun useFromProviderProbesMainFirst() = runTest {
         val store = store()
         val p = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("xxx-tts-proxy")))
@@ -316,7 +305,6 @@ class ModelSetupViewModelTest {
 
     private val localSpeechUrl = "http://192.168.2.231:8091/v1"
 
-    /** 第一家、还没有主模型:手填了模型名的只试它一个,通了当主模型。 */
     @Test fun firstProviderProbesOnlyTheTypedModelBeforeMakingItMain() = runTest {
         val models = listOf(ListedModel("fishaudio/drama-3-int4"), ListedModel("vendor/model-123"))
         listing[localSpeechUrl] = ModelListResult.Ok(models)
@@ -339,7 +327,6 @@ class ModelSetupViewModelTest {
         assertNull(vm.state.value.probeNote)
     }
 
-    /** 已经有主模型时「测试并保存」只列模型:不发对话请求,主模型不变。 */
     @Test fun savingAnotherProviderOnlyListsModels() = runTest {
         val store = store()
         val first = store.connect("Relay", ProviderConfig.Kind.OpenAiCompat, "https://relay.test/v1", "k", listOf(ListedModel("a")))
@@ -420,7 +407,6 @@ class ModelSetupViewModelTest {
         assertEquals(models, saved.models)
     }
 
-    /** 目录里有、但 anztdroid 调不了的模型(只写了别的接口):设成看图/轻量前必须试调用,不通就不设。 */
     @Test fun listedModelAnztdroidCannotCallIsProbedBeforeBecomingVisionOrLight() = runTest {
         val store = store()
         val p = store.connect(
@@ -438,7 +424,6 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("vendor/opaque-image"), built.map { it.first })
     }
 
-    /** 首次上手推荐的模型没通过:服务商照样存下、不定主模型,说原因并给「选主模型」;选的时候再试调用。 */
     @Test fun onboardingKeepsTheProviderWithoutAMainWhenTheCandidateFails() = runTest {
         val model = ListedModel("fishaudio/drama-3-int4")
         listing[localSpeechUrl] = ModelListResult.Ok(listOf(model, ListedModel("vendor/chat")))
@@ -470,7 +455,6 @@ class ModelSetupViewModelTest {
         assertTrue(vm.state.value.canNext)
     }
 
-    /** 手填的是列表写明 anztdroid 调不了的模型:不试它,改试推荐的对话模型。 */
     @Test fun onboardingSkipsATypedModelAnztdroidCannotCallAndProbesAChatModel() = runTest {
         val model = ListedModel("vendor/opaque-speech", unsupportedApis = listOf("/v1/audio/speech"))
         listing[localSpeechUrl] = ModelListResult.Ok(listOf(model, ListedModel("vendor/chat")))
@@ -488,7 +472,6 @@ class ModelSetupViewModelTest {
         assertEquals(setOf("vendor/chat"), store.providers.value.single().verifiedModels)
     }
 
-    /** 第一家:列出模型就存下,再让推荐的那一个调用一次工具,通了当主模型。 */
     @Test fun testAndSaveProbesTheRecommendedModelForTheFirstMain() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -549,7 +532,6 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("glm-x"), built.map { it.first })
     }
 
-    /** Cloudflare Workers AI 的目录不可用时，输入账号和模型 ID 并直接保存。 */
     @Test fun cloudflarePresetFullFlowFromAccountIdToSavedProvider() = runTest {
         val cf = ProviderPresets.all.first { it.label == "Cloudflare Workers AI" }
         val store = store()
@@ -562,7 +544,6 @@ class ModelSetupViewModelTest {
         assertFalse(form.canTest)
         assertEquals(tr(com.anztdree.anztdroid.R.string.model_url_account_id), form.urlProblem)
 
-        // 用户输入 Account ID 与 API Key
         val actualUrl = "https://api.cloudflare.com/client/v4/accounts/my_acc_123/ai/v1"
         vm.setAccountId("my_acc_123")
         vm.setApiKey("cf_token_xyz")
@@ -572,7 +553,6 @@ class ModelSetupViewModelTest {
         assertNull(form.urlProblem)
         assertTrue(form.canTest)
 
-        // Cloudflare 不提供列模型接口 (GET /models 返回 405/NotSupported)
         listing[actualUrl] = ModelListResult.Failed(ListFailure.NotSupported)
         vm.testAndSave(); runCurrent()
 
@@ -580,7 +560,6 @@ class ModelSetupViewModelTest {
         assertTrue(form.noList)
         assertFalse("Requires model name to probe", form.canTest)
 
-        // 用户输入模型名 @cf/openai/gpt-oss-20b
         vm.setModel("@cf/openai/gpt-oss-20b")
         assertTrue(vm.state.value.form.canTest)
 
@@ -595,7 +574,6 @@ class ModelSetupViewModelTest {
         assertTrue(built.isEmpty())
     }
 
-    /** 自定义填了某家的官方地址:建议改用那家的预设;地址就是预设的、接口类型不同时一并说;改用时 Key 留着。 */
     @Test fun officialHostSuggestsThePreset() = runTest {
         val vm = vm()
         vm.selectPreset(ProviderPresets.custom.label)
@@ -611,7 +589,6 @@ class ModelSetupViewModelTest {
             ModelSetupCopy.presetSuggestion(f),
         )
         assertEquals(ProviderConfig.Kind.Gemini, f.exampleKind)
-        // 同一主机的别的路径(如它的兼容接口):照样建议,但不说接口类型不对
         vm.setBaseUrl("https://generativelanguage.googleapis.com/v1beta/openai")
         assertEquals("Gemini", vm.state.value.form.suggestedPreset?.label)
         assertFalse(vm.state.value.form.presetKindMismatch)
@@ -626,8 +603,6 @@ class ModelSetupViewModelTest {
         assertNull("选了预设就不再建议", after.suggestedPreset)
     }
 
-    /** 手填:主模型先试调用这一个,通了记为手填和核实过;备援不试调用。 */
-    /** 不提供列表的那家:主模型先试调用;主模型备援不在目录里(手填的)也试一次;轻量备援从列表选不试。 */
     @Test fun manualMainIsProbedOnceAndUnlistedMainFallbackIsProbedToo() = runTest {
         val store = store()
         val provider = store.connect("Local", ProviderConfig.Kind.OpenAiCompat, "https://chat.test/v1", "", emptyList())
@@ -648,7 +623,6 @@ class ModelSetupViewModelTest {
         assertEquals(2, probes.size)
     }
 
-    /** 旧版本存下的不提供列表的服务商(手填的模型从没试过):提醒,「重新测试」通了提醒消失、记下;不通说原因。 */
     @Test fun unverifiedManualModelsWarnUntilRetested() = runTest {
         val store = store()
         val p = store.connect("generativelanguage.googleapis.com", ProviderConfig.Kind.OpenAiCompat, "https://generativelanguage.googleapis.com", "k", emptyList())
@@ -670,7 +644,6 @@ class ModelSetupViewModelTest {
         assertNull(vm.state.value.retest[p.id to "gemini"])
         assertEquals(listOf("backup"), vm.state.value.unverified(vm.state.value.providers.single()))
         assertEquals(listOf("gemini", "gemini"), built.map { it.first })
-        // 有列表的服务商不提醒
         listing[deepseekUrl] = deepseek
         vm.openForm(); vm.selectPreset("DeepSeek"); vm.setApiKey("sk"); vm.testAndSave(); runCurrent()
         val ds = vm.state.value.providers.first { it.name == "DeepSeek" }
@@ -678,7 +651,6 @@ class ModelSetupViewModelTest {
         assertEquals(emptyList<String>(), vm.state.value.unverified(vm.state.value.providers.first { it.name == "DeepSeek" }))
     }
 
-    /** 明文 http:本机、局域网的不提示;别的地址提醒一句,照样能测试。 */
     @Test fun plainHttpToARemoteHostWarnsButDoesNotBlock() = runTest {
         val vm = vm()
         vm.selectPreset(ProviderPresets.custom.label)
@@ -720,7 +692,6 @@ class ModelSetupViewModelTest {
         vm.pick(ModelRole.Main, store.providers.value.single().id, "deepseek-chat"); runCurrent()
         vm.openForm(); vm.selectPreset("通义千问"); vm.setApiKey("qk"); vm.testAndSave(); runCurrent()
         val qwen = vm.state.value.providers.first { it.name == "通义千问" }
-        // 选择页列出所有服务商的全部模型,不按能力过滤
         assertEquals(listOf(3, 2), vm.state.value.providers.map { vm.state.value.options(it).size })
         vm.pick(ModelRole.Vision, qwen.id, "qwen-plain"); runCurrent()
         val vision = store.configFor(ModelRole.Vision)!!
@@ -731,13 +702,11 @@ class ModelSetupViewModelTest {
         assertEquals("deepseek-chat", store.configFor(ModelRole.Main)?.model)
         assertTrue(vm.state.value.picked(ModelRole.Vision, qwen.id, "qwen-plain"))
         assertEquals(listOf(ModelRole.Vision), vm.state.value.rolesOf(qwen))
-        // 用主模型:看图这一路用主模型,不再有单独的看图配置
         vm.choose(ModelRole.Vision, RoleChoice.SameAsMain); runCurrent()
         assertEquals("deepseek-chat", store.configFor(ModelRole.Vision)?.model)
         assertFalse(vm.state.value.picked(ModelRole.Vision, qwen.id, "qwen-plain"))
         assertEquals(1, store.list().size)
         assertEquals(emptyList<ModelRole>(), vm.state.value.rolesOf(qwen))
-        // 不用
         vm.choose(ModelRole.Vision, RoleChoice.Off); runCurrent()
         assertNull(store.configFor(ModelRole.Vision))
         assertEquals(RoleChoice.Off, vm.state.value.roles.vision)
@@ -766,10 +735,8 @@ class ModelSetupViewModelTest {
         assertTrue("自定义的 OpenAI 兼容接口可以不填 Key", vm.state.value.form.canTest)
         listing["http://192.168.1.5:8000/v1"] = ModelListResult.Failed(ListFailure.NotSupported)
         vm.testAndSave(); runCurrent()
-        // 服务不提供列表:先要一个模型名,没存
         assertTrue(store.providers.value.isEmpty())
         assertFalse(vm.state.value.canNext)
-        // 可直接保存手填模型。下一步需要明确选一个主模型。
         vm.setModel("chatty"); vm.saveWithoutTest(); runCurrent()
         val p = store.providers.value.single()
         assertEquals("192.168.1.5", p.name)
@@ -831,7 +798,6 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("不支持工具调用" to false), ModelSetupCopy.tags(o[2]))
     }
 
-    /** 自定义服务商可以起名字(去掉首尾空白);不填用地址的主机名。同一个地址起不同的名字是两家。 */
     @Test fun customProviderUsesTheGivenNameOrFallsBackToTheHost() = runTest {
         val url = "https://relay.example.com/v1"
         listing[url] = ModelListResult.Ok(listOf(ListedModel("m1")))
@@ -852,13 +818,11 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("k1", "k2"), store.providers.value.map { store.providerKey(it.id) })
     }
 
-    /** 名字有长度上限;换成预设时清掉;地址是某家预设的,默认名就是预设名;预设的名字不受表单里的名字影响。 */
     @Test fun customNameIsCappedAndOnlyAppliesToCustom() = runTest {
         val vm = vm()
         vm.selectPreset(ProviderPresets.custom.label)
         vm.setName("名".repeat(ModelSetupViewModel.MAX_NAME + 8))
         assertEquals(ModelSetupViewModel.MAX_NAME, vm.state.value.form.name.length)
-        // 按字符截:emoji 不被截成半个
         vm.setName("😀".repeat(ModelSetupViewModel.MAX_NAME + 3))
         val capped = vm.state.value.form.name
         assertEquals(ModelSetupViewModel.MAX_NAME, capped.codePointCount(0, capped.length))
@@ -870,7 +834,6 @@ class ModelSetupViewModelTest {
         assertEquals("DeepSeek", vm.state.value.form.copy(name = "别的名字").providerName)
     }
 
-    /** 列模型出错时显示原因，手填后再测试仍只查询目录。 */
     @Test fun listErrorShowsTheReasonAndOpensTheModelField() = runTest {
         for ((i, failure) in listOf(ListFailure.Auth, ListFailure.Server, ListFailure.BadResponse).withIndex()) {
             val url = "https://relay$i.example.com/v1"
@@ -891,7 +854,6 @@ class ModelSetupViewModelTest {
         }
     }
 
-    /** 列表里已有该模型时沿用目录记录。 */
     @Test fun typedModelThatIsListedIsNotMarkedTyped() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -901,12 +863,10 @@ class ModelSetupViewModelTest {
         val p = store.providers.value.single()
         assertEquals(emptySet<String>(), p.typedModels)
         assertEquals("deepseek-reasoner", store.configFor(ModelRole.Main)?.model)
-        // 收起「手动填写」就不用填的那个
         vm.openForm(); vm.setApiKey("sk"); vm.setManual(true); vm.setModel("x"); vm.setManual(false)
         assertEquals("", vm.state.value.form.typedModel)
     }
 
-    /** 选择页里有列表的那家也能手填;通了记为手填,刷新列表后还在,标「手填」。 */
     @Test fun pickerAllowsTypingAModelForAListedProvider() = runTest {
         val store = store()
         val p = store.connect("DeepSeek", ProviderConfig.Kind.OpenAiCompat, deepseekUrl, "sk", deepseek.models)
@@ -920,14 +880,11 @@ class ModelSetupViewModelTest {
         val options = vm.state.value.options(store.provider(p.id)!!)
         assertTrue(options.single { it.id == "deepseek-v9" }.typed)
         assertFalse(options.single { it.id == "deepseek-chat" }.typed)
-        // 选列表里的不记为手填
         vm.pick(ModelRole.Main, p.id, "deepseek-chat"); runCurrent()
         assertEquals(setOf("deepseek-v9"), store.provider(p.id)?.typedModels)
     }
 
-    // ---------- 不测试,直接保存 ----------
 
-    /** 一次网络都不打:不列模型、不试调用,只存下地址、Key 和「没测过」这件事。 */
     @Test fun saveWithoutTestStoresProviderWithoutListingOrProbe() = runTest {
         val store = store()
         val vm = vm(store)
@@ -940,9 +897,7 @@ class ModelSetupViewModelTest {
         assertEquals(emptyList<ListedModel>(), p.models)
         assertEquals(emptySet<String>(), p.verifiedModels)
         assertTrue("标成没测过", p.savedUntested)
-        // 存进文件也在
         assertTrue(store().provider(p.id)!!.savedUntested)
-        // 留给用户明确选择主模型。
         assertNull(store.roles.value.main)
         val s = vm.state.value
         assertFalse("保存后表单收起", s.showForm)
@@ -951,7 +906,6 @@ class ModelSetupViewModelTest {
         assertTrue("存好后说清它没测过", s.probeNote?.contains(p.name) == true)
     }
 
-    /** 跳过测试存下的手填模型:重开后选它当主模型,先试调用一次,通了才用(这家也不再算没测过)。 */
     @Test fun savedManualModelIsProbedOnceBeforeBecomingMainAfterReload() = runTest {
         val store = store()
         val vm = vm(store)
@@ -976,7 +930,6 @@ class ModelSetupViewModelTest {
         assertEquals(listOf("deepseek-v9"), built.map { it.first })
     }
 
-    /** 已经有主模型时跳过测试存下另一家:主模型不变。 */
     @Test fun saveWithoutTestKeepsTheCurrentMainModel() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -991,7 +944,6 @@ class ModelSetupViewModelTest {
         assertEquals(main, store.configFor(ModelRole.Main))
     }
 
-    /** 地址格式不对、或该填 Key 的没填,什么都不存。 */
     @Test fun saveWithoutTestRefusesAnInvalidForm() = runTest {
         val store = store()
         val vm = vm(store)
@@ -1004,13 +956,11 @@ class ModelSetupViewModelTest {
         assertFalse("地址没写协议", vm.state.value.form.canSaveUntested)
         vm.saveWithoutTest(); runCurrent()
         assertTrue(store.providers.value.isEmpty())
-        // 自己跑的服务不要 Key,可以存
         vm.setBaseUrl("http://127.0.0.1:11434/v1")
         vm.setApiKey("")
         assertTrue(vm.state.value.form.canSaveUntested)
     }
 
-    /** 已经测过的那家再跳过测试存一次:服务商不重复,Key 换成新的,已核实过的模型留着。 */
     @Test fun saveWithoutTestKeepsExistingProviderAndItsVerifiedModels() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1028,9 +978,7 @@ class ModelSetupViewModelTest {
         assertFalse("核实过的模型让这家不算没测过", after.savedUntested)
     }
 
-    // ---------- 粘贴进来的 Key 里有换行、零宽或非 ASCII ----------
 
-    /** 中间的换行原样留下,立刻标红,两个保存动作都不发请求、也不存。 */
     @Test fun newlineInTheKeyIsRejectedAndNotSaved() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1049,7 +997,6 @@ class ModelSetupViewModelTest {
         assertTrue(vm.state.value.showForm)
     }
 
-    /** `\r` 和 `\r\n` 同样留下,不改写,也不崩溃。 */
     @Test fun crlfInTheKeyIsRejectedAndDoesNotCrash() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1069,7 +1016,6 @@ class ModelSetupViewModelTest {
         assertFalse(vm.state.value.form.canSaveUntested)
     }
 
-    /** 中文前缀留下,立刻标红,测试和直接保存都不发请求、也不存。改掉之后提示跟着消失。 */
     @Test fun chinesePrefixIsRejectedAndNotSaved() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1091,7 +1037,6 @@ class ModelSetupViewModelTest {
         assertTrue(vm.state.value.form.canTest)
     }
 
-    /** 清空等于把整段删掉:红字和「去掉不可见字符」都收起,空着时两个保存动作仍不可用。 */
     @Test fun clearingTheKeyDropsHintsAndLeavesSaveDisabled() = runTest {
         val store = store()
         val vm = vm(store)
@@ -1118,7 +1063,6 @@ class ModelSetupViewModelTest {
         assertFalse(vm.state.value.form.canSaveUntested)
     }
 
-    /** 零宽空格去掉后按普通 Key 用,不标成非法字符。 */
     @Test fun zeroWidthSpaceIsStrippedAndTreatedAsANormalKey() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1132,7 +1076,6 @@ class ModelSetupViewModelTest {
         assertEquals("sk-abc", store.providerKey(store.providers.value.single().id))
     }
 
-    /** 中间的普通空格不是非法字符:照旧拿去问服务商,失败走原来的「连接失败」。 */
     @Test fun spaceInsideTheKeyStillHitsTheProvider() = runTest {
         listing[deepseekUrl] = ModelListResult.Failed(ListFailure.Auth)
         val store = store()
@@ -1146,7 +1089,6 @@ class ModelSetupViewModelTest {
         assertTrue(store.providers.value.isEmpty())
     }
 
-    /** 换 Key 走同一套:换行和中文前缀都不保存、也不重新列模型。零宽去掉后可以换。 */
     @Test fun changeKeyRefusesNewlinesAndIllegalCharacters() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1166,7 +1108,6 @@ class ModelSetupViewModelTest {
         assertEquals("sk-2", listCalls.last().third)
     }
 
-    /** 列模型时头值仍抛异常:收成失败,不打掉协程,也不把异常原文(可能含 Key)露出去。 */
     @Test fun listingExceptionDoesNotCrashAndHidesTheHeaderValue() = runTest {
         listing[deepseekUrl] = deepseek
         val store = store()
@@ -1181,7 +1122,6 @@ class ModelSetupViewModelTest {
         assertEquals("sk", store.providerKey(id))
     }
 
-    /** 删服务商前预览依赖它的语音模型:能力引用照实返回,确认面板靠它说清影响。 */
     @Test fun providerDeletionPreviewsDependentVoiceModels() = runTest {
         val catalog = VoiceCatalogStore(MemoryVoiceCatalogBackend(), migrated = true)
         catalog.upsertService(VoiceService("provider:p1", "One", VoiceAccount.ExistingProvider("p1")))

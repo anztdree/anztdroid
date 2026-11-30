@@ -30,7 +30,6 @@ import org.junit.runner.RunWith
 import kotlin.coroutines.resume
 import kotlin.math.abs
 
-/** 真机测试:页面脚本读元素树、读页、核对输入。夹具经 WebViewAssetLoader 从测试包提供,第二个主机名用来造跨源框架。 */
 @RunWith(AndroidJUnit4::class)
 class PageScriptTest {
     private val instr = InstrumentationRegistry.getInstrumentation()
@@ -337,7 +336,6 @@ class PageScriptTest {
         assertFalse(raw.contains("otp-secret-4"))
         assertEquals("已填 13 位", byId("card")!!.str("n"))
         assertEquals("已填 12 位", byId("otp")!!.str("n"))
-        // textarea 里的字就是它的值:名字、读页、摘要里都不带(包着它的 label 没有别的字)
         assertFalse(raw.contains("otp-area-secret-9"))
         assertEquals("已填 17 位", byId("otparea")!!.str("n"))
         val read = page.readPage(12_000, 0, scroll = false)
@@ -346,7 +344,6 @@ class PageScriptTest {
         val digest = page.digest()!!.toString()
         assertTrue(digest, digest.contains("正文一段"))
         assertFalse(digest, digest.contains("otp-area-secret-9"))
-        // 打字后的核对照旧读值比对(只在 App 里,不交给模型)
         assertEquals(FieldValue.Text("card-secret-6"), page.fieldValue(refOf("card")))
     }
 

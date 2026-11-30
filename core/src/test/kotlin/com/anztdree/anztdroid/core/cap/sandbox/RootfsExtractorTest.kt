@@ -39,7 +39,6 @@ class RootfsExtractorTest {
                     is Dir -> tar.putArchiveEntry(TarArchiveEntry(e.name).apply { mode = e.mode or 0x4000 })
                     is Reg -> {
                         val data = e.body.toByteArray()
-                        // preserveAbsolutePath:否则写入器会悄悄去掉开头的 /
                         tar.putArchiveEntry(TarArchiveEntry(e.name, true).apply { mode = e.mode or 0x8000; size = data.size.toLong() })
                         tar.write(data)
                     }
@@ -132,7 +131,6 @@ class RootfsExtractorTest {
         assertFalse(Files.isSymbolicLink(copy.toPath()))
         assertEquals("BB", copy.readText())
         assertTrue(PosixFilePermission.OWNER_EXECUTE in perms(copy))
-        // 是独立副本:改一个不影响另一个
         copy.writeText("changed")
         assertEquals("BB", File(d, "bin/busybox").readText())
     }
@@ -241,7 +239,6 @@ class RootfsExtractorTest {
 
     @Test fun hardlinkCopiesCountTowardBytes() {
         val d = dest()
-        // 单看条目大小只有 8 字节,但每个硬链接副本都要再占 8 字节
         assertUnsafe(tarGz(Reg("f", "12345678"), Hard("h1", "f"), Hard("h2", "f")), d, maxBytes = 20)
     }
 
@@ -257,7 +254,6 @@ class RootfsExtractorTest {
     }
 
     @Test fun nulInNameRejected() {
-        // 超过 100 字走 pax 头,NUL 能原样带进条目名
         assertUnsafe(tarGz(Reg("a".repeat(120) + "\u0000b", "x")), dest())
     }
 
@@ -278,7 +274,6 @@ class RootfsExtractorTest {
             ),
             d,
         )
-        // 解包后再把目录改成只读,模拟沙箱里留下的只读目录
         Files.setPosixFilePermissions(File(d, "ro").toPath(), setOf(PosixFilePermission.OWNER_READ, PosixFilePermission.OWNER_EXECUTE))
         RootfsExtractor.deleteTree(d)
         assertFalse(d.exists())

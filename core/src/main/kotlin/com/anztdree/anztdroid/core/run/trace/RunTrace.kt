@@ -131,7 +131,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
     private val tickStart = System.nanoTime()
     private fun nowNanos() = wallStart + (System.nanoTime() - tickStart)
     private val root = LocalSpan(LocalSpan.randomId(16), "invoke_agent anztdroid", start = nowNanos())
-        .setAttribute("gen_ai.operation.name", "invoke_agent").setAttribute("mika.status", "partial")
+        .setAttribute("gen_ai.operation.name", "invoke_agent").setAttribute("anztdroid.status", "partial")
         .setAttribute("mika.trace.format_version", 2L)
     private val pending = mutableSetOf<LocalSpan>()
     private val toolSpans = mutableMapOf<Pair<Int, String>, LocalSpan>()
@@ -187,7 +187,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
         val index = (attempts[call.step] ?: 0) + 1
         attempts[call.step] = index
         span.setAttribute("gen_ai.operation.name", "chat").setAttribute("gen_ai.request.model", TracePayload.label(call.model.name))
-            .setAttribute("mika.attempt", index).setAttribute("mika.request.captured", true)
+            .setAttribute("anztdroid.attempt", index).setAttribute("mika.request.captured", true)
         span.setAttribute("gen_ai.provider.name", provider)
         val change = listOfNotNull("tools_opened".takeIf { toolsOpened }, call.takeChange()).joinToString(",")
         if (change.isNotEmpty()) span.setAttribute("mika.context.change", change)
@@ -212,7 +212,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
             val key = content.toByteString().sha256().hex()
             val extra = if (archive.hasBlock(key)) 0 else content.size
             if (bytes + extra + (parts.size + 1) * 192 > byteLimit) {
-                span.setAttribute("mika.status", "truncated")
+                span.setAttribute("anztdroid.status", "truncated")
                 parts.add(BodyPart(b.path, null, true, "run_body_limit"))
                 bytes += archive.writeBody(span.id, parts)
                 checkpoint(span)
@@ -253,7 +253,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
                 archive.writeReply(span.id, saved)
                 bytes += saved.size
             }
-            span.setAttribute("mika.status", status)
+            span.setAttribute("anztdroid.status", status)
             if (status == "error") span.error()
             pending.remove(span)
             seal(span)
@@ -286,7 +286,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
                     span.setAttribute("mika.tool.duration_ms", e.durationMs)
                     val failed = runCatching { Json.parseToJsonElement(e.resultJson).jsonObject["ok"]?.jsonPrimitive?.booleanOrNull == false }
                         .getOrDefault(false) || Regex("""^\{\s*"ok"\s*:\s*false\b""").containsMatchIn(e.resultJson)
-                    span.setAttribute("mika.status", if (failed) "error" else "ok")
+                    span.setAttribute("anztdroid.status", if (failed) "error" else "ok")
                     if (failed) span.error()
                     seal(span, TimeUnit.MILLISECONDS.toNanos(e.atMs))
                     pending.remove(span)
@@ -303,7 +303,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
         count++
         return LocalSpan(root.traceId, name, root, kind, step.toLong(), TimeUnit.MILLISECONDS.toNanos(start))
             .setAttribute("mika.step.index", step.toLong()).setAttribute("mika.sequence", count.toLong())
-            .setAttribute("mika.status", "partial")
+            .setAttribute("anztdroid.status", "partial")
             .also { pending.add(it) }
     }
 
@@ -329,7 +329,7 @@ class RunTrace internal constructor(internal val archive: TraceArchive, private 
         (step ?: failedWriteStep)?.let { root.setAttribute("mika.trace.stopped_step", it) }
         (block ?: (failure as? TraceDiskFull)?.block)?.let { root.setAttribute("mika.trace.stopped_block", it) }
         outcome?.let { root.setAttribute("mika.run.outcome", it) }
-        root.setAttribute("mika.status", state)
+        root.setAttribute("anztdroid.status", state)
         if (state == "failed" || state == "error") root.error()
         seal(root)
     }

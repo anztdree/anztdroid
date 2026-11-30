@@ -27,7 +27,7 @@ class McpPresetTest {
         assertEquals("https://api.example.com/north%20%2F%20blue/mcp", http.url)
         assertEquals(
             mapOf(
-                "X-Client" to "mika",
+                "X-Client" to "anztdroid",
                 "Authorization" to "Bearer bearer-secret",
                 "X-Api-Key" to "header-secret",
                 "X-Region" to "cn",
@@ -130,7 +130,7 @@ class McpPresetTest {
           "summary": { "en": "Query team data", "zh-CN": "查询团队数据" },
           "category": "data", "transport": "streamable-http", "auth": "fields",
           "endpoint": "https://api.example.com/{{tenant}}/mcp",
-          "headers": { "X-Client": "mika" },
+          "headers": { "X-Client": "anztdroid" },
           "fields": [
             { "id": "tenant", "label": { "en": "Tenant" }, "secret": false, "required": true, "target": "url" },
             { "id": "token", "label": { "en": "Token" }, "secret": true, "required": true, "target": "bearer" },

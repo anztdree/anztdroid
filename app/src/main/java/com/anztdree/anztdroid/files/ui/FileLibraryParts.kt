@@ -45,7 +45,6 @@ import com.anztdree.anztdroid.memory.ui.Row
 
 internal val LibraryTitleStyle = AnztdroidType.LargeTitle.copy(fontWeight = FontWeight.SemiBold, letterSpacing = (-0.4).sp)
 
-/** 文件库顶栏:和其它页面一样,左边返回、标题居中、右边「多选」。 */
 @Composable
 internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> Unit, onSelect: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -72,7 +71,6 @@ internal fun LibraryTopBar(canSelect: Boolean, working: Boolean, onBack: () -> U
     }
 }
 
-/** 多选顶栏:左边取消、中间已选数量、右边全选 / 取消全选。 */
 @Composable
 internal fun LibrarySelectionTopBar(
     count: Int,
@@ -115,7 +113,6 @@ internal fun LibrarySelectionTopBar(
     }
 }
 
-/** 筛选胶囊:描边圆角、内容宽度;展开时浮出一张圆角菜单,选中项用强调色和勾标出。 */
 @Composable
 internal fun LibraryFilterPill(
     label: String,
@@ -131,7 +128,6 @@ internal fun LibraryFilterPill(
     Box(modifier) {
         Row(
             Modifier.heightIn(min = 40.dp).clip(shape)
-                // 不描边:选中(或展开)时底色加深一级,其余是白底
                 .background(if (active || expanded) (if (c.isDark) c.ink.copy(alpha = 0.2f) else c.greySoft) else c.surface)
                 .clickable(role = Role.Button, onClick = onToggle)
                 .padding(start = 14.dp, end = 10.dp),
@@ -159,7 +155,6 @@ internal fun LibraryFilterPill(
     }
 }
 
-/** 筛选菜单里的一行:选中时浅强调底、文字强调色、右端一个勾。 */
 @Composable
 internal fun FilterMenuItem(label: String, selected: Boolean, onClick: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -188,7 +183,6 @@ internal fun LibraryDayHeader(label: String) {
     )
 }
 
-/** 日期分组标题,按系统语言显示月日。 */
 @Composable
 internal fun dayLabel(at: Long?): String {
     if (at == null) return stringResource(R.string.file_library_unknown_time)
@@ -200,8 +194,6 @@ internal fun dayLabel(at: Long?): String {
 }
 
 /**
- * 文件行:左边类型块(多选时换成勾选框),中间名称、类型/大小/来源、会话,
- * 右边「…」更多操作(多选时是「预览」)。长按进入多选。
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -212,7 +204,6 @@ internal fun LibraryFileRow(
     selecting: Boolean,
     working: Boolean,
     conversationLabel: String,
-    /** 这个文件至少有一个来源对话已经归档:会话名旁边标出来。 */
     fromArchived: Boolean,
     sourceLabel: String,
     divider: Boolean,
@@ -304,7 +295,6 @@ internal fun LibraryFileRow(
     }
 }
 
-/** 文件来自已归档的对话:会话名旁边的小标签,和侧栏里的归档图标一个意思。 */
 @Composable
 private fun ArchivedTag() {
     val c = AnztdroidTheme.colors
@@ -319,7 +309,6 @@ private fun ArchivedTag() {
     }
 }
 
-/** 文件类型块:上面一个图形,下面扩展名。 */
 @Composable
 internal fun FileTypeTile(name: String) {
     val c = AnztdroidTheme.colors
@@ -338,7 +327,6 @@ internal fun FileTypeTile(name: String) {
     }
 }
 
-/** 文件块的图形和扩展名;图片、代码、文档各一种图形。 */
 internal fun fileBadge(name: String): Pair<ImageVector, String> {
     val ext = name.substringAfterLast('.', "").uppercase(Locale.ROOT)
     val icon = if (LibraryFileType.of(name) == LibraryFileType.Image) AnztdroidIcons.Photo else when (ext) {
@@ -349,7 +337,6 @@ internal fun fileBadge(name: String): Pair<ImageVector, String> {
     return icon to ext.take(4).ifBlank { "FILE" }
 }
 
-/** 多选底部操作条:次按钮分享,主按钮把所选加入待发栏;进行中显示进度。 */
 @Composable
 internal fun LibraryBatchBar(
     count: Int,

@@ -21,9 +21,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import kotlinx.coroutines.delay
 
 /**
- * 给竖向的懒加载列表画一条细滚动条:贴在右边,长短反映看得见的部分占整个列表的多少,位置反映滚到哪。
- * 列表放得下时不画;滚动时和内容刚变化时出现,停下来一会儿后淡出。画在内容上面,不占布局。
- * 总长按已显示那几项的平均高度估算,各项高度差得不大时足够准。
  */
 @Composable
 fun Modifier.lazyListScrollbar(

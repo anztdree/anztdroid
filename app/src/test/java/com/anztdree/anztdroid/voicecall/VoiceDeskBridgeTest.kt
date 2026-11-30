@@ -58,7 +58,6 @@ class VoiceDeskBridgeTest {
     @Test fun dispatchReturnsImmediately() = runTest {
         val r = rig()
         r.bridge.onFunctionCall("c1", DeskTools.DISPATCH, dispatch("帮我订明晚的日料"))
-        // 工具结果在派单返回后马上回给会话,任务还在跑。
         val (callId, result) = r.realtime.toolResults.single()
         assertEquals("c1", callId)
         assertEquals("started", result.status())
@@ -148,11 +147,9 @@ class VoiceDeskBridgeTest {
         runCurrent()
         r.port.states.getValue("t1").value = TaskState.Succeeded("订好了七点")
         runCurrent()
-        // 同一时刻只说一条:要问的那条没说完,办好了那条不交出去
         assertEquals(before + 1, r.realtime.notices.size)
         r.realtime.endNotice(spoken = false)
         runCurrent()
-        // 被打断的那条写回会话,不再念;下一条照常交给通话
         assertTrue(r.sink.recorded.single().second.event is DeskEvent.NeedsAnswer)
         assertEquals(before + 2, r.realtime.notices.size)
         r.realtime.endNotice(spoken = true)
@@ -160,8 +157,6 @@ class VoiceDeskBridgeTest {
         assertEquals(1, r.sink.recorded.size)
     }
 
-    // 通话结束(页面藏着也一样):通话松开前台,聊天页接回来,之后的汇报给聊天页说,不落到兜底。
-    // 失败时也松开;用户重试连上后再接回通话。
     @Test fun anEndedCallReleasesTheDeskForTheChat() = runTest {
         val r = rig()
         r.attachment.close()

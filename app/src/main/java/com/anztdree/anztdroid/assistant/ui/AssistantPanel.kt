@@ -52,12 +52,9 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.voice.HoldToTalk
 
-/** 按住话筒这么久才算按住说话;更短的是点一下(开始 / 结束听写)。 */
 private const val HOLD_MS = 300L
 
 /**
- * 默认数字助理的面板:铺在系统给助手的窗口底部,点上面空白处收起。上面一行是这一屏(缩略图、App 名,可以不附;
- * 防截屏的页面只说截不到;禁止名单里的 App 先问放不放行),中间是在听的字和提示,底下输入框、话筒、发送。
  */
 @Composable
 internal fun AssistantPanel(
@@ -69,7 +66,7 @@ internal fun AssistantPanel(
     onHoldStart: () -> Unit,
     onHoldEnd: () -> Unit,
     onShareChoice: (Int) -> Unit,
-    onOpenMika: () -> Unit,
+    onOpenAssistant: () -> Unit,
 ) {
     val colors = AnztdroidTheme.colors
     val none = remember { MutableInteractionSource() }
@@ -95,7 +92,7 @@ internal fun AssistantPanel(
                 )
             }
             ScreenRow(ui, onShareChoice)
-            Heard(ui, talk, onOpenMika)
+            Heard(ui, talk, onOpenAssistant)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(
                     Modifier.weight(1f).clip(AnztdroidShapes.Chip).background(colors.fill)
@@ -166,9 +163,8 @@ private fun ScreenRow(ui: AssistantUi, onShareChoice: (Int) -> Unit) {
     }
 }
 
-/** 在听时的字(按住说的、点一下听写的都显示在这里),或一句提示。 */
 @Composable
-private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenMika: () -> Unit) {
+private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenAssistant: () -> Unit) {
     val colors = AnztdroidTheme.colors
     val state by talk.hold.state.collectAsState()
     when (val s = state) {
@@ -180,13 +176,12 @@ private fun Heard(ui: AssistantUi, talk: CapsuleTalk, onOpenMika: () -> Unit) {
         else -> ui.note?.let {
             Text(
                 it, style = AnztdroidType.Caption, color = colors.warn,
-                modifier = if (ui.noteOpensMika) Modifier.clickable(onClick = onOpenMika) else Modifier,
+                modifier = if (ui.noteOpensApp) Modifier.clickable(onClick = onOpenAssistant) else Modifier,
             )
         }
     }
 }
 
-/** 话筒:按住说话、松开发出;点一下开始听写、再点一下结束(字进输入框)。 */
 @Composable
 private fun MicButton(talk: CapsuleTalk, onTap: () -> Unit, onHoldStart: () -> Unit, onHoldEnd: () -> Unit) {
     val colors = AnztdroidTheme.colors
@@ -199,7 +194,6 @@ private fun MicButton(talk: CapsuleTalk, onTap: () -> Unit, onHoldStart: () -> U
             .pointerInput(Unit) {
                 awaitEachGesture {
                     awaitFirstDown()
-                    // null:按满了还没松开;true:点了一下;false:手势被别处收走
                     val tapped = withTimeoutOrNull(HOLD_MS) { waitForUpOrCancellation() != null }
                     if (tapped != null) {
                         if (tapped) onTap()

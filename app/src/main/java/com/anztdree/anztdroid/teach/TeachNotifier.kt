@@ -11,7 +11,6 @@ import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.i18n.tr
 import com.anztdree.anztdroid.core.learn.teach.TeachPhase
 
-/** 采集或暂停时的常驻通知。没有这条通知就不算在看；进程没了不会自己再采。 */
 object TeachNotifier {
     const val PAUSE = "com.anztdree.anztdroid.teach.PAUSE"
     const val RESUME = "com.anztdree.anztdroid.teach.RESUME"
@@ -20,7 +19,6 @@ object TeachNotifier {
     private const val CHANNEL = "teach"
     private const val ID = 7
 
-    /** 通知只是附加提示。失败（例如没有通知权限）不影响采集；采集靠 [TeachChip]。 */
     fun tryShow(context: Context, phase: TeachPhase) {
         runCatching { show(context, phase) }
     }

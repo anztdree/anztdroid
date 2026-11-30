@@ -24,9 +24,6 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 
 /**
- * 默认数字助理被叫出来时,系统交来的前台界面结构([AssistState],一个 Activity 一份)和截图,整理成和胶囊截屏同一种 [CapturedScreen]:
- * 画面编成 JPEG,屏上的字从界面结构里读(密码框不收,位置换成 0–999 的中心点);结构里没字时退回无障碍读树、认字。
- * 截图为 null(页面防截屏、用户在系统里关了「使用屏幕截图」)时只记下是哪个 App、截不到。认不出前台 App、前台是 anztdroid 自己时为 null。
  */
 internal object AssistScreen {
     private const val TAG = "AnztdroidAssistScreen"
@@ -45,7 +42,6 @@ internal object AssistScreen {
         fun blocked() = CapturedScreen(null, UserScreen("", now, pkg, label, blocked = true), sources)
         bitmap ?: return@withContext blocked()
         val jpeg = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }.toByteArray()
-        // 安卓 12 以前防截屏的窗口截出来是黑的
         if (BitmapImageOps.isMostlyBlack(jpeg)) return@withContext blocked()
         val texts = states.flatMap { s -> s.assistStructure?.let(::texts).orEmpty() }
         var (lines, fromOcr) = AssistScreenText.lines(texts, bitmap.width, bitmap.height)
@@ -64,11 +60,9 @@ internal object AssistScreen {
         CapturedScreen(jpeg, UserScreen("", now, pkg, label, lines = lines, fromOcr = fromOcr), sources)
     }
 
-    /** 这一份属于哪个 App:界面结构里的 Activity,没有结构时看系统附上的包名。 */
     private fun packageOf(s: AssistState): String? =
         s.assistStructure?.activityComponent?.packageName ?: s.assistData?.getString(Intent.EXTRA_ASSIST_PACKAGE)
 
-    /** 界面结构里看得见的字,位置换成屏幕像素:窗口在屏上的位置,加上一层层父视图的位置、减去它们滚过的距离。 */
     fun texts(structure: AssistStructure): List<AssistText> {
         val out = ArrayList<AssistText>()
         for (i in 0 until structure.windowNodeCount) {

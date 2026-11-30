@@ -12,7 +12,6 @@ import com.anztdree.anztdroid.settings.usableMainChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 
-/** 对话页模型面板的一项；[choice] 只允许具体配置或模型组。 */
 data class MainModelOption(
     val choice: ModelChoice,
     val title: String,
@@ -21,7 +20,6 @@ data class MainModelOption(
     val memberCount: Int = 0,
 )
 
-/** chip 的显示状态；失效的 [override] 保留用于恢复/审计，[label] 显示实际回退。 */
 data class MainModelUi(
     val available: Boolean = false,
     val override: ModelChoice? = null,
@@ -30,10 +28,8 @@ data class MainModelUi(
     val fallback: Boolean = false,
     val globalLabel: String? = null,
     val options: List<MainModelOption> = emptyList(),
-    /** 这个对话自己选的思考档位；null 跟随全局的 [globalEffort]（也是 null 时不指定）。 */
     val effort: String? = null,
     val globalEffort: String? = null,
-    /** 当前主模型能选的档位；空表示这个模型没有思考档位，「＋」面板不出这一行。 */
     val efforts: List<String> = emptyList(),
 )
 
@@ -44,13 +40,10 @@ interface MainModelCatalog {
     fun label(choice: ModelChoice): String?
     fun globalLabel(): String?
     fun isGroup(choice: ModelChoice): Boolean
-    /** 对话用 [choice]（null 为全局主模型）时能选的思考档位，和设置页主模型那一项给的一样。 */
     fun reasoningLevels(choice: ModelChoice?): List<String> = emptyList()
-    /** 全局设置里主模型的思考档位；没指定为 null。 */
     fun globalReasoningEffort(): String? = null
 }
 
-/** 全局 ProviderStore 的只读目录；任何配置、组或角色变化都通知当前对话重算。 */
 class ProviderMainModelCatalog(private val store: ProviderStore) : MainModelCatalog {
     override val changes: Flow<Unit> =
         combine(store.providers, store.configs, store.groups, store.roles) { _, _, _, _ -> }

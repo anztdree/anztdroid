@@ -3,7 +3,6 @@ package com.anztdree.anztdroid.export
 import com.anztdree.anztdroid.core.export.ToolStep
 import com.anztdree.anztdroid.core.run.record.RunEvent
 
-/** 把运行事件里实际做过的事聚成导出用的工具步骤;最终回答(tool=null)不算一步。 */
 object RunEventToolSteps {
     fun of(events: List<RunEvent>): List<ToolStep> {
         val replies = events.filterIsInstance<RunEvent.ModelReply>()

@@ -51,8 +51,6 @@ import com.anztdree.anztdroid.memory.ui.Link
 import com.anztdree.anztdroid.ui.Route
 
 /**
- * 目录的粗分类:25 个细分 key 归并成约 10 个粗类,stdio(在本机运行)单独一类。
- * 粗类只决定「服务放哪个分类页」;细分 key 仍留在目录数据里,不影响连接。
  */
 internal object McpCategory {
     const val ALL = "all"
@@ -67,7 +65,6 @@ internal object McpCategory {
     const val MAPS = "maps"
     const val LOCAL = "local"
 
-    /** 分类胶囊顺序(不含「全部」,它固定在最前)。 */
     val order = listOf(AI, DATA, DEV, COMM, PROD, DESIGN, CLOUD, WEB, MAPS, LOCAL)
 
     private val fineToCoarse = mapOf(
@@ -114,7 +111,6 @@ internal object McpCategory {
     }
 }
 
-/** 设置 › MCP 服务器 › 服务目录:搜索、按粗分类筛选、点开一条进引导式连接;自定义入口始终可见。 */
 @Composable
 fun McpCatalogScreen(
     catalog: McpCatalog,
@@ -201,7 +197,6 @@ private fun CategoryChips(selected: String, onSelect: (String) -> Unit) {
     }
 }
 
-/** 一张卡拆成懒加载的行时,每行的圆角:首行上圆、末行下圆。 */
 private fun rowShape(i: Int, n: Int): RoundedCornerShape {
     val r = AnztdroidRadius.Card
     return RoundedCornerShape(

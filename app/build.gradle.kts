@@ -2,11 +2,11 @@ plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
-    // 插件 manifest/注册表用 kotlinx.serialization(依赖已经在 libs 里,core 也在用)
+    // Plugin manifest/registry untuk kotlinx.serialization (dependensi sudah ada di libs, core juga menggunakannya)
     alias(libs.plugins.kotlin.serialization)
 }
 
-// 关于页上的构建编号:当前提交的短哈希;没有 git(如从源码包编译)时写 dev
+// Nomor build di halaman Tentang: hash pendek commit saat ini; tanpa git (saat dikompilasi dari paket sumber) tulis dev
 val gitHash: String = runCatching {
     providers.exec { commandLine("git", "rev-parse", "--short=7", "HEAD") }.standardOutput.asText.get().trim()
 }.getOrNull()?.takeIf { it.isNotEmpty() } ?: "dev"
@@ -19,39 +19,28 @@ android {
         applicationId = "com.anztdree.anztdroid"
         minSdk = 29
         targetSdk = 35
-        versionCode = 17
-        versionName = "2.0.0"
+        versionCode = 18
+        versionName = "2.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_HASH", "\"$gitHash\"")
-        // 关于页版本号后的 Beta 标记;出正式版时改成 false
+        // Tanda Beta di nomor versi di halaman Tentang; ubah menjadi false saat rilis resmi
         buildConfigField("boolean", "BETA", "false")
         buildConfigField("boolean", "ADB_LOGS", "false")
     }
 
-    // 沙箱程序只有 arm64 版本(jniLibs/arm64-v8a);APK 不限 ABI,别的设备照常安装、显示「此设备不支持沙箱」。
-    // 沙箱程序要从 nativeLibraryDir 直接执行,安装时必须解到磁盘
+    // Program sandbox hanya versi arm64 (jniLibs/arm64-v8a); APK tidak terbatas pada ABI, perangkat lain tetap terinstal dan menampilkan "Perangkat ini tidak mendukung sandbox".
+    // Program sandbox harus dieksekusi langsung dari nativeLibraryDir, saat instalasi harus diekstrak ke disk
     packaging {
         jniLibs {
             useLegacyPackaging = true
-            // 离线识别(sherpa-onnx AAR)只用 arm64-v8a;AAR 里另外几种架构的库不打进 APK,别的设备显示「此设备不支持离线识别」。
-            // 按文件名前缀排除(以后版本多出的 sherpa/onnxruntime 库也排除);不整目录排除,ML Kit 等别的库这些架构照常带
+            // Pengenalan offline (sherpa-onnx AAR) hanya menggunakan arm64-v8a; library untuk arsitektur lain di dalam AAR tidak dimasukkan ke APK, perangkat lain menampilkan "Perangkat ini tidak mendukung pengenalan offline".
+            // Dikecualikan berdasarkan awal nama file (library sherpa/onnxruntime yang ditambahkan di versi berikutnya juga dikecualikan); tidak mengecualikan seluruh direktori, library lain seperti ML Kit tetap membawa arsitektur ini
             excludes += listOf("armeabi-v7a", "x86", "x86_64").flatMap { abi -> listOf("lib/$abi/libsherpa-onnx*.so", "lib/$abi/libonnxruntime*.so") }
         }
     }
 
-    // 发布用的包(perf、release)按架构再出一份:除了全架构包,另出只带 arm64-v8a 原生库的小包。
-    // 两个包代码、资源、版本号、签名都一样,只差 lib/ 下的其他架构;各自是完整 APK,不是一起安装的拆分包。
-    // 产物:app-universal-<类型>.apk、app-arm64-v8a-<类型>.apk。拆分对所有构建类型生效,
-    // 所以只在这次构建要出 perf/release 包时打开,单独构建调试包时产物仍是 app-debug.apk。
-    splits {
-        abi {
-            isEnable = gradle.startParameter.taskNames.any { Regex("(?i)(perf|release)").containsMatchIn(it) }
-            reset()
-            include("arm64-v8a")
-            isUniversalApk = true
-        }
-    }
-    // 自带的运行环境(assets/runtime/rootfs.tar.xz,tools/sandbox/build-runtime.py 生成)已是 xz,不再压一遍
+    // Satu APK untuk semua perangkat (rilis pribadi): tidak ada pemisahan ABI, hasilnya tunggal app-release.apk.
+    // Runtime yang dibawa (assets/runtime/rootfs.tar.xz, dihasilkan oleh tools/sandbox/build-runtime.py) sudah dalam format xz, tidak dikompresi lagi
     androidResources { noCompress += "xz" }
 
     compileOptions {
@@ -59,7 +48,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
 
-    // 评测任务集(仓库根目录 eval/tasks)打进测试包的 assets,真机评测跑器从那里读题
+    // Set tugas evaluasi (di direktori root repositori eval/tasks) dimasukkan ke assets paket uji, pengujian di perangkat nyata membaca soal dari sana
     sourceSets.getByName("androidTest").assets.srcDir(rootProject.file("eval/tasks"))
 
     buildTypes {
@@ -68,25 +57,25 @@ android {
         getByName("release") {
             signingConfig = signingConfigs.getByName("debug")
         }
-        // 真机验收时并排安装,保留发行版和用户数据;默认构建标识不变。
+        // Saat verifikasi di perangkat nyata, dipasang berdampingan, versi rilis dan data pengguna dipertahankan; build identifier default tidak berubah.
         if (providers.gradleProperty("devInstall").isPresent) getByName("debug") {
             applicationIdSuffix = ".dev"
             resValue("string", "app_name", "anztdroid Dev")
         }
-        // 看流畅度用的包:和发布版一样不可调试(调试包不做预先编译,界面慢好几倍,手感不作数),
-        // 用本机调试签名,能直接覆盖调试包、保留数据;可被性能工具采样。./gradlew :app:assemblePerf
+        // Paket untuk melihat kelancaran: tidak bisa di-debug seperti versi rilis (build debug tidak melakukan pra-kompilasi, antarmuka lebih lambat beberapa kali lipat, perasaan tidak valid),
+        // menggunakan tanda tangan debug lokal, bisa menimpa build debug dan mempertahankan datanya; bisa diambil sampel oleh alat performa. ./gradlew :app:assemblePerf
         create("perf") {
             initWith(getByName("release"))
             signingConfig = signingConfigs.getByName("debug")
             isProfileable = true
             matchingFallbacks += "release"
-            // 真机比较滑动手感也用优化包,仍覆盖 .dev 测试版并保留它的数据。
+            // Perbandingan gesekan di perangkat nyata juga menggunakan paket yang dioptimalkan, masih menimpa versi .dev uji dan mempertahankan datanya.
             if (providers.gradleProperty("devInstall").isPresent) {
                 applicationIdSuffix = ".dev"
                 resValue("string", "app_name", "anztdroid Dev")
             }
         }
-        // 本地日志检查包：并排安装，允许 adb run-as，首次启动即记录详细 Trace。
+        // Paket pemeriksaan log lokal: dipasang berdampingan, memungkinkan adb run-as, saat startup pertama langsung merekam Trace detail.
         create("logs") {
             initWith(getByName("perf"))
             applicationIdSuffix = ".logs"
@@ -126,20 +115,20 @@ dependencies {
     implementation(libs.commonmark)
     implementation(libs.commonmark.ext.gfm.tables)
     implementation(libs.commonmark.ext.gfm.strikethrough)
-    // 两种识别模型都随 APK 安装；首次使用不依赖 Play 服务下载。
+    // Keduanya model pengenalan diinstal bersama APK; penggunaan pertama tidak bergantung pada Play Service untuk mengunduh.
     implementation(libs.mlkit.text.recognition)
     implementation(libs.mlkit.text.recognition.chinese)
-    // 微信绑定二维码只在本机编码，不调用在线图片服务。
+    // Kode QR binding WeChat hanya dikodekan secara lokal, tidak memanggil layanan gambar online.
     implementation(libs.zxing.core)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
-    // 离线语音识别:sherpa-onnx 2.0.3(静态链接 onnxruntime),不在 Maven 上,放在 app/libs,校验值见 app/libs/README.md
+    // Pengenalan suara offline: sherpa-onnx 2.0.3 (static link onnxruntime), tidak di Maven, ditempatkan di app/libs, nilai verifikasi lihat di app/libs/README.md
     implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
     testImplementation(libs.okhttp.mockwebserver)
-    // 沙箱路径契约(core 的 testFixtures):AndroidSandbox 在 JVM 与真机上都跑同一套
+    // Kontrak path sandbox (testFixtures dari core): AndroidSandbox dijalankan dengan set yang sama di JVM dan perangkat nyata
     testImplementation(testFixtures(project(":core")))
     androidTestImplementation(testFixtures(project(":core")))
 
@@ -148,18 +137,18 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.test.runner)
     androidTestImplementation(libs.androidx.test.ext.junit)
-    // Compose BOM 的旧传递版本在 Android 17 上调用已移除的 InputManager.getInstance。
+    // Versi transmisi lama BOM Compose di Android 17 memanggil InputManager.getInstance yang sudah dihapus.
     androidTestImplementation(libs.androidx.test.espresso)
     androidTestImplementation(libs.okhttp.mockwebserver)
     androidTestImplementation(libs.junit)
 }
 
-// JVM 单测只在 debug 上跑:release/perf/logs 的代码与 debug 相同,各编一遍、跑一遍只是重复(裸 :app:test 还会因此内存不够)
+// Test JVM hanya dijalankan di debug: kode di release/perf/logs sama dengan debug, dikompilasi dan dijalankan sekali saja hanya berulang (hanya :app:test saja sudah kehabisan memori)
 androidComponents {
     beforeVariants { variant -> if (variant.buildType != "debug") variant.enableUnitTest = false }
 }
 
-// LicensesTest 读仓库的 licenses/THIRD_PARTY_NOTICES.md:让它参与测试的增量判断
+// LicensesTest membaca THIRD_PARTY_NOTICES.md di repositori: agar menjadi bagian dari penentuan kenaikan uji
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("licenses/THIRD_PARTY_NOTICES.md")).withPropertyName("thirdPartyNotices")
 }

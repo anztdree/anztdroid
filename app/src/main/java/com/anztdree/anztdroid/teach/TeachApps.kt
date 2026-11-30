@@ -7,8 +7,6 @@ import android.net.Uri
 import com.anztdree.anztdroid.task.ConfirmationNotifier
 
 /**
- * 按系统意图识别桌面和默认浏览器,不认品牌、不写死包名。
- * 任何一步查不到都返回空集/回退包名:折叠因此 fail-open,不误删步骤。
  */
 internal object TeachApps {
     fun launchers(context: Context): Set<String> = runCatching {

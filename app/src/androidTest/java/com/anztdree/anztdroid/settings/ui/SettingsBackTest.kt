@@ -21,7 +21,6 @@ import org.junit.Test
 import org.junit.rules.TemporaryFolder
 import org.junit.runner.RunWith
 
-/** 设置子页的返回:回到进入时的那一层,而不是直接跳回设置首页。 */
 @RunWith(AndroidJUnit4::class)
 class SettingsBackTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()
@@ -39,7 +38,6 @@ class SettingsBackTest {
         }
     }
 
-    /** 点一行:同名的组标题没有点击动作,跳过它。 */
     private fun open(text: String) {
         compose.onNode(hasText(text) and hasClickAction()).performScrollTo().performClick()
     }

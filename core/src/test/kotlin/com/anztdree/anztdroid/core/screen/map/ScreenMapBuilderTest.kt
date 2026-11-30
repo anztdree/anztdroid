@@ -27,7 +27,6 @@ class ScreenMapBuilderTest {
         val g1 = builder.apply("run1", events)
         val g2 = builder.apply("run1", events)
 
-        // 一张图、两屏
         assertEquals(setOf(app), g1.keys)
         val graph = g1.getValue(app)
         assertEquals(2, graph.nodes.size)
@@ -35,14 +34,12 @@ class ScreenMapBuilderTest {
         val screenA = graph.nodes.values.first { it.anchors.containsKey("主页") }
         val screenB = graph.nodes.values.first { it.anchors.containsKey("关于本机") }
 
-        // 屏 id 确定：不同结构不同 id
         assertTrue(screenA.id != screenB.id)
         assertEquals(2, screenA.visits)
         assertEquals(2, screenB.visits)
         assertEquals("confirmed", screenA.status)
         assertEquals("confirmed", screenB.status)
 
-        // 转移边：A 点「设置」→ B（NAVIGATED）；B 返回 → A
         val aTrans = screenA.transitions.values.single()
         assertEquals("phone_tap", aTrans.action)
         assertEquals("设置", aTrans.target)
@@ -56,7 +53,6 @@ class ScreenMapBuilderTest {
         assertEquals(TransitionEffect.NAVIGATED, bTrans.effect)
         assertEquals(screenA.id, bTrans.to)
 
-        // 确定性：同批 events 跑两遍，序列化后逐字节相同
         val enc = Json { prettyPrint = false }
         val s1 = enc.encodeToString(g1.mapValues { it.value.nodes })
         val s2 = enc.encodeToString(g2.mapValues { it.value.nodes })
@@ -79,13 +75,10 @@ class ScreenMapBuilderTest {
         val homeNode = graph.nodes.values.first { it.anchors.containsKey("主页") }
         val detailNode = graph.nodes.values.first { it.anchors.containsKey("详情") }
 
-        // 换屏导航
         assertEquals(TransitionEffect.NAVIGATED, homeNode.transitions.values.single().effect)
         assertEquals(detailNode.id, homeNode.transitions.values.single().to)
-        // 跳到别的 App → LEFT_APP，to 为空
         assertEquals(TransitionEffect.LEFT_APP, detailNode.transitions.values.single().effect)
         assertEquals(null, detailNode.transitions.values.single().to)
-        // 别的 App 单独一张图
         assertNotNull(graphs[other])
     }
 

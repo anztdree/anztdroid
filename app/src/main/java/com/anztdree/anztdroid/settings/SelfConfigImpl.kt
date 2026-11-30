@@ -4,11 +4,7 @@ import com.anztdree.anztdroid.core.cap.phone.OperatingPace
 import com.anztdree.anztdroid.core.self.SelfConfig
 
 /**
- * 模型能改的那几项设置。[FeatureFlags] 是存储,这里只挑可逆的偏好交给模型:
  *
- * **不给的**:模型与 Key(换掉自己的脑子、花用户的钱)、任何删除数据(清工作区、重置运行环境、删对话)——不可逆。
- * **也不给**:容器的联网与代理——打开后数据可能离开手机,这道线要用户自己在设置里决定。
- * 给的都能随手改回去。
  */
 class SelfConfigImpl(
     private val flags: FeatureFlags,

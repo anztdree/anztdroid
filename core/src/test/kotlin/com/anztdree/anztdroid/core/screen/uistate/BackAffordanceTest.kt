@@ -5,8 +5,6 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 返回控件的识别：back 注入失效时,从一屏元素里认出「返回」控件做降级点击。
- * 只认名字精确/包含返回词的可点元素,或左上角无名字的图标型控件;认不到返回 null(不硬点)。
  */
 class BackAffordanceTest {
     private fun el(

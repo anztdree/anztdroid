@@ -21,7 +21,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.ZoneOffset
 
-/** 用户发来此刻的屏幕时,模型看到的样子:那句话、截图、详情;之前几轮里的只剩一行;只发屏幕时不问意图判断。 */
 class AgentLoopUserScreenTest {
     private val at = 1_761_624_120_000L // 2025-10-28 04:02 UTC
     private val chat = UserScreen("s1", at, "com.example.chat", "聊天", lines = listOf(
@@ -73,7 +72,6 @@ class AgentLoopUserScreenTest {
         assertTrue(model.offeredTools.first().contains("view_user_screen"))
     }
 
-    // 模型看到的那句是固定的英文说明加附言:语言提示和回答的语言检查只看附言,中文回答不退回
     @Test fun languageChecksSeeTheCaptionOnly() = runBlocking {
         val goal = UserScreenMessage.compose("s1", "第二句是谁说的")
         val model = FakeModel(answerReply(screenAnswer), repeatLast = true)
@@ -83,7 +81,6 @@ class AgentLoopUserScreenTest {
         assertTrue(hint, "latest message: \"第二句是谁说的\"" in hint)
     }
 
-    // 只发了屏幕、没打字:没有可照的语言,不给语言提示,也不查
     @Test fun screenWithoutWordsIsNotLanguageChecked() = runBlocking {
         val goal = UserScreenMessage.compose("s1", "")
         val model = FakeModel(answerReply(screenAnswer), repeatLast = true)
@@ -114,7 +111,6 @@ class AgentLoopUserScreenTest {
         assertTrue(first.startsWith(Conversation.HEADER))
         assertTrue(first.contains("(Screen s1 the user sent earlier: 聊天, Oct 28 04:02; the screen begins with 「周六那个聚会你还去吗 应该去吧,怎么了」) 看看这个"))
         assertFalse(first.contains("[[screen:"))
-        // 之前几轮里有屏幕:能按编号回看
         assertTrue(model.offeredTools.first().contains("view_user_screen"))
     }
 
@@ -124,7 +120,6 @@ class AgentLoopUserScreenTest {
         assertFalse(model.offeredTools.first().contains("view_user_screen"))
     }
 
-    // 只发了屏幕:没有话可判,不问意图判断,提议的调用照常做
     @Test fun screenWithoutWordsSkipsIntentGate() = runBlocking {
         val main = FakeModel(ModelReply(listOf(Part.ToolCall("c1", "phone_list_apps", "{}")), StopReason.ToolUse, null), answerReply("好"))
         val judge = FakeModel(answerReply("DISCUSS"))

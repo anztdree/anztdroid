@@ -23,7 +23,6 @@ import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import com.anztdree.anztdroid.settings.ui.models.use
 
-/** 使用独立测试记录，不操作真实设备或调用模型。 */
 @RunWith(AndroidJUnit4::class)
 class TaskReportScreenTest {
     @get:Rule(order = Int.MIN_VALUE) val chinese = ChineseUi()

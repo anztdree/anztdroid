@@ -60,7 +60,6 @@ class WechatSettingsTest {
         assertFalse(store.enabled())
         assertTrue(WechatStore(dir, cipher).unlockAllowed())
 
-        // 重绑并不一定改变连接状态；已打开的页面仍必须观察到授权被清除。
         compose.runOnIdle { store.saveAccount(account.copy(token = "new-test-token")) }
         compose.onNodeWithTag("wechat-allow-unlock").assertIsOff()
     }
@@ -81,7 +80,6 @@ class WechatSettingsTest {
     @Test fun failedSaveShowsAnErrorWithoutGrantingUnlock() {
         store.saveAccount(account)
         page()
-        // 模拟授权文件写入失败，核对页面没有显示尚未保存的授权。
         assertTrue(File(dir, "unlock.json.tmp").mkdir())
         compose.onNodeWithTag("wechat-allow-unlock").performScrollTo().performClick()
         compose.waitUntil(5_000) {

@@ -4,7 +4,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 保活行最多再等一个读超时:边界用定值时钟钉死,不靠真实时间。 */
 class SseStallWatchTest {
     private var at = 0L
 

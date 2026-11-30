@@ -18,8 +18,6 @@ import org.junit.runner.RunWith
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * 真机测试:任务刚开始建虚拟屏或网页显示就被取消,反复 20 次,收尾后系统里不留 anztdroid 的显示。
- * 取消的时机错开,落在建屏前后的不同位置。需要内置助手在运行、anztdroid 无障碍服务已开启。
  */
 @RunWith(AndroidJUnit4::class)
 class CancelLeakDeviceTest {
@@ -53,7 +51,6 @@ class CancelLeakDeviceTest {
             val model = models[i]
             TaskService.start(context, "测试任务 $i")
             assertEquals(1, model.awaitCall().number)
-            // 轮流建虚拟屏、网页显示
             if (i % 2 == 0) model.feed("phone_launch_app", """{"package":"$SETTINGS"}""")
             else model.feed("web_navigate", """{"url":"https://example.com/"}""")
             Thread.sleep((i / 2 % 5) * 40L)

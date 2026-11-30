@@ -235,7 +235,6 @@ class CascadeVoiceSessionTest {
         advanceUntilIdle()
         assertFalse(events.any { it is VolcRealtimeEvent.AssistantInterrupted })
         val said = events.filterIsInstance<VolcRealtimeEvent.AssistantTranscript>().map { it.delta }
-        // 开场白照常说完,回复排在后面
         assertEquals(listOf("Hello, this is anztdroid.", "Reply."), said)
         session.close()
     }
@@ -266,7 +265,6 @@ class CascadeVoiceSessionTest {
         session.talk(400)
         advanceUntilIdle()
         assertTrue(midway.isCompleted)
-        // 正在说的时候来了一条汇报:不打断这句,排在后面。
         assertTrue(session.sendNotice("The booking is done."))
         advanceUntilIdle()
         assertTrue(brain.notices.isEmpty())
@@ -306,13 +304,11 @@ class CascadeVoiceSessionTest {
     fun `a notice waits while the user is still speaking`() = runTest {
         val brain = ScriptBrain { text, ctx -> ctx.say("You said $text.") }
         val (session, events) = session(brain, FakeListen("hello"))
-        // 用户开口了、还没说完:汇报不插进来
         session.talk(400, silenceMs = 0)
         advanceUntilIdle()
         assertTrue(session.sendNotice("The booking is done."))
         advanceUntilIdle()
         assertTrue(brain.notices.isEmpty())
-        // 说完了:先回这句话,再说汇报
         session.talk(0, silenceMs = 700)
         advanceUntilIdle()
         assertEquals(
@@ -332,7 +328,6 @@ class CascadeVoiceSessionTest {
         advanceTimeBy(1_000)
         runCurrent()
         assertEquals(listOf("First. Second. Third."), brain.notices)
-        // 用户插话:正在说的这条算没说出去,排着的那条还排着
         session.talk(600)
         advanceUntilIdle()
         assertEquals(listOf("first" to false, "later" to true), ends)

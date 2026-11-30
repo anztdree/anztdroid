@@ -6,9 +6,6 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * The Android adapter only starts an intent; TaskService owns execution and calls complete.
- * 用户暂停了 anztdroid([paused]):开始、继续、确认都拒绝([WorkflowProblem.Paused]);
- * 已在进行的流程到了要派下一步时不派:停在「已暂停」(已认领待派的那一步记失败 [PauseFlag.REASON]、停在待确认),
- * 恢复后由用户点继续,不自动接着跑。
  */
 class WorkflowRuntime(
     val store: WorkflowStore,
@@ -52,7 +49,6 @@ class WorkflowRuntime(
         try { advance(id) } catch (_: WorkflowException) { _saveError.value = true }
     }
     private fun refuseWhilePaused() { if (paused.paused()) throw WorkflowException(WorkflowProblem.Paused) }
-    /** 用户刚暂停了 anztdroid:还没派出下一步的流程都停下(见 [advance]);正在跑的那一步随任务被取消而结束。 */
     @Synchronized fun haltForPause() {
         try {
             store.load()
@@ -61,7 +57,6 @@ class WorkflowRuntime(
     }
     private fun advance(id: String) {
         if (paused.paused()) {
-            // 已认领待派的那一步记失败,流程停在待确认;还没到下一步的直接停在「已暂停」。恢复后都由用户点继续
             val pending = store.pendingDispatch(id)
             if (pending != null) store.finish(pending.attemptId, false, "", PauseFlag.REASON) else store.pause(id)
             return

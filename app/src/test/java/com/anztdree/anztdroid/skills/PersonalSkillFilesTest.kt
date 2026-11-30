@@ -47,7 +47,6 @@ class PersonalSkillFilesTest {
         assertEquals("---\nname: draft-one\n---\n改过的正文", files().get("draft-one")!!.markdown)
         assertFalse(File(tmp.root, "skills/pending/d1").exists())
         assertNull(f.approve("d1"))
-        // 更新草稿覆盖已有技能,不新增一份
         f.putPending("d2", skill("draft-two", body = "新版本", replaces = "draft-one"))
         f.approve("d2")
         assertEquals(listOf("draft-one"), files().list().map { it.name })

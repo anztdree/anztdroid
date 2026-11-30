@@ -37,18 +37,16 @@ class McpRpcTest {
     private fun modernHeaders(method: String, version: String = McpRpc.MODERN, name: String? = null) =
         mapOf("MCP-Protocol-Version" to version, "Mcp-Method" to method) + (name?.let { mapOf("Mcp-Name" to it) } ?: emptyMap())
 
-    // ---------- 老一代:握手 ----------
 
     @Test fun initializeNegotiatesALegacyVersion() {
         val r = post("""{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"desk","version":"1"}}}""")
         assertEquals(200, r.status)
         val result = r.json()["result"]!!.jsonObject
         assertEquals("2025-06-18", result["protocolVersion"]!!.jsonPrimitive.content)
-        assertEquals("mika", result["serverInfo"]!!.jsonObject["name"]!!.jsonPrimitive.content)
+        assertEquals("anztdroid", result["serverInfo"]!!.jsonObject["name"]!!.jsonPrimitive.content)
         assertTrue(result["capabilities"]!!.jsonObject.containsKey("tools"))
         assertNull("no sessions", r.headers["Mcp-Session-Id"])
         assertEquals(listOf<String?>("desk"), seen)
-        // 不认的版本给最新的老一代版本
         val other = post("""{"jsonrpc":"2.0","id":2,"method":"initialize","params":{"protocolVersion":"2024-01-01","capabilities":{}}}""")
         assertEquals(McpRpc.LEGACY_VERSIONS.first(), other.json()["result"]!!.jsonObject["protocolVersion"]!!.jsonPrimitive.content)
     }
@@ -63,10 +61,10 @@ class McpRpcTest {
         val list = post("""{"jsonrpc":"2.0","id":"a","method":"tools/list"}""", mapOf("MCP-Protocol-Version" to "2025-06-18"))
         assertEquals(200, list.status)
         val names = list.json()["result"]!!.jsonObject["tools"]!!.jsonArray.map { it.jsonObject["name"]!!.jsonPrimitive.content }
-        assertTrue("mika_run_task" in names && "mika_answer" in names)
+        assertTrue("anztdroid_run_task" in names && "anztdroid_answer" in names)
         assertEquals("a", list.json()["id"]!!.jsonPrimitive.content)
 
-        val call = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"mika_run_task","arguments":{"goal":"check battery"}}}""")
+        val call = post("""{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"anztdroid_run_task","arguments":{"goal":"check battery"}}}""")
         val result = call.json()["result"]!!.jsonObject
         assertFalse(result["isError"]!!.jsonPrimitive.boolean)
         assertEquals("t1", result["structuredContent"]!!.jsonObject["task_id"]!!.jsonPrimitive.content)
@@ -75,7 +73,7 @@ class McpRpcTest {
     }
 
     @Test fun badArgumentsAreToolErrorsNotProtocolErrors() {
-        val r = post("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"mika_task_status","arguments":{}}}""")
+        val r = post("""{"jsonrpc":"2.0","id":4,"method":"tools/call","params":{"name":"anztdroid_task_status","arguments":{}}}""")
         assertEquals(200, r.status)
         val result = r.json()["result"]!!.jsonObject
         assertTrue(result["isError"]!!.jsonPrimitive.boolean)
@@ -85,7 +83,7 @@ class McpRpcTest {
     @Test fun answeringAConfirmationIsAToolError() {
         fake.start("pay", null)
         fake.set("t1", TaskState.WaitingTakeover("payment", "Pay now"))
-        val r = post("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"mika_answer","arguments":{"task_id":"t1","text":"approve"}}}""")
+        val r = post("""{"jsonrpc":"2.0","id":5,"method":"tools/call","params":{"name":"anztdroid_answer","arguments":{"task_id":"t1","text":"approve"}}}""")
         val result = r.json()["result"]!!.jsonObject
         assertTrue(result["isError"]!!.jsonPrimitive.boolean)
         assertTrue(fake.answers.isEmpty())
@@ -109,7 +107,6 @@ class McpRpcTest {
         assertEquals(400, post("""{"jsonrpc":"2.0","id":1,"method":"ping"}""", mapOf("MCP-Protocol-Version" to "1999-01-01")).status)
     }
 
-    // ---------- 新一代:每个请求自带版本 ----------
 
     @Test fun modernDiscoverAndToolsList() {
         val d = post("""{"jsonrpc":"2.0","id":1,"method":"server/discover","params":{${modernMeta()}}}""", modernHeaders("server/discover"))
@@ -117,12 +114,11 @@ class McpRpcTest {
         val result = d.json()["result"]!!.jsonObject
         assertEquals("complete", result["resultType"]!!.jsonPrimitive.content)
         assertTrue(result["supportedVersions"]!!.jsonArray.map { it.jsonPrimitive.content }.contains(McpRpc.MODERN))
-        assertEquals("mika", result["_meta"]!!.jsonObject[McpRpc.META_SERVER]!!.jsonObject["name"]!!.jsonPrimitive.content)
+        assertEquals("anztdroid", result["_meta"]!!.jsonObject[McpRpc.META_SERVER]!!.jsonObject["name"]!!.jsonPrimitive.content)
 
         val l = post("""{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{${modernMeta()}}}""", modernHeaders("tools/list"))
         assertEquals(7, l.json()["result"]!!.jsonObject["tools"]!!.jsonArray.size)
 
-        // 新一代规定这两种完整结果必须带缓存提示,缺了客户端(如 Claude Code)整个拒收
         for (r in listOf(result, l.json()["result"]!!.jsonObject)) {
             assertTrue(r["ttlMs"]!!.jsonPrimitive.content.toLong() >= 0)
             assertEquals("private", r["cacheScope"]!!.jsonPrimitive.content)
@@ -137,7 +133,7 @@ class McpRpcTest {
         }
         val encoded = "=?base64?" + Base64.getEncoder().encodeToString("mika_list_tasks".toByteArray()) + "?="
         assertEquals(200, post(body, modernHeaders("tools/call", name = encoded)).status)
-        post(body, modernHeaders("tools/call", name = "mika_run_task")).let {
+        post(body, modernHeaders("tools/call", name = "anztdroid_run_task")).let {
             assertEquals(400, it.status); assertEquals(McpRpc.HEADER_MISMATCH, it.errorCode())
         }
         assertEquals(McpRpc.HEADER_MISMATCH, post(body, modernHeaders("tools/call")).errorCode())
@@ -159,7 +155,6 @@ class McpRpcTest {
         }
         val noCaps = """{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"${McpRpc.MODERN}"}}}"""
         post(noCaps, modernHeaders("tools/list")).let { assertEquals(400, it.status); assertEquals(McpRpc.INVALID_PARAMS, it.errorCode()) }
-        // 头里是新一代版本、正文却没有 _meta
         post("""{"jsonrpc":"2.0","id":1,"method":"tools/list"}""", modernHeaders("tools/list")).let {
             assertEquals(400, it.status); assertEquals(McpRpc.INVALID_PARAMS, it.errorCode())
         }

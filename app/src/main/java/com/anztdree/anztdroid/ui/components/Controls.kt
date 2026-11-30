@@ -57,11 +57,8 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.ui.theme.AnztdroidRadius
 import androidx.compose.runtime.getValue
 
-// ---------- 开关 ----------
 
 /**
- * 开关:44×26,打开时强调蓝。动画 200ms 减速,系统关了动画时直接到位。
- * [onCheckedChange] 为空时只显示(整行可点时用)。
  */
 @Composable
 fun AnztdroidSwitch(
@@ -73,7 +70,6 @@ fun AnztdroidSwitch(
     val c = AnztdroidTheme.colors
     val reduce = AnztdroidTheme.reduceMotion
     val position by animateFloatAsState(if (checked) 1f else 0f, AnztdroidMotion.switch(reduce), label = "switch")
-    // 简约列表里打开是黑色(深色下反过来:浅色底、深色圆钮),不用强调色
     val plain = LocalPlainList.current
     val on = if (plain) c.ink else c.accent
     val track by animateColorAsState(if (checked) on else c.greySoft, AnztdroidMotion.switch(reduce), label = "switch-track")
@@ -100,15 +96,12 @@ fun AnztdroidSwitch(
     )
 }
 
-// ---------- 胶囊 ----------
 
 enum class PillTone { Ok, Warn, Neutral, Accent }
 
-/** 状态胶囊:可用、需要你、已停用;强调色的标明「在用」(例如模型在给哪个用途干活)。 */
 @Composable
 fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifier = Modifier) {
     val c = AnztdroidTheme.colors
-    // 简约列表:状态写成灰字,只有要你处理的用橙色
     if (LocalPlainList.current) {
         Text(text, modifier, style = AnztdroidType.Value, color = if (tone == PillTone.Warn) c.warn else c.ink3, maxLines = 1)
         return
@@ -127,19 +120,15 @@ fun StatusPill(text: String, tone: PillTone = PillTone.Neutral, modifier: Modifi
 
 private val PillText = AnztdroidType.Hint.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- 按钮 ----------
 
-/** 主按钮(强调蓝实底)、浅色次按钮(白底蓝字)、浅填充按钮、文字按钮。 */
 enum class ButtonKind { Primary, Secondary, Tonal, Text }
 
-/** 大:页面底部 52;中:卡片里并排 42;小:行内 32 的胶囊。 */
 enum class ButtonSize(val height: Dp, val shape: RoundedCornerShape, val text: TextStyle, val padding: Dp) {
     Large(AnztdroidSize.Button, AnztdroidShapes.Button, AnztdroidType.BodyStrong, 20.dp),
     Medium(42.dp, AnztdroidShapes.Chip, AnztdroidType.Body.copy(fontWeight = FontWeight.SemiBold), 14.dp),
     Small(32.dp, AnztdroidShapes.Card, AnztdroidType.Caption.copy(fontWeight = FontWeight.SemiBold), 14.dp),
 }
 
-/** 按钮。宽度由 [modifier] 定(铺满、按权重分或包住文字)。 */
 @Composable
 fun AnztdroidButton(
     text: String,
@@ -174,9 +163,7 @@ fun AnztdroidButton(
     }
 }
 
-// ---------- 分段控件 ----------
 
-/** 分段控件:浅填充底,选中的一段是白色浮起。[tags] 是各段的测试标签。 */
 @Composable
 fun SegmentedControl(
     options: List<String>,
@@ -220,11 +207,8 @@ fun DirectionalIcon(icon: ImageVector, contentDescription: String?, modifier: Mo
     Icon(icon, contentDescription, modifier.graphicsLayer { if (mirror) scaleX = -1f }, tint = tint)
 }
 
-// ---------- 顶栏 ----------
 
 /**
- * 顶栏上的圆形图标按钮,40dp。[glass] 为真时是浮在内容上的白色玻璃圆。
- * [badge] 为真时右上角一个强调色小圆点(有别的事在进行);[enabled] 为假时变淡、不可点。
  */
 @Composable
 fun BarIconButton(
@@ -254,8 +238,6 @@ fun BarIconButton(
 }
 
 /**
- * 顶栏:56 高,左右各一个图标按钮位,标题居中,可带一行副标题。
- * 底色默认是页面底色,内容在它下面滚动时不透字。
  */
 @Composable
 fun TopBar(
@@ -263,7 +245,6 @@ fun TopBar(
     left: ImageVector? = null,
     onLeft: () -> Unit = {},
     leftLabel: String = "",
-    /** 左边按钮上的小圆点,见 [BarIconButton]。 */
     leftBadge: Boolean = false,
     right: (@Composable RowScope.() -> Unit)? = null,
     subtitle: String? = null,
@@ -295,9 +276,7 @@ fun TopBar(
     }
 }
 
-// ---------- 选择胶囊 ----------
 
-/** 可选的胶囊(服务商、接口类型):34 高,白卡底;选中时深色实底、反色字。[small] 是行内的小号。 */
 @Composable
 fun SelectChip(
     text: String,
@@ -340,11 +319,9 @@ private val SmallChipShape = AnztdroidShapes.Tile
 private val ChipText = AnztdroidType.Body.copy(fontWeight = FontWeight.Medium)
 private val SmallChipText = AnztdroidType.Hint.copy(fontWeight = FontWeight.Medium)
 
-// ---------- 小标签 ----------
 
 enum class TagTone { Neutral, Accent }
 
-/** 能力小标签(工具调用、看图、64K):11 / 600,圆角 7。 */
 @Composable
 fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
     val c = AnztdroidTheme.colors
@@ -355,9 +332,7 @@ fun CapabilityTag(text: String, tone: TagTone = TagTone.Neutral) {
 private val TagShape = AnztdroidShapes.Tile
 private val TagText = AnztdroidType.Micro.copy(fontWeight = FontWeight.SemiBold)
 
-// ---------- 分页点 ----------
 
-/** 上手流程底部的分页点:当前一步是 18 宽的强调色短条,其余是 6 的灰点。 */
 @Composable
 fun ProgressDots(count: Int, current: Int, modifier: Modifier = Modifier) {
     val c = AnztdroidTheme.colors

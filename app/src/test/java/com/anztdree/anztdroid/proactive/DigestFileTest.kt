@@ -29,7 +29,6 @@ class DigestFileTest {
         }
     }
 
-    // 解不开或坏了的文件直接删掉(不改名另存);之后照常存取;整份删掉在什么都没有时也不出错
     @Test fun brokenFileIsDeletedAndWipeIsSafe() {
         file().wipe()
         file().save(data)

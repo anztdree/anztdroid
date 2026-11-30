@@ -96,7 +96,6 @@ private sealed interface VoiceServicePage {
 }
 
 /**
- * 「语音服务」: every account voice draws on. Built-in vendors ask for their own fields once and bring all their
  * listen, speak and realtime models; the OpenAI-compatible form, self-hosted recognition and the full catalog
  * form stay under Advanced.
  */
@@ -124,7 +123,6 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
     fun apply(plan: VoicePresetPlan) {
         val manager = VoiceAccountManager(voiceModels.catalog, requireNotNull(voiceModels.credentialStore))
         saved = VoicePresets.apply(manager, voiceModels.catalog, plan).map(::encodeRef)
-        // 新 key 下的模型列表可能不同,回到详情页时重新拉
         listedThisRun.remove(plan.service.id)
     }
     BackHandler(enabled = vendorForm != null || detail != null || preset != null || results != null) { back() }
@@ -139,7 +137,6 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
     NavSlide(currentPage, depth = { it.depth }, states = pageStates, pageKey = { it.key }) { page ->
         when (page) {
             is VoiceServicePage.Result -> PresetResult(snapshot, page.refs, viewModel, voiceModels, onDone = {
-                // 存完回到这家服务商的详情,看它带来的全部模型
                 detail = page.refs.firstOrNull()?.serviceId ?: detail
                 saved = null; preset = null; vendorForm = null
             })
@@ -160,7 +157,6 @@ fun VoiceServicesScreen(store: ProviderStore, onBack: () -> Unit, onOpenCustom: 
     }
 }
 
-// 列表要能存进 rememberSaveable,引用编码成一行字
 private fun encodeRef(ref: VoiceModelRef) = listOf(ref.serviceId, ref.modelId, ref.capability.name).joinToString("\u0001")
 private fun decodeRef(text: String): VoiceModelRef? = text.split("\u0001").takeIf { it.size == 3 }?.let { (s, m, c) ->
     runCatching { VoiceModelRef(s, m, VoiceCapability.valueOf(c)) }.getOrNull()
@@ -263,7 +259,6 @@ private sealed interface ListUi {
 
 /**
  * One connected service: its key and model list, then every model it brings grouped by what it does. Models the
- * vendor's list did not describe sit folded under 「其他模型」 in both the listen and speak groups; any model id can
  * be typed in. A fetched or typed-in model opens its connection test once chosen, so a model the protocol does not
  * fit shows its error right away.
  */
@@ -391,7 +386,6 @@ private fun VendorModelRow(
                     VoiceCapability.TTS -> selectReadAloud(voiceModels, voiceSettings, ref)
                     VoiceCapability.REALTIME -> voiceModels.realtime.select(ref)
                 }
-                // 列表拉来的、手填的模型协议是借来的,选上就去测一次
                 if (model.origin != VoiceModelOrigin.Builtin) onTest(ref)
             },
             kind = ButtonKind.Tonal, size = ButtonSize.Small,
@@ -485,7 +479,6 @@ private fun VendorForm(vendor: VoiceVendor, onBack: () -> Unit, onSave: (VoicePr
                 } catch (e: VoiceModelError) {
                     error = e.detail
                 } catch (e: Exception) {
-                    // 存储那一层的检查不过(凭据、目录写不进去之类)抛的不是 VoiceModelError:一样写在页上,不让它冒出去
                     error = VoiceModelError.from(e).detail
                 }
             },
@@ -532,7 +525,6 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                     InputRow(stringResource(R.string.voice_field_api_key), apiKey, { apiKey = it }, "sk-…", secret = true)
                     InputRow(stringResource(R.string.voice_field_name), name, { name = it }, optional)
                 }
-                // 识别、朗读、实时语音各一组,各放各的配置;哪一组的模型留空,那一项就不接
                 val modelLabel = stringResource(R.string.voice_model_id)
                 val voiceLabel = stringResource(R.string.voice_voice)
                 GroupLabel(stringResource(R.string.voice_cap_stt))
@@ -563,7 +555,6 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                         onClear = { url = "" },
                         clearDescription = stringResource(R.string.clear),
                     )
-                    // 识别语言:默认「自动」,不指定、由服务自己判断;服务能认哪些语言看它跑的模型
                     AsrLanguageRow(AsrLanguage.of(language), { language = it.code })
                 }
             }
@@ -581,7 +572,6 @@ private fun PresetForm(kind: PresetKind, onBack: () -> Unit, onSave: (VoicePrese
                 } catch (e: VoiceModelError) {
                     error = e.detail
                 } catch (e: Exception) {
-                    // 存储那一层的检查不过(凭据、目录写不进去之类)抛的不是 VoiceModelError:一样写在页上,不让它冒出去
                     error = VoiceModelError.from(e).detail
                 }
             },

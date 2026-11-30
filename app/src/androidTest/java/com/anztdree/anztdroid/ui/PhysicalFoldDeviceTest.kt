@@ -36,7 +36,6 @@ import com.anztdree.anztdroid.chat.ui.draft
 import com.anztdree.anztdroid.settings.ui.models.edit
 import com.anztdree.anztdroid.settings.ui.models.use
 
-/** 人工配合的物理姿态验收；仅显式传入 -e physicalFold true 时执行，不模拟设备状态。 */
 class PhysicalFoldDeviceTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
     private val context = instrumentation.targetContext

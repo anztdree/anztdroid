@@ -7,7 +7,6 @@ import com.anztdree.anztdroid.core.run.ChannelPeer
 import com.anztdree.anztdroid.core.run.Delivery
 import com.anztdree.anztdroid.core.run.SendOutcome
 
-/** 手机上的任务卡片和通知：任务服务仍绘制现有界面，此适配器承接送达账本。 */
 class LocalChannel(private val deliverLocal: suspend (ChannelPeer, Delivery) -> SendOutcome) : Channel {
     override val id = ID
     override val confirms = true

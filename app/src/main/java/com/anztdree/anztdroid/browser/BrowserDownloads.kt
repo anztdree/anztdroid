@@ -11,7 +11,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
 
-/** 浏览器下载列表里的一项:[status] 是系统 DownloadManager 的状态码。 */
 data class BrowserDownload(
     val id: Long,
     val title: String,
@@ -22,22 +21,16 @@ data class BrowserDownload(
     val reason: Int,
     val updatedAt: Long = 0,
 ) {
-    /** 还在排队、下载或暂停。 */
     val running: Boolean
         get() = status == DownloadManager.STATUS_PENDING || status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PAUSED
     val done: Boolean get() = status == DownloadManager.STATUS_SUCCESSFUL
     val failed: Boolean get() = status == DownloadManager.STATUS_FAILED
 
-    /** 知道总大小时的进度百分比。 */
     val percent: Int?
         get() = if (running && total > 0) ((soFar * 100) / total).toInt().coerceIn(0, 100) else null
 }
 
 /**
- * 用户浏览器里的下载:匿名请求交给系统 [DownloadManager]，需要 Cookie 的请求由应用下载到系统「下载」目录。
- * 下载的链接只收 http/https(blob:、data: 这类网页自己生成的链接系统下载不了,开始失败)。
- * User-Agent 从标签带过去；Cookie 只随同源请求发送，交给系统的下载不带登录态。
- * 只列浏览器自己排队的下载(记下 id),不会把关于页的更新包等别的下载混进来。
  */
 class BrowserDownloads(context: Context, dir: File) {
     private val app = context.applicationContext
@@ -45,7 +38,6 @@ class BrowserDownloads(context: Context, dir: File) {
     private val ids = DownloadIds(File(dir, IDS_FILE))
     private val authenticated by lazy { AuthenticatedBrowserDownloads(app) }
 
-    /** 开始下载;返回保存的文件名。链接不支持、开始失败或系统没有下载服务时为 null。 */
     suspend fun enqueue(url: String, userAgent: String, contentDisposition: String?, mime: String?): String? {
         if (!url.startsWith("http://") && !url.startsWith("https://")) return null
         val suggested = DownloadNames.sanitize(URLUtil.guessFileName(url, contentDisposition, mime))
@@ -68,7 +60,6 @@ class BrowserDownloads(context: Context, dir: File) {
         return name
     }
 
-    /** 浏览器自己的下载,最新的在前,至多 [limit] 条。 */
     suspend fun list(limit: Int = LIMIT): List<BrowserDownload> = withContext(Dispatchers.IO) {
         val secured = authenticated.list()
         val m = manager ?: return@withContext secured.sortedByDescending { it.updatedAt }.take(limit)
@@ -104,14 +95,12 @@ class BrowserDownloads(context: Context, dir: File) {
         (system + secured).sortedByDescending { it.updatedAt }.take(limit)
     }
 
-    /** 取消下载或删掉记录(系统会把已下载的文件一起删掉)。 */
     fun remove(id: Long) {
         if (id < 0) return authenticated.remove(id)
         runCatching { manager?.remove(id) }
         ids.remove(id)
     }
 
-    /** 已下载文件的 content:// 地址;没有完成时为 null。 */
     fun contentUri(id: Long): Uri? =
         if (id < 0) authenticated.uri(id) else runCatching { manager?.getUriForDownloadedFile(id) }.getOrNull()
 
@@ -133,7 +122,6 @@ class BrowserDownloads(context: Context, dir: File) {
     }
 }
 
-/** 浏览器自己排队的下载 id,只列这些,不会混进更新包等别的下载。存在 App 私有目录的一个小文件里。 */
 internal class DownloadIds(private val file: File, private val limit: Int = 200) {
     private val ids = LinkedHashSet<Long>()
 
@@ -166,13 +154,11 @@ internal class DownloadIds(private val file: File, private val limit: Int = 200)
     private fun save() {
         runCatching {
             file.parentFile?.mkdirs()
-            // 先写临时文件再改名,写到一半被杀不会留下半个文件
             AtomicFiles.write(file, ids.joinToString("\n"), durable = false, move = AtomicFiles.Move.Rename, fallback = AtomicFiles.Fallback.WriteDirect)
         }
     }
 }
 
-/** 下载文件名:去掉路径分隔符和系统不认的字符,太长时截短(保留扩展名);重名时加「 (2)」。 */
 object DownloadNames {
     private const val MAX = 100
     private const val BAD = "/\\:*?\"<>|"

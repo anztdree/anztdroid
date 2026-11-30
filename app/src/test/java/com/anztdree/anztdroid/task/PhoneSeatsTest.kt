@@ -9,7 +9,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** 手机座位:有空座立即占、满了先来先等、取消不吞座位、座位变少不抢已占的。 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class PhoneSeatsTest {
     private val noWait: (List<String>) -> Unit = { error("不该等座位,当时持有者:$it") }
@@ -91,7 +90,6 @@ class PhoneSeatsTest {
         val b = launch { seats.take("b") {} }
         advanceUntilIdle()
 
-        // 座位交给 b 与 b 被取消发生在同一调度轮里:b 还没来得及醒来就被取消。
         seats.release("a")
         b.cancel()
         advanceUntilIdle()
@@ -99,7 +97,6 @@ class PhoneSeatsTest {
         assertTrue("持有者:$holders", holders.isEmpty() || holders == listOf("b"))
         assertTrue(seats.waiting().isEmpty())
 
-        // b 已被取消,不会再自己放座位:c 必须直接拿到,座位没有漏掉。
         seats.take("c", noWait)
         assertEquals(listOf("c"), seats.holders())
     }

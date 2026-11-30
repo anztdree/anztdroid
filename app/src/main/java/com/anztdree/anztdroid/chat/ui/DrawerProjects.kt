@@ -55,7 +55,6 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
-/** 侧栏「项目」段头与「新建项目」入口。 */
 @Composable
 internal fun ProjectsHeader(onNewProject: () -> Unit) {
     val c = AnztdroidTheme.colors
@@ -73,7 +72,6 @@ internal fun ProjectsHeader(onNewProject: () -> Unit) {
     }
 }
 
-/** 侧栏里一个项目的可折叠分组头:点按展开/收起，右侧加号新建项目内对话，长按打开项目操作菜单。 */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun ProjectGroupHeader(
@@ -120,7 +118,6 @@ internal fun ProjectGroupHeader(
     }
 }
 
-/** 新建 / 重命名项目的输入弹窗。 */
 @Composable
 internal fun ProjectNameDialog(
     title: String,
@@ -157,7 +154,6 @@ internal fun ProjectNameDialog(
     )
 }
 
-/** 删除项目的确认弹窗:写明会删除项目内全部对话与共享工作区文件。 */
 @Composable
 internal fun DeleteProjectDialog(
     project: Project,

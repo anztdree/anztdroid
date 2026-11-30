@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** 只测按 role 拼配置这一段(纯 Kotlin 数据类,不加载原生库)。 */
 class SherpaOnnxBackendTest {
 
     private val catalog = VoicePackCatalog.parse(

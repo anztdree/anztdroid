@@ -51,7 +51,6 @@ internal object CallPolicy {
     const val DEFAULT_SECONDS = 600
     const val MIN_SECONDS = 15
     const val MAX_SECONDS = 600
-    /** 到上限前多久注入道别(毫秒):道别句不长,这点提前量够说完播完。 */
     const val CLOSING_LEAD_MS = 15_000L
     /** Fallback closing line for JVM unit tests without Android Resources. */
     const val CLOSING_LINE = "Our time is almost up, let's wrap up here. Goodbye."
@@ -61,14 +60,11 @@ internal object CallPolicy {
         return runCatching { com.anztdree.anztdroid.i18n.tr(com.anztdree.anztdroid.R.string.calls_closing_line) }.getOrElse { fallback }
     }
 
-    /** 到时上限挂断未被确认时的重试次数。 */
     const val HANGUP_ATTEMPTS = 3
 
-    /** 0 = 不限时长;正数按 [MIN_SECONDS]..[MAX_SECONDS] 收拢。 */
     fun clampCallSeconds(seconds: Int): Int =
         if (seconds <= 0) 0 else seconds.coerceIn(MIN_SECONDS, MAX_SECONDS)
 
-    /** 到点前注入道别的延迟;不限时长( null )或剩余时间连道别都不够时不安排。 */
     fun closingDelayMs(remainingMs: Long?): Long? =
         remainingMs?.takeIf { it > CLOSING_LEAD_MS }?.minus(CLOSING_LEAD_MS)
 

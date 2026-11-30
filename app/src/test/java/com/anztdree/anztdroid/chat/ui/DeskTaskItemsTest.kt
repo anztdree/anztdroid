@@ -8,7 +8,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** 「这个对话里的事」:前台派过的每件,新派的在上;汇报那一轮被汇报的那件不重复算。 */
 class DeskTaskItemsTest {
     private val exchanges = listOf(
         Turn("帮我订日料,再查汇率", "好,两件都交给后面了。", DeskTurn.STATUS, deskTasks = listOf("c1", "c2")),

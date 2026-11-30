@@ -15,8 +15,6 @@ import org.junit.runner.RunWith
 import java.io.File
 
 /**
- * 真机冒烟:走真实 [AndroidSystemTtsEngine] 合成一个完整 WAV。设备没有可用引擎或缺语言数据时,
- * 断言得到的是显式的系统不可用结果(而不是崩溃或换成云端);语言恰好支持时不报错直接通过。
  */
 @RunWith(AndroidJUnit4::class)
 class SystemTtsDeviceTest {
@@ -30,7 +28,6 @@ class SystemTtsDeviceTest {
             outputDir = { File(context.cacheDir, "voice") },
         ).synthesize(TtsRequest(text, voice = voice))
 
-    /** 失败只许是显式的系统不可用,不许崩溃、卡住或换成云端。 */
     private fun assertOkOrUnavailable(result: Result<com.anztdree.anztdroid.core.model.TtsResponse>) {
         val error = result.exceptionOrNull()
         if (error != null) {
