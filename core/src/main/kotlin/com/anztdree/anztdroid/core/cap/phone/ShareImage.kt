@@ -3,7 +3,7 @@ package com.anztdree.anztdroid.core.cap.phone
 import com.anztdree.anztdroid.core.tool.ToolContext
 import com.anztdree.anztdroid.core.tool.Verb
 
-internal object ShareImage : ShareFileTool("phone_share_image", "image", "图片",
+internal object ShareImage : ShareFileTool("phone_share_image", "image", "gambar",
     "/workspace/out/images/cat.png or /workspace/inbox/photo.jpg") {
     override val verb = Verb.ShareImage
     override val label = "Bagikan gambar ke App"

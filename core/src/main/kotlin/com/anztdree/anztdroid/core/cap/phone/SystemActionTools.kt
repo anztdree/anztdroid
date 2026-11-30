@@ -95,8 +95,8 @@ internal object SetAlarm : PhoneTool {
         val time = time(r) ?: return emptyList()
         val check = (r.content["check"] as? JsonPrimitive)?.contentOrNull
         val by = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull
-        val tail = if (check == AlarmCheck.Status.VERIFIED.wire) ",系统报的下一个闹钟就是它" else ",系统没报出它(未核实)"
-        return listOf(Observation(ObsKind.Fact, "$name 把 $time 的闹钟交给了 ${by ?: "时钟 App"}$tail", source = PHONE))
+        val tail = if (check == AlarmCheck.Status.VERIFIED.wire) ", sistem melaporkan alarm berikutnya adalah ini" else ", sistem tidak melaporkannya (belum diverifikasi)"
+        return listOf(Observation(ObsKind.Fact, "$name menyerahkan alarm $time ke ${by ?: "Aplikasi Jam"}$tail", source = PHONE))
     }
 }
 
@@ -128,7 +128,7 @@ internal object SetTimer : PhoneTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val by = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull
-        return listOf(Observation(ObsKind.Fact, "$name 把 ${seconds(o)} 的计时器交给了 ${by ?: "时钟 App"}", source = PHONE))
+        return listOf(Observation(ObsKind.Fact, "$name menyerahkan timer ${seconds(o)} ke ${by ?: "Aplikasi Jam"}", source = PHONE))
     }
 }
 
@@ -186,7 +186,7 @@ internal object AddCalendarEvent : PhoneTool {
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val by = (r.content["handledBy"] as? JsonPrimitive)?.contentOrNull ?: return emptyList()
-        return listOf(Observation(ObsKind.Fact, "$name 打开了 $by 的新日程页(还没保存)", source = PHONE))
+        return listOf(Observation(ObsKind.Fact, "$name membuka halaman jadwal baru $by (belum disimpan)", source = PHONE))
     }
 }
 
@@ -244,13 +244,13 @@ internal object BulkAddCalendarEvents : PhoneTool {
         val first = (events.firstOrNull() as? JsonObject)?.get("title")?.let {
             (it as? JsonPrimitive)?.contentOrNull
         }
-        return listOfNotNull("${events.size} 条", first).joinToString(" · ")
+        return listOfNotNull("${events.size} item", first).joinToString(" · ")
     }
 
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         val count = (r.content["inserted"] as? JsonPrimitive)?.contentOrNull ?: return emptyList()
-        return listOf(Observation(ObsKind.Fact, "日历提供方已确认保存 $count 条日程", source = PHONE))
+        return listOf(Observation(ObsKind.Fact, "Penyedia kalender telah mengkonfirmasi penyimpanan $count item jadwal", source = PHONE))
     }
 
     private fun eventId(uri: String): String? =

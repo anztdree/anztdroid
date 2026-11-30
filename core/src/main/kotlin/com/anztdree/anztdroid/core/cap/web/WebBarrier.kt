@@ -15,7 +15,7 @@ data class WebFacts(val base: ScreenFacts, val httpStatus: Int?, val frameUrls: 
 
 object WebBarrier {
     private val RISK_STATUS = setOf(403, 429, 503)
-    private val RISK_WORDS = listOf("访问受限", "频繁", "异常", "blocked", "too many requests")
+    private val RISK_WORDS = listOf("akses dibatasi", "sering", "tidak normal", "blocked", "too many requests")
 
     private val CAPTCHA_HOSTS = listOf(
         "recaptcha.net", "hcaptcha.com", "challenges.cloudflare.com", "geetest.com", "arkoselabs.com", "funcaptcha.com",
@@ -26,24 +26,24 @@ object WebBarrier {
     /**
      */
     private val INTERSTITIAL_WORDS = listOf(
-        "访问异常", "异常访问", "访问行为异常", "访问存在异常", "环境异常", "环境存在异常", "存在安全风险", "当前访问存在风险",
-        "操作频繁", "操作过于频繁", "访问过于频繁", "请求过于频繁", "访问频繁",
+        "akses tidak normal", "akses tidak normal", "perilaku akses tidak normal", "akses memiliki anomali", "lingkungan tidak normal", "lingkungan memiliki anomali", "ada risiko keamanan", "akses saat ini memiliki risiko",
+        "operasi sering", "operasi terlalu sering", "akses terlalu sering", "permintaan terlalu sering", "akses sering",
         "unusualtraffic", "unusualactivity", "suspiciousactivity", "automatedqueries", "automatedrequests", "checkingyourbrowser",
         "accesstemporarilyrestricted", "requestwasblocked", "requesthasbeenblocked",
     )
-    private val INTERSTITIAL_TITLES = listOf("安全提示", "安全检查", "安全警告", "securitycheck", "securitynotice", "securityverification")
-    private val INTERSTITIAL_CUES = listOf("异常", "验证", "频繁", "风险", "unusual", "verify", "suspicious", "robot", "automated")
+    private val INTERSTITIAL_TITLES = listOf("amanan", "pemeriksaan keamanan", "peringatan keamanan", "securitycheck", "securitynotice", "securityverification")
+    private val INTERSTITIAL_CUES = listOf("tidak normal", "verifikasi", "sering", "risiko", "unusual", "verify", "suspicious", "robot", "automated")
     private const val INTERSTITIAL_MAX_CHARS = 800
     private const val INTERSTITIAL_MAX_TEXTS = 40
 
     private val API_RISK_WORDS = INTERSTITIAL_WORDS + listOf(
-        "环境存在风险", "账号存在风险", "请求异常", "访问受限", "abnormal", "riskcontrol", "toomanyrequests", "ratelimit",
+        "Ada risiko lingkungan", "Ada risiko akun", "Permintaan abnormal", "Akses dibatasi", "abnormal", "riskcontrol", "toomanyrequests", "ratelimit",
     )
     private val API_MESSAGE_KEYS = setOf("message", "msg", "errmsg", "errormsg", "error_msg", "errormessage", "error", "tip", "tips", "toast", "reason")
     private const val API_MESSAGE_MAX = 200
 
     private val UNSUPPORTED_WORDS = listOf(
-        "请在浏览器中打开", "当前浏览器不支持", "不支持此浏览器", "请下载app继续", "browserisnotsupported", "browsernotsupported",
+        "Silakan buka di browser", "Browser saat ini tidak didukung", "Browser ini tidak didukung", "Silakan download app untuk melanjutkan", "browserisnotsupported", "browsernotsupported",
     )
 
     fun classify(f: WebFacts): ScreenCheck {

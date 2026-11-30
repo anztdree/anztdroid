@@ -41,7 +41,7 @@ class FilePersonalStore(file: File) : PersonalStore {
                 // Preserve the corrupt input for recovery, never silently overwrite the only copy.
                 file.copyTo(File(file.path + ".unreadable-" + System.currentTimeMillis()), overwrite = false)
                 PersonalState(messages = listOf(PersonalMessage(UUID.randomUUID().toString(), "assistant",
-                    "历史记录暂时无法读取，原文件已保留备份。可以继续聊；请保留备份以便恢复。", System.currentTimeMillis(), error = true, systemType = "history_unreadable")))
+                    "Riwayat sementara tidak dapat dibaca, file asli telah disimpan sebagai cadangan. Anda dapat melanjutkan percakapan; harap simpan cadangan untuk pemulihan.", System.currentTimeMillis(), error = true, systemType = "history_unreadable")))
             }
     )
     override val state = _state.asStateFlow()
@@ -74,25 +74,25 @@ class PersonalRuntime(private val app: AnztdroidApp) {
             TaskService.start(app, goal, conversationId)
         }
         override fun revise(conversationId: String, instruction: String): String {
-            val run = app.taskState.run(conversationId) ?: error("任务还未就绪或已经结束，请先查看任务详情。")
-            require(run.state.value !is TaskState.Terminal) { "任务已结束，请明确交代新的任务。" }
+            val run = app.taskState.run(conversationId) ?: error("Tugas belum siap atau telah selesai, harap lihat detail tugas terlebih dahulu.")
+            require(run.state.value !is TaskState.Terminal) { "Tugas telah selesai, berikan instruksi baru yang jelas." }
             run.steer(instruction)
             return "Tambahan telah diserahkan ke tugas aslinya."
         }
         override fun cancel(conversationId: String): String {
-            val run = app.taskState.run(conversationId) ?: throw PersonalSystemException("stop_not_ready", "任务还未就绪或已经结束，请查看任务详情。")
+            val run = app.taskState.run(conversationId) ?: throw PersonalSystemException("stop_not_ready", "Tugas belum siap atau telah selesai, harap lihat detail tugas.")
             TaskService.cancel(app, run.key)
-            return "已请求停止，等待执行服务交代当前进展。"
+            return "Permintaan berhenti telah dikirim, menunggu layanan menjelankan perkembangan saat ini."
         }
         override fun remember(text: String, quote: String): String {
-            require(app.memory.settings().switches.value.useMemory) { "记忆已关闭，可在记忆与技能里开启。" }
-            require(Regex("记住|记一下|记下来|别忘|remember", RegexOption.IGNORE_CASE).containsMatchIn(quote)) { "只有明确要求记住的内容才会存入长期记忆。" }
+            require(app.memory.settings().switches.value.useMemory) { "Memori telah dimatikan, dapat diaktifkan di Memori & Keterampilan." }
+            require(Regex("ingat|catat|simpan|jangan lupa|remember", RegexOption.IGNORE_CASE).containsMatchIn(quote)) { "Hanya konten yang secara eksplisit diminta untuk diingat yang akan disimpan ke memori jangka panjang." }
             val source = MemorySource("user_said", quote.take(4000), "personal-main", System.currentTimeMillis())
             val result = app.memory.store().add(MemoryKind.preference, text, emptyList(), source).getOrThrow()
-            return "已保存：" + result.item.content
+            return "Telah disimpan: " + result.item.content
         }
         override fun memory(): String {
-            if (!app.memory.settings().switches.value.useMemory) return "用户关闭了长期记忆。"
+            if (!app.memory.settings().switches.value.useMemory) return "Pengguna menonaktifkan memori jangka panjang."
             return personalMemoryText(app.memory.store().items.value)
         }
     }
@@ -158,7 +158,7 @@ class PersonalRuntime(private val app: AnztdroidApp) {
         scope.launch {
             runCatching {
                 val task = state.value.tasks.firstOrNull { it.id == id }
-                    ?: throw PersonalSystemException("stop_not_ready", "任务还未就绪或已经结束，请查看任务详情。")
+                    ?: throw PersonalSystemException("stop_not_ready", "Tugas belum siap atau telah selesai, harap lihat detail tugas.")
                 actions.cancel(task.conversationId)
             }.onFailure { _error.value = it }
         }
@@ -181,15 +181,15 @@ class PersonalRuntime(private val app: AnztdroidApp) {
                 val pair = when (current) {
                     is TaskState.Running -> "running" to (current.narration ?: current.reason ?: current.note)
                     is TaskState.WaitingInput -> "needs_you" to current.prompt
-                    is TaskState.WaitingConfirmation -> "needs_you" to "需要你确认，点开任务处理"
+                    is TaskState.WaitingConfirmation -> "needs_you" to "Perlu konfirmasi Anda, buka untuk memproses tugas"
                     is TaskState.WaitingTakeover -> "needs_you" to current.message
                     is TaskState.Held -> (when { current.reason.queued -> "queued"; current.reason.waitingSeat -> "running"; else -> "paused" }) to current.reason.why
-                    is TaskState.Terminal -> "finishing" to "正在保存结果"
-                    else -> "queued" to "等待开始"
+                    is TaskState.Terminal -> "finishing" to "Menyimpan hasil"
+                    else -> "queued" to "Menunggu untuk dimulai"
                 }
                 val persisted = app.runStore.all().lastOrNull { it.threadId == task.conversationId }
                 if (run == null && persisted?.phase == RunPhase.Interrupted) {
-                    agent.updateTask(task.id, "failed", result = "上次运行中断了。已保留聊天与任务记录，你可以重新交代这件事。", resultSystemType = "task_interrupted")
+                    agent.updateTask(task.id, "failed", result = "Jalankan sebelumnya terputus. Catatan obrolan dan tugas telah disimpan, Anda dapat memberi instruksi kembali.", resultSystemType = "task_interrupted")
                 } else if (run == null && persisted?.phase == RunPhase.Ended && persisted.reply != null) {
                     agent.updateTask(task.id, if (persisted.runSucceeded == true) "completed" else "failed", result = persisted.reply)
                 } else agent.updateTask(task.id, pair.first, pair.second, detailSystemType = when (current) {
@@ -217,6 +217,6 @@ internal fun personalMemoryText(items: List<MemoryItem>, max: Int = PERSONAL_MEM
     return out.toString()
 }
 
-internal const val PERSONAL_INFERRED_MARK = "(anztdroid 自己归纳的,不是用户说的)"
+internal const val PERSONAL_INFERRED_MARK = "(anztdroid sendiri menyimpulkan, bukan dari pengguna)"
 private const val PERSONAL_MEMORY_ITEMS = 40
 private const val PERSONAL_MEMORY_CHARS = 6500

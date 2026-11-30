@@ -71,10 +71,10 @@ internal fun rememberAllowanceQuery(
                     store.allowanceKey(provider, revision)?.takeIf { it.isNotBlank() }?.let { allowanceClient.query(source, it) }
                 }
             } catch (error: ModelError) {
-                Log.w("AnztdroidAllowance", "查询服务商额度失败（${source.name}，${error.javaClass.simpleName}）")
+                Log.w("AnztdroidAllowance", "Gagal kuota penyedia layanan (${source.name}, ${error.javaClass.simpleName})")
                 null
             } catch (_: IllegalArgumentException) {
-                Log.w("AnztdroidAllowance", "服务商额度请求无效（${source.name}）")
+                Log.w("AnztdroidAllowance", "Permintaan kuota penyedia layanan tidak valid (${source.name})")
                 null
             }
             if (store.matchesAllowanceConnection(provider, revision)) {

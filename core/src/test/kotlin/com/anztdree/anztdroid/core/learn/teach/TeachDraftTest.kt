@@ -113,6 +113,9 @@ class TeachDraftTest {
         assertFalse("本机整理的稿不能被标成模型写的", skill.byModel)
     }
 
+    /** Klaim "sudah dicoba dan berhasil" dari draft model tidak diterima begitu saja; catatan sumber yang ditambahkan tidak mencuci klaim itu. */
+    @Test fun modelClaimingATrialRunFallsBackToTheLocalAssembly() = runBlocking {
+
         val reply = """
             ---
             name: xhs-search-save

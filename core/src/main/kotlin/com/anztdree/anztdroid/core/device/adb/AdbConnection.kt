@@ -104,7 +104,7 @@ class AdbConnection private constructor(
                         s.opened.complete(false)
                         s.remoteClosed()
                     }
-                    else -> Unit // 连接建立后的 CNXN/AUTH 等不处理
+                    else -> Unit // Setelah koneksi terhubung, CNXN/AUTH tidak diproses
                 }
             }
         } catch (_: IOException) {

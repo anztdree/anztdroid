@@ -58,11 +58,11 @@ internal class LiveAsrTransport(private val client: OkHttpClient = streamingAsrH
  */
 enum class AsrLanguage(val code: String, val funAsrName: String) {
     Auto("", ""),
-    Chinese("zh", "中文"),
-    English("en", "英文"),
-    Japanese("ja", "日文"),
-    Cantonese("yue", "粤语"),
-    Korean("ko", "韩文"),
+    Chinese("zh", "Bahasa Mandarin"),
+    English("en", "Bahasa Inggris"),
+    Japanese("ja", "Bahasa Jepang"),
+    Cantonese("yue", "Bahasa Kanton"),
+    Korean("ko", "Bahasa Korea"),
     ;
 
     companion object {

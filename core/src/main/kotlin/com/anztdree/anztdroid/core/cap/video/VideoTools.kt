@@ -126,7 +126,7 @@ internal class VideoSave(private val ask: Boolean) : AgentTool {
 
     override fun approvalRisk(args: JsonObject): ApprovalRisk = if (ask) {
         ApprovalRisk(ActionRisk.Change, ask = ConfirmationRequest(
-            IrrevAction.other, "", "Simpan video到影片库:${nameOf(args)}", null, MOVIES_CONFIRM_APP,
+            IrrevAction.other, "", "Simpan video ke perpustakaan video:${nameOf(args)}", null, MOVIES_CONFIRM_APP,
         ))
     } else {
         ApprovalRisk(ActionRisk.Change)

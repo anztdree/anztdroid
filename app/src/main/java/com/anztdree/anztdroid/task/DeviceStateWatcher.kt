@@ -54,7 +54,7 @@ class DeviceStateWatcher(
         } else {
             appContext.registerReceiver(receiver, filter)
         }
-        lock.refresh() // 注册前后之间的变化
+        lock.refresh() // Perubahan antara sebelum dan sesudah pendaftaran
     }
 
     /**
@@ -110,7 +110,7 @@ internal class LockState(private val read: () -> Reading, scope: CoroutineScope)
         scope.launch {
             _locked.subscriptionCount.map { it > 0 }.distinctUntilChanged().collectLatest { watched ->
                 if (watched) {
-                    refresh() // 订阅刚开始就重读一次,别让停更的旧值(漏掉的亮屏/解锁)多活一个轮询周期
+                    refresh() // Baca ulang saat langganan dimulai, jangan biarkan nilai lama (layar terang/kunci terbuka) hidup lebih dari satu siklus polling
                     while (watched) {
                         delay(DeviceStateWatcher.POLL_MS)
                         if (last.locked) refresh()

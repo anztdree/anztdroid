@@ -41,6 +41,9 @@ object SuProbe {
 enum class RootStart {
     Off, Ready, Gone, Denied, NoAnswer, NoShellUid;
 
+
+    /** Penyebab kegagalan yang dilaporkan di status ketika sudah terbuka tetapi tidak bisa dipakai; [Off] dan [Ready] bernilai null. */
+    val failure: BuiltinShellFailure?
         get() = when (this) {
             Off, Ready -> null
             Gone -> BuiltinShellFailure.RootUnavailable

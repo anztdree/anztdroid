@@ -145,8 +145,8 @@ internal object SettingsSearchIndex {
     )
 
     val unindexedPages: Map<SettingsPage, String> = mapOf(
-        SettingsPage.Home to "设置首页本身,搜索框就在这一页",
-        SettingsPage.Calls to "设置首页已没有这一行,通话设置从「实时语音」进入;搜索不另开一条到不了的旧路",
+        SettingsPage.Home to "Halaman pengaturan utama, kotak pencarian ada di halaman ini",
+        SettingsPage.Calls to "Baris ini tidak lagi ada di halaman pengaturan utama, pengaturan panggilan masuk dari 'Suara real-time'; pencarian tidak membuka jalan lama yang tidak dapat diakses",
     )
 
     fun available(have: Set<SettingsRequirement>): List<SettingsSearchEntry> =

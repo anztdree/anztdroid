@@ -3,7 +3,7 @@ package com.anztdree.anztdroid.core.cap.phone
 import com.anztdree.anztdroid.core.tool.ToolContext
 import com.anztdree.anztdroid.core.tool.Verb
 
-internal object ShareVideo : ShareFileTool("phone_share_video", "video", "视频", "/workspace/out/video/clip.mp4") {
+internal object ShareVideo : ShareFileTool("phone_share_video", "video", "video", "/workspace/out/video/clip.mp4") {
     override val verb = Verb.ShareVideo
     override val label = "Bagikan video ke App"
     override fun available(ctx: ToolContext) = ctx.phone.screen.canShareVideo

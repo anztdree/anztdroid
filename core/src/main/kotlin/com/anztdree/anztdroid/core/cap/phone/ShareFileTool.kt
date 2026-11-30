@@ -64,7 +64,7 @@ internal abstract class ShareFileTool(
     override fun observations(o: JsonObject, r: ToolExecution, log: EvidenceLog): List<Observation> {
         if (r.content["ok"] != JsonPrimitive(true)) return emptyList()
         return listOfNotNull((o["package"] as? JsonPrimitive)?.content?.let { p ->
-            Observation(ObsKind.Fact, "$name 打开了 $p 的${kindZh}分享页(还没发出)", source = PHONE)
+            Observation(ObsKind.Fact, "$name membuka halaman berbagi $p dari ${kindZh}(belum dikirim)", source = PHONE)
         })
     }
 }

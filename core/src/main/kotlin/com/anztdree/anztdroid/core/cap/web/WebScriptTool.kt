@@ -56,7 +56,7 @@ internal object WebScriptTool : WebTool {
         }
         val content = calls.content(run)
         val result = (content["result"] as? JsonPrimitive)?.contentOrNull?.takeIf { it != "null" }
-        val seen = result?.let { webRead("页面脚本的结果(${ctx.lastSnapshot?.web?.url ?: "当前网页"})\n$it", ctx.lastSnapshot?.web?.url) }
+        val seen = result?.let { webRead("Hasil skrip halaman(${ctx.lastSnapshot?.web?.url ?: "Halaman web saat ini"})\n$it", ctx.lastSnapshot?.web?.url) }
         val shown = if (result == null) content else JsonObject(content +
             ("result" to JsonPrimitive(Untrusted.wrapWithin(result, EVAL_RESULT_MAX_CHARS))) +
             ("truncated" to JsonPrimitive(content["truncated"] == JsonPrimitive(true) || result.length > EVAL_RESULT_MAX_CHARS - Untrusted.OVERHEAD)))

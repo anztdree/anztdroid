@@ -177,7 +177,7 @@ internal fun ClockChips(
         }
         Box(Modifier.height(48.dp), contentAlignment = Alignment.Center) {
             AnztdroidButton(
-                "＋ " + tr(R.string.plans_add_time),
+                "+ " + tr(R.string.plans_add_time),
                 onAdd,
                 modifier = Modifier.testTag("plan-editor-clock-add"),
                 kind = ButtonKind.Tonal,
