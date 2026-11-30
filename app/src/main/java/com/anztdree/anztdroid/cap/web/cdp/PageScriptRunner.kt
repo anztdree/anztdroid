@@ -78,7 +78,7 @@ class PageScriptRunner(
                         val frame = mainFrame.get() ?: return@collect
                         if (context.get() >= 0 && !outcome.isCompleted && PageScriptProtocol.navigationOutsideAction(p, frame, busy.isLocked)) {
                             launch { runCatching { session.send("Page.stopLoading", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS) } }
-                            outcome.complete(ScriptRun.Failed(BLOCKED_NanztdroidGATION, "the page tried to navigate to ${p.str("url").orEmpty()} while no mika action was running; it was stopped. Use mika.navigate or mika.tap to move between pages"))
+                            outcome.complete(ScriptRun.Failed(BLOCKED_NAVIGATION, "the page tried to navigate to ${p.str("url").orEmpty()} while no mika action was running; it was stopped. Use mika.navigate or mika.tap to move between pages"))
                         }
                     }
                 }
@@ -252,7 +252,7 @@ class PageScriptRunner(
         const val TICK_MS = 100L
         const val READ_RESULT_MAX_CHARS = 200_000
         const val BLOCKED_NETWORK = "blocked_network"
-        const val BLOCKED_NanztdroidGATION = "blocked_navigation"
+        const val BLOCKED_NAVIGATION = "blocked_navigation"
         val CONTEXT_GONE = Regex("context|destroyed|Inspected target navigated", RegexOption.IGNORE_CASE)
     }
 }

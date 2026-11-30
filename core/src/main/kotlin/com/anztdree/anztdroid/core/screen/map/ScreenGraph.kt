@@ -11,7 +11,7 @@ data class ScreenGraph(val app: String, val nodes: Map<String, ScreenNode>) {
     fun nodes(): List<ScreenNode> = nodes.values.toList()
 
     /**
-     * 从 [from] 屏到 [to] 屏的最短导航序列（BFS，只走换屏的 NanztdroidGATED 边）。不可达返回 null。
+     * 从 [from] 屏到 [to] 屏的最短导航序列（BFS，只走换屏的 NAVIGATED 边）。不可达返回 null。
      * 已在 [to] 返回空序列。design D6：相对导航，没完整走过的目标也能拼段。
      */
     fun path(from: String, to: String): List<Transition>? {

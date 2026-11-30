@@ -21,7 +21,7 @@ class ScreenMapBuilder {
 
             val effect = when {
                 beforeApp != afterApp -> TransitionEffect.LEFT_APP
-                afterNode.id != beforeNode.id -> TransitionEffect.NanztdroidGATED
+                afterNode.id != beforeNode.id -> TransitionEffect.NAVIGATED
                 at.effective -> TransitionEffect.STATE_CHANGED
                 else -> TransitionEffect.NONE
             }

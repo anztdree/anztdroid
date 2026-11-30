@@ -25,7 +25,7 @@ object DesktopProfile {
     const val HOST_WIDTH = WIDTH
     const val HOST_HEIGHT = 800
     const val HOST_DPI = 160
-    const val NanztdroidGATOR_PLATFORM = "Linux x86_64"
+    const val NAVIGATOR_PLATFORM = "Linux x86_64"
     const val PLATFORM = "Linux"
     /** 桌面浏览器窗口里网页之外的部分(标签栏、地址栏)的高度:窗口外框比网页视口高这么多。 */
     const val WINDOW_CHROME_PX = 85
@@ -51,7 +51,7 @@ object DesktopProfile {
      */
     fun userAgentOverride(major: String, full: String, brands: List<Brand>): JsonObject = buildJsonObject {
         put("userAgent", userAgent(major))
-        put("platform", NanztdroidGATOR_PLATFORM)
+        put("platform", NAVIGATOR_PLATFORM)
         put("userAgentMetadata", metadata(brands, full, PLATFORM, "", "x86", "", mobile = false, bitness = "64", wow64 = false))
     }
 
@@ -138,7 +138,7 @@ object DesktopProfile {
      * - 指针与悬停:matchMedia 里的 pointer / any-pointer / hover / any-hover 按鼠标回答(其余照原样交给内核),
      *   返回对象的 media 仍是页面给的原文(改在原型的 getter 上,对象上不多出自有属性);
      * - 窗口外框:outerWidth = innerWidth,outerHeight = innerHeight + [WINDOW_CHROME_PX];
-     * - navigator.platform 为 [NanztdroidGATOR_PLATFORM](没有 DevTools 时也对得上 UA);navigator.webdriver 为假;
+     * - navigator.platform 为 [NAVIGATOR_PLATFORM](没有 DevTools 时也对得上 UA);navigator.webdriver 为假;
      *   navigator.connection 去掉只有手机才有的 type;没有 window.chrome 时补一个空对象(桌面浏览器上它总在)。
      * 换过的 getter 先调原来的(接收者不对时照样报 Illegal invocation)再给新值;换过的方法保留原来的 length;
      * 它们的源码按内置函数的样子显示,别的窗口里的 toString 看也一样(各窗口的补丁源码相同,按源码认)。
@@ -147,7 +147,7 @@ object DesktopProfile {
      * 不碰 UA、语言、时区、硬件参数。
      */
     fun identityScript(): String = IDENTITY_SCRIPT
-        .replace("__PLATFORM__", NanztdroidGATOR_PLATFORM)
+        .replace("__PLATFORM__", NAVIGATOR_PLATFORM)
         .replace("__CHROME_PX__", WINDOW_CHROME_PX.toString())
 
     private val IDENTITY_SCRIPT = """

@@ -62,7 +62,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
                         }
                         "Page.frameRequestedNavigation" -> if (running.get() && (p["frameId"] as? JsonPrimitive)?.contentOrNull == w.frameId) {
                             launch { runCatching { session.send("Page.stopLoading", JsonObject(emptyMap()), sessionId, STEP_TIMEOUT_MS) } }
-                            outcome.complete(EvalJs.Failed(BLOCKED_NanztdroidGATION,
+                            outcome.complete(EvalJs.Failed(BLOCKED_NAVIGATION,
                                 "the page tried to navigate to ${(p["url"] as? JsonPrimitive)?.contentOrNull.orEmpty().take(200)} while the read script ran; it was stopped. Read scripts cannot navigate: use web_navigate or web_tap"))
                         }
                     }
@@ -118,7 +118,7 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
 
     private fun gone(outcome: CompletableDeferred<EvalJs>) {
         context = null
-        outcome.complete(EvalJs.Failed(NanztdroidGATED, "the page loaded a new document while the script ran, so the script stopped and its state is gone; read the new page"))
+        outcome.complete(EvalJs.Failed(NAVIGATED, "the page loaded a new document while the script ran, so the script stopped and its state is gone; read the new page"))
     }
 
     /** 脚本没跑完就收尾:先让它之后的 sleep 失败;这都等不到回应时它在跑同步死循环,才打断。 */
@@ -180,9 +180,9 @@ class ReadScriptRunner(val session: CdpSession, private val sessionId: String? =
     private companion object {
         const val STEP_TIMEOUT_MS = 3_000L
         const val TIMEOUT = "timeout"
-        const val NanztdroidGATED = "navigated"
+        const val NAVIGATED = "navigated"
         const val BLOCKED_NETWORK = "blocked_network"
-        const val BLOCKED_NanztdroidGATION = "blocked_navigation"
+        const val BLOCKED_NAVIGATION = "blocked_navigation"
         val CONTEXT_GONE = Regex("context|destroyed|Inspected target navigated", RegexOption.IGNORE_CASE)
     }
 }

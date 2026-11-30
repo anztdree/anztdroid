@@ -116,7 +116,7 @@ private val actionLabels = setOf("查票", "订票", "退票", "改签", "查址
 
 private data class App(val pkg: String, val name: String, val label: String, val aliases: List<String> = emptyList())
 private val commonApps = listOf(
-    App("com.autonanztdroid.minimap", "高德地图", "高德", listOf("高德")),
+    App("com.autonavi.minimap", "高德地图", "高德", listOf("高德")),
     App("com.dianping.v1", "大众点评", "点评", listOf("点评")),
     App("com.xingin.xhs", "小红书", "小红书"),
     App("ctrip.android.view", "携程旅行", "携程", listOf("携程")),

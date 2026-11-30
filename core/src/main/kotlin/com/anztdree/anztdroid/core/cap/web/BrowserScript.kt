@@ -21,7 +21,7 @@ const val SCRIPT_MAX_TIMEOUT_MS = 60_000
 /** 一次脚本里最多几个动作(点、输入、打开网址)。 */
 const val SCRIPT_MAX_ACTIONS = 20
 /** 一次脚本里最多几次 mika.navigate;整页跳走本来就会结束脚本,这条只管同页内跳转后继续的情况。 */
-const val SCRIPT_MAX_NanztdroidGATIONS = 3
+const val SCRIPT_MAX_NAVIGATIONS = 3
 /** 一次脚本里最多几次读(snapshot、read):每次都进运行记录。 */
 const val SCRIPT_MAX_READS = 40
 private const val MAX_LOGS = 50
@@ -107,7 +107,7 @@ internal class ScriptCalls(private val callId: String, private val sub: SubActio
         }
         val write = op == "tap" || op == "type" || op == "navigate" || op == "scroll"
         if (write && actions >= SCRIPT_MAX_ACTIONS) stop("limit_exceeded", "the script reached its limit of $SCRIPT_MAX_ACTIONS actions")
-        if (op == "navigate" && navigations >= SCRIPT_MAX_NanztdroidGATIONS) stop("limit_exceeded", "the script reached its limit of $SCRIPT_MAX_NanztdroidGATIONS navigations")
+        if (op == "navigate" && navigations >= SCRIPT_MAX_NAVIGATIONS) stop("limit_exceeded", "the script reached its limit of $SCRIPT_MAX_NAVIGATIONS navigations")
         if (!write && reads >= SCRIPT_MAX_READS) stop("limit_exceeded", "the script reached its limit of $SCRIPT_MAX_READS reads")
         val runner = sub ?: stop("actions_unavailable", "page actions cannot be run from a script here")
         if (write) actions++ else reads++

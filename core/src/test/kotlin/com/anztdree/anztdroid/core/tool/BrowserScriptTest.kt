@@ -23,7 +23,7 @@ import org.junit.Test
 import com.anztdree.anztdroid.core.cap.web.EVAL_RESULT_MAX_CHARS
 import com.anztdree.anztdroid.core.cap.web.SCRIPT_DEFAULT_TIMEOUT_MS
 import com.anztdree.anztdroid.core.cap.web.SCRIPT_MAX_ACTIONS
-import com.anztdree.anztdroid.core.cap.web.SCRIPT_MAX_NanztdroidGATIONS
+import com.anztdree.anztdroid.core.cap.web.SCRIPT_MAX_NAVIGATIONS
 import com.anztdree.anztdroid.core.cap.web.SCRIPT_MAX_READS
 import com.anztdree.anztdroid.core.testing.WEB_SCRIPT_TOOL
 import com.anztdree.anztdroid.core.assembly.toolDispatcher
@@ -151,10 +151,10 @@ class BrowserScriptTest {
     }
 
     @Test fun navigationLimitAndEnd() = runTest {
-        val web = ScriptWebPort { b -> repeat(SCRIPT_MAX_NanztdroidGATIONS + 1) { b.call("navigate", args("url" to "https://shop.example.com/#$it")) }; ScriptRun.Done(null) }
+        val web = ScriptWebPort { b -> repeat(SCRIPT_MAX_NAVIGATIONS + 1) { b.call("navigate", args("url" to "https://shop.example.com/#$it")) }; ScriptRun.Done(null) }
         val d = dispatcher(web)
         assertEquals("limit_exceeded", d.script(sub = passthrough(d)).s("error"))
-        assertEquals(SCRIPT_MAX_NanztdroidGATIONS, subCalls.size)
+        assertEquals(SCRIPT_MAX_NAVIGATIONS, subCalls.size)
         // 整页跳走:脚本停在那里,照实说
         web.script = { b -> b.call("navigate", args("url" to "https://shop.example.com/2")); ScriptRun.Navigated }
         val r = d.script(sub = passthrough(d))

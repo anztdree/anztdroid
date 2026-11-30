@@ -93,7 +93,7 @@
   {
    "scene": "go",
    "packages": [
-    "com.autonanztdroid.minimap"
+    "com.autonavi.minimap"
    ],
    "text": {
     "zh-Hans": "高德导航去最近的充电桩，避开高速",

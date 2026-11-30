@@ -8,7 +8,7 @@ import org.junit.Test
 class ScreenMapRenderTest {
     private fun graph(): ScreenGraph {
         val a = ScreenNode(id = "A", app = "x", anchors = mapOf("主页" to 1, "设置" to 1),
-            transitions = mapOf("a-b" to Transition("tap", "设置", TransitionEffect.NanztdroidGATED, "B", 1)))
+            transitions = mapOf("a-b" to Transition("tap", "设置", TransitionEffect.NAVIGATED, "B", 1)))
         val b = ScreenNode(id = "B", app = "x", anchors = mapOf("关于本机" to 1))
         return ScreenGraph("x", mapOf("A" to a, "B" to b))
     }

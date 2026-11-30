@@ -43,7 +43,7 @@ class IdentityScriptTest {
     @Test fun reportsTheDesktopIdentity() {
         val o = run()
         assertEquals(0, o.getValue("maxTouchPoints").jsonPrimitive.int)
-        assertEquals(DesktopProfile.NanztdroidGATOR_PLATFORM, o.str("platform"))
+        assertEquals(DesktopProfile.NAVIGATOR_PLATFORM, o.str("platform"))
         assertFalse(o.getValue("touchInWindow").jsonPrimitive.boolean)
         assertFalse(o.getValue("touchInElement").jsonPrimitive.boolean)
         assertEquals(listOf(1280, 800 + DesktopProfile.WINDOW_CHROME_PX), o.getValue("outer").jsonArray.map { it.jsonPrimitive.int })

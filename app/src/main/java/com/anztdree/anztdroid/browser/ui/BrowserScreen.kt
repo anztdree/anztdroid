@@ -390,7 +390,7 @@ fun BrowserScreen(
                 val controller = remember(view) { ViewCompat.getWindowInsetsController(view) }
                 DisposableEffect(view) {
                     controller?.hide(WindowInsetsCompat.Type.systemBars())
-                    controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHanztdroidOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                    controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                     onDispose { controller?.show(WindowInsetsCompat.Type.systemBars()) }
                 }
                 Box(Modifier.fillMaxSize().background(Color.Black)) {

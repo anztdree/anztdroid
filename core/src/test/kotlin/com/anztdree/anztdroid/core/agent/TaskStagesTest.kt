@@ -21,7 +21,7 @@ import org.junit.Test
 
 class TaskStagesTest {
     private val coffee = "我今天约了朋友去天目里喝咖啡，帮我在高德搜索查看详细地址，打开大众点评，找附近 1 公里内的咖啡馆，找人气最高的那家记下店名，再去小红书总结前五条笔记，看看大家推荐这家店的哪款咖啡。"
-    private val amap = "com.autonanztdroid.minimap"
+    private val amap = "com.autonavi.minimap"
     private val dianping = "com.dianping.v1"
     private val xhs = "com.xingin.xhs"
     // Ordinary words in the coffee request can also be launcher app names.

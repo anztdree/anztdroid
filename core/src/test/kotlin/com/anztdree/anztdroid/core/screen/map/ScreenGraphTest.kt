@@ -5,7 +5,7 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class ScreenGraphTest {
-    private fun edge(action: String, to: String) = Transition(action, null, TransitionEffect.NanztdroidGATED, to, count = 1)
+    private fun edge(action: String, to: String) = Transition(action, null, TransitionEffect.NAVIGATED, to, count = 1)
 
     private fun graph(): ScreenGraph {
         val a = ScreenNode(id = "A", app = "x", anchors = mapOf("主页" to 1), transitions = mapOf("a-b" to edge("tap", "B")))
@@ -31,10 +31,10 @@ class ScreenGraphTest {
     }
 
     @Test fun commonPrefixCountsLeadingIdenticalEdges() {
-        val t1 = Transition("tap", "设置", TransitionEffect.NanztdroidGATED, "B", 1)
-        val t2 = Transition("tap", "更多", TransitionEffect.NanztdroidGATED, "C", 1)
-        val t3 = Transition("tap", "完成", TransitionEffect.NanztdroidGATED, "D", 1)
-        val t4 = Transition("swipe", null, TransitionEffect.NanztdroidGATED, "E", 1)
+        val t1 = Transition("tap", "设置", TransitionEffect.NAVIGATED, "B", 1)
+        val t2 = Transition("tap", "更多", TransitionEffect.NAVIGATED, "C", 1)
+        val t3 = Transition("tap", "完成", TransitionEffect.NAVIGATED, "D", 1)
+        val t4 = Transition("swipe", null, TransitionEffect.NAVIGATED, "E", 1)
         assertEquals(2, ScreenGraph.commonPrefix(listOf(t1, t2, t3), listOf(t1, t2, t4)))
         assertEquals(0, ScreenGraph.commonPrefix(listOf(t1), listOf(t2)))
         assertEquals(3, ScreenGraph.commonPrefix(listOf(t1, t2, t3), listOf(t1, t2, t3)))

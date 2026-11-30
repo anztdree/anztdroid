@@ -820,7 +820,7 @@ class AgentLoopTest {
         val events = mutableListOf<RunEvent>()
         val sink = object : RunSink { override fun event(e: RunEvent) { events += e } }
         val screen = object : ScreenPort by FakeScreen() {
-            override suspend fun listApps() = listOf("com.autonanztdroid.minimap" to "高德地图")
+            override suspend fun listApps() = listOf("com.autonavi.minimap" to "高德地图")
         }
         val m = FakeModel(
             tools(call("phone_list_apps")), // 首次调用没建清单，但工具结果已经能确认第一项。

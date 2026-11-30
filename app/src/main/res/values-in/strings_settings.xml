@@ -132,6 +132,8 @@
     <string name="appearance_dark">Selalu gelap</string>
     <string name="accent_group">Warna aksen</string>
     <string name="accent_default">Bawaan</string>
+    <string name="accent_green">Hijau</string>
+    <string name="accent_cyan">Sian</string>
     <string name="accent_blue">Biru</string>
     <string name="accent_indigo">Nila</string>
     <string name="accent_purple">Ungu</string>

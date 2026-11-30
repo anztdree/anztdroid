@@ -107,7 +107,7 @@ fun LanguageScreen(language: AppLanguage, onLanguage: (AppLanguage) -> Unit, onB
                 ThemeAccent.entries.forEachIndexed { idx, a ->
                     RadioRow(
                         accentLabel(a), selected = a == themeAccent, first = idx == 0, enabled = !followingImage,
-                        subtitle = if (a == ThemeAccent.Blue) stringResource(R.string.accent_default) else null,
+                        subtitle = if (a == ThemeAccent.Green) stringResource(R.string.accent_default) else null,
                         onClick = { if (a != themeAccent) flags.setThemeAccent(a) },
                     ) {
                         // 色块按此刻的深浅色画,和选上以后看到的一样

@@ -26,7 +26,7 @@ import com.anztdree.anztdroid.cap.web.WebScreen.Companion.BACKGROUND_CRASHED
 import com.anztdree.anztdroid.cap.web.WebScreen.Companion.BACKGROUND_DOWNLOAD
 import com.anztdree.anztdroid.cap.web.WebScreen.Companion.BACKGROUND_DIALOG
 import com.anztdree.anztdroid.cap.web.WebScreen.Companion.NO_POOL
-import com.anztdree.anztdroid.cap.web.WebScreen.Companion.NanztdroidGATE_TIMEOUT_MS
+import com.anztdree.anztdroid.cap.web.WebScreen.Companion.NAVIGATE_TIMEOUT_MS
 import com.anztdree.anztdroid.cap.web.WebScreen.Companion.CLEARTEXT
 
 // 网页屏:按标签页提炼正文与后台读取
@@ -80,9 +80,9 @@ internal suspend fun WebScreen.readInBackground(req: PageRead, url: String): Pag
         val tab = withContext(Dispatchers.Main) { pool.openBackground(task, host.width, host.height) }
         fun failed(error: String) = PageText(url, "", "", emptyList(), emptyList(), false, null, netError = error)
         try {
-            tab.load(url, NanztdroidGATE_TIMEOUT_MS)
+            tab.load(url, NAVIGATE_TIMEOUT_MS)
             if (!tab.crashed && tab.mainFrameError?.contains(CLEARTEXT) == true && url.startsWith("http://", ignoreCase = true)) {
-                tab.load("https://" + url.substring("http://".length), NanztdroidGATE_TIMEOUT_MS)
+                tab.load("https://" + url.substring("http://".length), NAVIGATE_TIMEOUT_MS)
             }
             when {
                 tab.crashed -> failed(BACKGROUND_CRASHED)

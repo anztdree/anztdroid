@@ -5,7 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 /** 一次动作把图带去了哪：换了屏 / 同屏变了状态 / 没变 / 跳去别的 App / 未知。 */
-enum class TransitionEffect { NanztdroidGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
+enum class TransitionEffect { NAVIGATED, STATE_CHANGED, NONE, LEFT_APP, UNKNOWN }
 
 /**
  * 一条点击导航边：在某屏点 [action]（目标元素 [target]）→ 到 [to] 屏。

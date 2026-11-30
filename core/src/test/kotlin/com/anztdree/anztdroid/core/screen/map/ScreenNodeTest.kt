@@ -22,7 +22,7 @@ class ScreenNodeTest {
             name = "",
             anchors = mapOf("关于本机" to 3, "设置" to 1),
             levels = emptyMap(),
-            transitions = mapOf("k" to Transition("click", "设置", TransitionEffect.NanztdroidGATED, "abc123", 2, 0)),
+            transitions = mapOf("k" to Transition("click", "设置", TransitionEffect.NAVIGATED, "abc123", 2, 0)),
             visits = 5,
             status = "confirmed",
         )
@@ -30,10 +30,10 @@ class ScreenNodeTest {
     }
 
     @Test fun transitionKeyUsesTupleNotCounters() {
-        val a = Transition("click", "设置", TransitionEffect.NanztdroidGATED, "target", count = 1, offTrack = 0)
-        val b = Transition("click", "设置", TransitionEffect.NanztdroidGATED, "target", count = 9, offTrack = 3)
+        val a = Transition("click", "设置", TransitionEffect.NAVIGATED, "target", count = 1, offTrack = 0)
+        val b = Transition("click", "设置", TransitionEffect.NAVIGATED, "target", count = 9, offTrack = 3)
         assertEquals(a.key(), b.key()) // 同一 (动作, 目标, 效果, 到哪屏) 是一条边，次数/跑偏另计
-        val c = Transition("click", "返回", TransitionEffect.NanztdroidGATED, "target", count = 1)
+        val c = Transition("click", "返回", TransitionEffect.NAVIGATED, "target", count = 1)
         assertNotEquals(a.key(), c.key()) // 目标不同则不同边
     }
 }

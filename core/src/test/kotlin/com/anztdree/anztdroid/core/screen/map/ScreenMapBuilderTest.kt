@@ -42,18 +42,18 @@ class ScreenMapBuilderTest {
         assertEquals("confirmed", screenA.status)
         assertEquals("confirmed", screenB.status)
 
-        // 转移边：A 点「设置」→ B（NanztdroidGATED）；B 返回 → A
+        // 转移边：A 点「设置」→ B（NAVIGATED）；B 返回 → A
         val aTrans = screenA.transitions.values.single()
         assertEquals("phone_tap", aTrans.action)
         assertEquals("设置", aTrans.target)
-        assertEquals(TransitionEffect.NanztdroidGATED, aTrans.effect)
+        assertEquals(TransitionEffect.NAVIGATED, aTrans.effect)
         assertEquals(screenB.id, aTrans.to)
         assertEquals(1, aTrans.count)
 
         val bTrans = screenB.transitions.values.single()
         assertEquals("phone_back", bTrans.action)
         assertEquals(null, bTrans.target)
-        assertEquals(TransitionEffect.NanztdroidGATED, bTrans.effect)
+        assertEquals(TransitionEffect.NAVIGATED, bTrans.effect)
         assertEquals(screenA.id, bTrans.to)
 
         // 确定性：同批 events 跑两遍，序列化后逐字节相同
@@ -80,7 +80,7 @@ class ScreenMapBuilderTest {
         val detailNode = graph.nodes.values.first { it.anchors.containsKey("详情") }
 
         // 换屏导航
-        assertEquals(TransitionEffect.NanztdroidGATED, homeNode.transitions.values.single().effect)
+        assertEquals(TransitionEffect.NAVIGATED, homeNode.transitions.values.single().effect)
         assertEquals(detailNode.id, homeNode.transitions.values.single().to)
         // 跳到别的 App → LEFT_APP，to 为空
         assertEquals(TransitionEffect.LEFT_APP, detailNode.transitions.values.single().effect)

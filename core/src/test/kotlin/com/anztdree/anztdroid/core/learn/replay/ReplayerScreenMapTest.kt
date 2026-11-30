@@ -22,7 +22,7 @@ class ReplayerScreenMapTest {
         "home" to ScreenNode("home", "com.notes", anchors = mapOf("备忘录" to 1, "全部笔记" to 1)),
         "editor" to ScreenNode("editor", "com.notes", anchors = mapOf("新笔记" to 1, "完成" to 1)),
         "settings" to ScreenNode("settings", "com.notes", anchors = mapOf("设置" to 1),
-            transitions = mapOf("s-h" to Transition("tap", "返回", TransitionEffect.NanztdroidGATED, "home", 1))),
+            transitions = mapOf("s-h" to Transition("tap", "返回", TransitionEffect.NAVIGATED, "home", 1))),
     ))
 
     private fun replayer(s: ScreenPort, sink: RunSink = Events(), gate: suspend () -> Unit = {}) =

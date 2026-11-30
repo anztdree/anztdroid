@@ -627,13 +627,13 @@ class WebScreen(
         }
         val net = network(tab)
         val downloadsBefore = files?.downloads?.count() ?: 0
-        tab.load(url, NanztdroidGATE_TIMEOUT_MS)
+        tab.load(url, NAVIGATE_TIMEOUT_MS)
         if (tab.crashed) throw WebTabCrashed(tab.id)
         // 明文 http 被拒绝:换 https 再试一次。App 的网络安全配置已允许明文,这只是退路(设备策略或 WebView 仍拒绝时)
         var upgraded: String? = null
         if (tab.mainFrameError?.contains(CLEARTEXT) == true && url.startsWith("http://", ignoreCase = true)) {
             upgraded = url
-            tab.load("https://" + url.substring("http://".length), NanztdroidGATE_TIMEOUT_MS)
+            tab.load("https://" + url.substring("http://".length), NAVIGATE_TIMEOUT_MS)
             if (tab.crashed) throw WebTabCrashed(tab.id)
         }
         // 打开的其实是个文件:下载要先问页面要名字才登记,等它登记上再数
@@ -715,7 +715,7 @@ class WebScreen(
         val u = url(tab)?.takeIf { it.startsWith("http") } ?: return null
         val site = WebUrlPolicy.host(u) ?: return null
         tab.devtools.setSiteMode(site, mobile)
-        tab.load(u, NanztdroidGATE_TIMEOUT_MS)
+        tab.load(u, NAVIGATE_TIMEOUT_MS)
         if (tab.crashed) throw WebTabCrashed(tab.id)
         if (tab.lastLoadFinished) awaitQuiet(tab, QUIET_MS, CAP_MS)
         return SiteModeResult(site, tab.devtools.isMobile(tab), tab.lastLoadFinished)
@@ -918,7 +918,7 @@ class WebScreen(
         /** 视觉视口比排版视口窄或挪开了(用户放大过)时为 "1"。 */
         const val PINCH_PROBE = "(function(){var v=window.visualViewport;if(!v)return '0';" +
             "return (v.width<window.innerWidth*0.98||v.offsetLeft>1||v.offsetTop>1)?'1':'0';})()"
-        const val NanztdroidGATE_TIMEOUT_MS = 20_000L
+        const val NAVIGATE_TIMEOUT_MS = 20_000L
         /** 系统拒绝明文 http 时浏览器给的错误码。 */
         internal const val CLEARTEXT = "ERR_CLEARTEXT_NOT_PERMITTED"
         /** 只有无障碍树知道的元素在 [Target.ref] 里的前缀;页面脚本认不得它,按编号查都当元素不在。 */
