@@ -1,0 +1,1 @@
+Write a message and hand it to WhatsApp for one number (merging: the message is composed and WhatsApp opens with the number and text already filled in; pressing send in WhatsApp delivers it). Each send asks the user first. The result says whether WhatsApp accepted the handoff; if WhatsApp is missing, say so instead of claiming it was sent.

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- P52 — ikon adaptif "Aurora Orbit" (pilihan pemilik V1): lensa kaca berisi
+     gelombang suara sian dalam ring emas, mengapung pada latar navy senada
+     tile (foreground opak + tepi feather -> aman di mask bulat/squircle
+     dan efek parallax launcher bentuk apa pun). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@drawable/ic_launcher_fg" />
+    <monochrome android:drawable="@drawable/ic_launcher_mono" />
+</adaptive-icon>
