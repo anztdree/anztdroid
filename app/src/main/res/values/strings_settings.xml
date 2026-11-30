@@ -119,6 +119,10 @@
     <string name="sandbox_usage_note">Runtime dan keterampilan sudah ada bersama aplikasi dan tidak dihapus di sini; untuk memulai dari awal, gunakan “Reset lingkungan” di atas.</string>
     <string name="appearance_title">Bahasa dan tampilan</string>
     <string name="appearance_group">Tampilan</string>
+    <string name="theme_fixed_label">Tema aplikasi</string>
+    <string name="theme_fixed_note">Biru gelap — satu-satunya tema anztdroid, dipakai di semua halaman</string>
+    <string name="theme_anim_label">Animasi latar</string>
+    <string name="theme_anim_note">Orbit elektron berjalan halus di belakang semua layar, teks tetap terang dan mudah dibaca</string>
     <string name="appearance_system">Ikuti sistem</string>
     <string name="appearance_system_detail">Terang atau gelap, mengikuti mode ponsel</string>
     <string name="appearance_light">Selalu terang</string>

@@ -90,6 +90,7 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidRadius
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidSize
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -550,7 +551,7 @@ internal fun ExportPreviewDialog(preview: ExportPreview, onDismiss: () -> Unit) 
         }
     }
     ActivitySizedDialog(onDismiss = onDismiss, dismissOnClickOutside = false) { safeArea ->
-        Column(Modifier.fillMaxSize().background(c.bg).then(safeArea)) {
+        Column(Modifier.fillMaxSize().background(c.bg).liveBackdrop().then(safeArea)) {
             Row(
                 Modifier.fillMaxWidth()
                     .heightIn(min = AnztdroidSize.TopBar)

@@ -126,7 +126,7 @@ jobs:
           - Percakapan: SETIAP pesan asisten memakai header nama + avatar berwarna (monogram gradien hijau-biru / foto / preset), nama pemilik & avatar di samping pesan Anda - seperti ngobrol dengan orang
           - Profil obrolan: nama & avatar asisten bisa diganti (logo, preset emoji, atau foto sendiri dengan tombol "Simpan foto profil") dan nama pemilik ikut - foto tersimpan permanen
           - Wordmark "anztdroid" dua warna di SEMUA tempat: sambutan pertama, bar atas obrolan, drawer, panel asisten, Tentang, dan semua kalimat yang menyebut namanya - persis seperti logo repo
-          - Tampilan: mode Ikuti sistem/Terang/Gelap, 8 warna aksen, gambar latar; ikon launcher dari logo repo
+          - Tampilan: TEMA TUNGGAL biru gelap di semua halaman + LATAR BERANIMASI orbit elektron (nebula biru, elektron bercahaya berjalan terus di belakang semua layar); teks putih-biru tetap terang dan tidak mati; ikon launcher dari logo repo
           - Semua teks app satu bahasa: Indonesia
           EOF
           gh release edit "$TAG" \

@@ -48,47 +48,30 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidSize
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
-import com.anztdree.anztdroid.ui.theme.LocalSkinBackdrop
-import com.anztdree.anztdroid.ui.theme.SkinBackdrop
-import com.anztdree.anztdroid.ui.theme.rememberSkinBackdrop
-import androidx.compose.runtime.CompositionLocalProvider
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 
 /**
+ * Latar SELURUH aplikasi: biru gelap dengan animasi orbit elektron di belakang konten.
  */
 @Composable
 fun PageBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
-    val backdrop = rememberSkinBackdrop()
-    Box(
-        modifier.fillMaxSize().background(AnztdroidTheme.colors.bg).then(
-            if (backdrop == null) Modifier else Modifier
-                .onGloballyPositioned { backdrop.pageOrigin = it.positionInRoot(); backdrop.pageSize = it.size }
-                .drawBehind { backdrop.draw(this, backdrop.pageOrigin) },
-        ),
-    ) {
-        CompositionLocalProvider(LocalSkinBackdrop provides backdrop) { content() }
-    }
+    Box(modifier.fillMaxSize().background(AnztdroidTheme.colors.bg).liveBackdrop()) { content() }
 }
 
 /**
+ * Latar elemen yang menempel di halaman. Jika warnanya sama dengan latar halaman,
+ * elemen dibiarkan TEMBUS sehingga animasi latar tetap terlihat; topeng fade
+ * (mis. di atas kolom ketik) tetap digambar agar konten yang lewat di bawahnya memudar.
  */
 fun Modifier.pageBackground(color: Color, fade: Brush? = null): Modifier = composed {
-    val backdrop = LocalSkinBackdrop.current
-    if (backdrop == null || color != AnztdroidTheme.colors.bg) return@composed if (fade != null) background(fade) else background(color)
-    var origin by remember { mutableStateOf(Offset.Zero) }
-    val placed = onGloballyPositioned { origin = it.positionInRoot() }
-    if (fade == null) {
-        placed.drawBehind { backdrop.draw(this, origin) }
-    } else {
-        placed.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-            .drawBehind {
-                backdrop.draw(this, origin)
-                drawRect(fade, blendMode = BlendMode.DstIn)
-            }
+    val sameAsScene = color == AnztdroidTheme.colors.bg
+    when {
+        fade != null -> background(fade)
+        !sameAsScene -> background(color)
+        else -> Modifier
     }
 }
 

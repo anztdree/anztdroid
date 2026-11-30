@@ -44,11 +44,12 @@ program Linux. Seluruh antarmuka, jawaban asisten, dan notifikasinya dalam Bahas
 - Perintah shell perangkat, dukungan root/Shizuku (opsional)
 
 ### Tampilan
-- Mode **Ikuti sistem / Terang / Gelap** — bukan sekadar kulit gelap; tema terang dirancang
-  setara dengan tema gelapnya
-- 8 warna aksen (hijau brand, sian, biru, indigo, ungu, pink, teal, grafit) + aksen otomatis
-  dari gambar latar
-- Gambar latar (dari foto) dengan redup/buram/fokus
+- **Tema tunggal biru gelap** di semua halaman — mode terang/gelap dan pilihan aksen sudah
+  dipangkas agar tampilan selalu konsisten
+- **Latar beranimasi orbit elektron**: nebula biru + tiga orbit elips dengan elektron bercahaya
+  yang terus berjalan di belakang SEMUA layar (obrolan, pengaturan, berkas, browser, dll.) —
+  aplikasi terasa hidup; mengikuti pengaturan animasi sistem (animasi off = pose statis)
+- Teks tetap terang: palet tinta putih-biru berkontras tinggi di atas biru gelap, tidak "mati"
 - Wordmark **anztdroid** dua warna (hijau + biru baja) di SEMUA tempat yang menyebut
   namanya — layar sambutan pertama, bar atas obrolan, drawer, panel asisten, panggilan,
   Tentang, sampai kalimat petunjuk — persis seperti di logo, bukan teks polos

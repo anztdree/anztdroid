@@ -22,6 +22,7 @@ import com.anztdree.anztdroid.ui.components.BarIconButton
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -89,7 +90,7 @@ internal fun PersonalPreviewPlayer(
     }
     val image = if (showLive) latestFrame else recordedFrame ?: latestFrame
     ActivitySizedDialog(onDismiss) { safeArea ->
-        Column(Modifier.fillMaxSize().background(c.bg).then(safeArea).padding(12.dp)
+        Column(Modifier.fillMaxSize().background(c.bg).liveBackdrop().then(safeArea).padding(12.dp)
             .testTag("personal-replay-dialog")) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.personal_replay_title), style = AnztdroidType.Title, color = c.ink)

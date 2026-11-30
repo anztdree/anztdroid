@@ -1,7 +1,6 @@
 package com.anztdree.anztdroid.calls.ui
 
 import androidx.activity.compose.BackHandler
-import com.anztdree.anztdroid.ui.theme.LocalSkinBackdrop
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable

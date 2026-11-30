@@ -282,7 +282,7 @@ fun ChatWithDrawer(
     val projects by vm.projects.collectAsState()
     val collapsedProjects by vm.collapsedProjects.collectAsState()
     val drawerColors = AnztdroidTheme.colors
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(AnztdroidTheme.colors.bg)) {
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
         val drawerWidth = minOf(DrawerWidth, maxWidth * 0.85f, (maxWidth - 48.dp).coerceAtLeast(0.dp))
         AdaptiveChatNavigation(
             layout = adaptive,
@@ -518,7 +518,7 @@ fun ChatWithDrawer(
                     shadowElevation = 16.dp.toPx() * progress
                     ambientShadowColor = drawerColors.floatShadow
                     spotShadowColor = drawerColors.floatShadow.copy(alpha = 0.18f)
-                }.background(AnztdroidTheme.colors.bg).drawWithContent {
+                }.background(AnztdroidTheme.colors.bg.copy(alpha = 0.97f)).drawWithContent {
                     drawContent()
                     val offset = drawer.currentOffset
                     val progress = if (drawerWidthPx > 0 && offset.isFinite())

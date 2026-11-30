@@ -95,10 +95,8 @@ internal object SettingsSearchIndex {
             SettingsFocusKey.APPEARANCE,
             R.string.appearance_group,
             listOf(PREFERENCES, R.string.settings_language_appearance),
-            aliases = listOf(R.string.appearance_light, R.string.appearance_dark),
+            aliases = listOf(R.string.theme_fixed_note, R.string.theme_anim_note),
         ),
-        pageItem(SettingsPage.Language, SettingsFocusKey.ACCENT_COLOR, R.string.accent_group, listOf(PREFERENCES, R.string.settings_language_appearance)),
-        pageItem(SettingsPage.Language, SettingsFocusKey.BACKGROUND_SKIN, R.string.skin_group, listOf(PREFERENCES, R.string.settings_language_appearance)),
 
         SettingsSearchEntry("personas", SettingsDestination.Personas, R.string.persona_title, listOf(PREFERENCES), SettingsRequirement.Personas),
         SettingsSearchEntry("notifications", Page(SettingsPage.Notifications), R.string.notifications_title, listOf(PREFERENCES)),

@@ -73,6 +73,7 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidSpace
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.ui.theme.AnztdroidRadius
 import com.anztdree.anztdroid.voice.HoldToTalk
@@ -193,7 +194,7 @@ fun PersonalAgentScreen(
         if (growth > 0 && followLatest && !list.isScrollInProgress) list.scrollBy(growth.toFloat())
     }
 
-    Column(Modifier.fillMaxSize().background(c.bg).statusBarsPadding().testTag("personal-screen")) {
+    Column(Modifier.fillMaxSize().background(c.bg).liveBackdrop().statusBarsPadding().testTag("personal-screen")) {
         PersonalHeader(
             active, phonePreview, onOpenDrawer, { profile = true }, { selectedTask = it.id },
             onOpenPreview = { preview ->

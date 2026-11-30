@@ -44,6 +44,7 @@ import com.anztdree.anztdroid.ui.components.*
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import com.anztdree.anztdroid.ui.theme.AnztdroidRadius
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import kotlinx.coroutines.Dispatchers
@@ -174,7 +175,7 @@ fun TaskPlaybackScreen(vm: TaskReportViewModel, initialScreenshotId: Int?, onBac
                     }
                 }
                 if (fullscreen) Dialog(onDismissRequest = { fullscreen = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
-                    Column(Modifier.fillMaxSize().background(c.bg).systemBarsPadding().padding(12.dp)) {
+                    Column(Modifier.fillMaxSize().background(c.bg).liveBackdrop().systemBarsPadding().padding(12.dp)) {
                         TextButton({ fullscreen = false }, Modifier.align(Alignment.End)) { Text(stringResource(R.string.report_close)) }
                         AnimatedPlaybackImage(vm, frame, Modifier.weight(1f).fillMaxWidth().testTag("playback-fullscreen").playbackGestures(
                             onTap = {}, onDrag = { playing = false }, onSwipe = { seek(current + it) }

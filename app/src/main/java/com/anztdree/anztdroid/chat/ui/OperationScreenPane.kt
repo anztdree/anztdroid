@@ -39,7 +39,7 @@ internal fun OperationScreenPane(frame: Bitmap?, mode: PipMode, onConversations:
         PipMode.NeedsYou -> R.string.screens_needs_you
         PipMode.Done -> R.string.task_done
     }
-    Column(modifier.fillMaxSize().background(colors.bg).imePadding().testTag("operation-screen-pane")) {
+    Column(modifier.fillMaxSize().imePadding().testTag("operation-screen-pane")) {
         TopBar(
             stringResource(R.string.pip_screen),
             left = AnztdroidIcons.Menu, leftLabel = stringResource(R.string.chat_menu), onLeft = onConversations,

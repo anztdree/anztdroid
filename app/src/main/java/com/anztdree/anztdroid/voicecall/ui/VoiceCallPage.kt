@@ -95,6 +95,7 @@ import com.anztdree.anztdroid.ui.theme.AnztdroidColors
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidSize
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import com.anztdree.anztdroid.ui.theme.AnztdroidSpace
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
@@ -288,7 +289,7 @@ private fun CallPage(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val c = AnztdroidTheme.colors
-    Column(Modifier.fillMaxSize().background(c.bg)) {
+    Column(Modifier.fillMaxSize().background(c.bg).liveBackdrop()) {
         Row(
             Modifier.fillMaxWidth().statusBarsPadding().height(AnztdroidSize.TopBar).padding(horizontal = AnztdroidSpace.S8),
             verticalAlignment = Alignment.CenterVertically,

@@ -32,8 +32,6 @@ object SettingsFocusKey {
     const val SHELL_TRANSPORT = "shell_transport"
 
     const val APPEARANCE = "appearance"
-    const val ACCENT_COLOR = "accent_color"
-    const val BACKGROUND_SKIN = "background_skin"
 
     const val CAPSULE_IDLE_OPACITY = "capsule_idle_opacity"
     const val CAPSULE_CARD_SIZE = "capsule_card_size"
@@ -84,8 +82,6 @@ object SettingsFocusKey {
         SHIZUKU,
         SHELL_TRANSPORT,
         APPEARANCE,
-        ACCENT_COLOR,
-        BACKGROUND_SKIN,
         CAPSULE_IDLE_OPACITY,
         CAPSULE_CARD_SIZE,
         CAPSULE_HIDE_AT_EDGE,

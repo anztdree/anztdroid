@@ -56,6 +56,7 @@ import com.anztdree.anztdroid.ui.components.AnztdroidCard
 import com.anztdree.anztdroid.ui.components.TopBar
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 import com.anztdree.anztdroid.chat.ui.draft
 import com.anztdree.anztdroid.skills.ui.SkillReadingView
@@ -74,7 +75,7 @@ fun TeachScreen(runtime: TeachRuntime, onBack: () -> Unit) {
     val ui by runtime.ui.collectAsState()
     val session = ui.session
     PlainListTheme {
-    Column(Modifier.fillMaxSize().background(AnztdroidTheme.colors.bg)) {
+    Column(Modifier.fillMaxSize().background(AnztdroidTheme.colors.bg).liveBackdrop()) {
         TopBar(stringResource(R.string.teach_title), AnztdroidIcons.Back, onBack, stringResource(R.string.back))
         Notice(ui.notice)
         val draft = ui.draft

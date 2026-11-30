@@ -8,7 +8,6 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -18,8 +17,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -28,9 +25,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.enableEdgeToEdge
-import com.anztdree.anztdroid.settings.FeatureFlags
 import com.anztdree.anztdroid.settings.ThemeAccent
-import com.anztdree.anztdroid.settings.ThemeMode
 
 object AnztdroidMotion {
     const val PAGE_MS = 220
@@ -56,26 +51,13 @@ object AnztdroidTheme {
 }
 
 /**
+ * Tema tunggal: SELALU biru gelap. Pilihan mode terang/gelap/sistem tidak lagi berpengaruh —
+ * seluruh halaman memakai palet biru gelap yang sama dengan latar beranimasi.
  */
-@Composable
-fun appearanceDark(): Boolean {
-    val context = LocalContext.current
-    val flags = remember(context) { FeatureFlags.get(context) }
-    val mode by remember(flags) { flags.themeModeChanges() }.collectAsState(flags.themeMode())
-    return when (mode) {
-        ThemeMode.System -> isSystemInDarkTheme()
-        ThemeMode.Light -> false
-        ThemeMode.Dark -> true
-    }
-}
+fun appearanceDark(): Boolean = true
 
-@Composable
-fun appearanceAccent(): ThemeAccent {
-    val context = LocalContext.current
-    val flags = remember(context) { FeatureFlags.get(context) }
-    val accent by remember(flags) { flags.themeAccentChanges() }.collectAsState(flags.themeAccent())
-    return accent
-}
+/** Tema tunggal: aksen biru bawaan, tidak bisa diganti. */
+fun appearanceAccent(): ThemeAccent = ThemeAccent.Blue
 
 fun ComponentActivity.systemBarsFor(dark: Boolean) {
     val transparent = android.graphics.Color.TRANSPARENT
@@ -96,11 +78,7 @@ fun AnztdroidTheme(
     reduceMotion: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val imageHue = appearanceSkin().accentHue
-    val colors = remember(dark, accent, imageHue) {
-        val base = palette(dark, accent)
-        if (imageHue == null) base else SkinAccent.tone(imageHue, dark).let { (color, on) -> base.withAccent(color, on) }
-    }
+    val colors = remember(dark, accent) { palette(dark, accent) }
     val materialColors = remember(colors) { scheme(colors) }
     val layoutDirection = if (LocalContext.current.resources.configuration.layoutDirection == View.LAYOUT_DIRECTION_RTL) {
         LayoutDirection.Rtl

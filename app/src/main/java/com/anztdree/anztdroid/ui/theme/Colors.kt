@@ -61,8 +61,8 @@ class AnztdroidColors(
             bg = page, surface = surface, fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair, edge = edge,
             accent = accent, accentSoft = accentSoft, onAccent = onAccent,
             ok = ok, okSoft = okSoft, warn = warn, warnSolid = warnSolid, warnSoft = warnSoft, bad = bad, badSoft = badSoft,
-            neutralSoft = neutralSoft, answer = if (isDark) Color(0xFF23262D) else Color(0xFFF4F5F7), greySoft = greySoft,
-            glass = if (isDark) glass else Color(0xF5FFFFFF), glassEdge = glassEdge,
+            neutralSoft = neutralSoft, answer = if (isDark) Color(0xFF1C2647) else Color(0xFFF4F5F7), greySoft = greySoft,
+            glass = if (isDark) Color(0xD90F1834) else Color(0xF5FFFFFF), glassEdge = glassEdge,
             cardShadow = cardShadow, floatShadow = floatShadow, thumb = thumb, series = series, seriesOther = seriesOther,
             grid = grid, isDark = isDark,
         )
@@ -71,8 +71,8 @@ class AnztdroidColors(
     /**
      */
     fun forPlainList(): AnztdroidColors = AnztdroidColors(
-        bg = if (isDark) Color(0xFF0C0E12) else Color(0xFFF2F2F4),
-        surface = if (isDark) Color(0xFF1A1D24) else Color(0xFFFFFFFF),
+        bg = if (isDark) Color(0xFF070C1D) else Color(0xFFF2F2F4),
+        surface = if (isDark) Color(0xFF111A38) else Color(0xFFFFFFFF),
         fill = fill, ink = ink, ink2 = ink2, ink3 = ink3, inkSoft = inkSoft, hair = hair,
         edge = Color.Transparent,
         accent = accent, accentSoft = accentSoft, onAccent = onAccent,
@@ -121,18 +121,18 @@ val LightColors = AnztdroidColors(
 )
 
 val DarkColors = AnztdroidColors(
-    // Charcoal hangat yang netral — bukan navy futuristik; tetap enak untuk malam hari.
-    bg = Color(0xFF101318),
-    surface = Color(0xFF1A1D24),
-    fill = Color(0x12FFFFFF),
-    ink = Color(0xFFF2F2F4),
-    ink2 = Color(0xFFA4A5AD),
-    ink3 = Color(0xFF6C6D75),
-    inkSoft = Color(0xFFC6C6CD),
-    hair = Color(0x16FFFFFF),
-    edge = Color(0x12FFFFFF),
-    accent = Color(0xFF3D97FF),
-    accentSoft = Color(0x293D97FF),
+    // Tema tunggal anztdroid: biru gelap pekat di semua halaman, dengan latar beranimasi orbit elektron.
+    bg = Color(0xFF0A1128),
+    surface = Color(0xFF131B38),
+    fill = Color(0x14FFFFFF),
+    ink = Color(0xFFEFF3FF),
+    ink2 = Color(0xFFAAB6D8),
+    ink3 = Color(0xFF7180A8),
+    inkSoft = Color(0xFFCBD5F0),
+    hair = Color(0x1AFFFFFF),
+    edge = Color(0x16FFFFFF),
+    accent = Color(0xFF4D9FFF),
+    accentSoft = Color(0x2E4D9FFF),
     onAccent = Color(0xFFFFFFFF),
     ok = Color(0xFF3CCF7A),
     okSoft = Color(0x243CCF7A),
@@ -141,17 +141,17 @@ val DarkColors = AnztdroidColors(
     warnSoft = Color(0x29FF9F0A),
     bad = Color(0xFFFF6961),
     badSoft = Color(0x24FF6961),
-    neutralSoft = Color(0x12FFFFFF),
-    answer = Color(0x0DFFFFFF),
-    greySoft = Color(0x38767680),
-    glass = Color(0xB81A1D24),
-    glassEdge = Color(0x14FFFFFF),
+    neutralSoft = Color(0x14FFFFFF),
+    answer = Color(0x14FFFFFF),
+    greySoft = Color(0x38A9B4D8),
+    glass = Color(0xD90F1834),
+    glassEdge = Color(0x1FFFFFFF),
     cardShadow = Color.Transparent,
     floatShadow = Color(0xFF000000),
-    thumb = Color(0xFFFFFFFF),
+    thumb = Color(0xFFDDE6FF),
     series = listOf(Color(0xFF49D06E), Color(0xFF41C6E8), Color(0xFFE58A3F)),
-    seriesOther = Color(0xFF5A5B62),
-    grid = Color(0x12FFFFFF),
+    seriesOther = Color(0xFF5C6890),
+    grid = Color(0x16FFFFFF),
     isDark = true,
 )
 
