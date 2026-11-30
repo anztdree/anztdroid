@@ -258,6 +258,19 @@ class FeatureFlags(private val prefs: SharedPreferences) {
         prefs.edit().also { e -> if (path == null) e.remove(CHAT_ASSISTANT_AVATAR_FILE) else e.putString(CHAT_ASSISTANT_AVATAR_FILE, path) }.commit()
     }
 
+    /** Satu commit atomik: pilih avatar custom DAN simpan path fotonya. */
+    fun setChatAssistantAvatarCustom(path: String?) {
+        prefs.edit().also { e ->
+            if (path == null) {
+                e.remove(CHAT_ASSISTANT_AVATAR_FILE)
+                e.putString(CHAT_ASSISTANT_AVATAR, ChatIdentity.AVATAR_LOGO)
+            } else {
+                e.putString(CHAT_ASSISTANT_AVATAR_FILE, path)
+                e.putString(CHAT_ASSISTANT_AVATAR, ChatIdentity.AVATAR_CUSTOM)
+            }
+        }.commit()
+    }
+
     fun setChatOwnerName(name: String) {
         prefs.edit().putString(CHAT_OWNER_NAME, name.trim()).commit()
     }
@@ -268,6 +281,19 @@ class FeatureFlags(private val prefs: SharedPreferences) {
 
     fun setChatOwnerAvatarFile(path: String?) {
         prefs.edit().also { e -> if (path == null) e.remove(CHAT_OWNER_AVATAR_FILE) else e.putString(CHAT_OWNER_AVATAR_FILE, path) }.commit()
+    }
+
+    /** Satu commit atomik: pilih avatar custom DAN simpan path fotonya. */
+    fun setChatOwnerAvatarCustom(path: String?) {
+        prefs.edit().also { e ->
+            if (path == null) {
+                e.remove(CHAT_OWNER_AVATAR_FILE)
+                e.putString(CHAT_OWNER_AVATAR, "")
+            } else {
+                e.putString(CHAT_OWNER_AVATAR_FILE, path)
+                e.putString(CHAT_OWNER_AVATAR, ChatIdentity.AVATAR_CUSTOM)
+            }
+        }.commit()
     }
 
     fun skin(): SkinSpec = SkinSpec(

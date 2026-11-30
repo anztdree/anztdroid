@@ -20,4 +20,7 @@
     <string name="identity_avatar_reset">Kembali ke bawaan</string>
     <string name="identity_avatar_import_failed">Foto tidak bisa dipakai, coba yang lain.</string>
     <string name="identity_avatar_custom_removed">Foto avatar dihapus.</string>
+    <string name="identity_avatar_save">Simpan foto profil</string>
+    <string name="identity_avatar_saving">Menyimpan…</string>
+    <string name="identity_avatar_saved">Foto profil tersimpan</string>
 </resources>

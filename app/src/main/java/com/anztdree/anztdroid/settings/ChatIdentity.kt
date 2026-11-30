@@ -3,7 +3,6 @@ package com.anztdree.anztdroid.settings
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
 import androidx.compose.runtime.Composable
@@ -14,7 +13,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import java.io.File
-import java.io.IOException
 import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -45,61 +43,73 @@ data class ChatIdentity(
     }
 }
 
+private const val AVATAR_MAX_SIDE = 256
+
 /**
  * Impor & penyimpanan foto avatar asisten/pemilik di files/avatars.
- * Pola sama dengan SkinImage: dekode -> kecilkan -> webp -> path disimpan di FeatureFlags.
+ *
+ * Didesain anti-gagal supaya foto yang dipilih PASTI tersimpan:
+ *  - dekode pakai openInputStream + BitmapFactory (diterima semua penyedia, termasuk photo picker);
+ *  - nama berkas memuat penanda waktu — path selalu berubah sehingga pratinjau dan
+ *    avatar di obrolan ikut dimuat ulang, tidak pernah "menempel" di foto lama;
+ *  - path berkas dan pilihan avatar "custom" ditulis ATOMIK dalam satu commit prefs,
+ *    jadi tidak ada keadaan setengah jalan;
+ *  - semua galat (Termasuk OutOfMemoryError) ditangkap dan dilaporkan sebagai kegagalan
+ *    yang jelas, bukan diam-diam.
  */
 object IdentityAvatarFiles {
     private const val DIR = "avatars"
-    private const val ASSISTANT = "assistant.webp"
-    private const val OWNER = "owner.webp"
-    private const val MAX_SIDE = 256
+    private const val ASSISTANT_PREFIX = "assistant-"
+    private const val OWNER_PREFIX = "owner-"
+    private fun dir(context: Context) = File(context.filesDir, DIR)
+    private fun prefix(owner: Boolean) = if (owner) OWNER_PREFIX else ASSISTANT_PREFIX
 
-    private fun file(context: Context, owner: Boolean) = File(File(context.filesDir, DIR), if (owner) OWNER else ASSISTANT)
-
+    /** Simpan foto hasil pilihan ke files/avatars. true = suara tersimpan. */
     suspend fun import(context: Context, uri: Uri, owner: Boolean): Boolean = withContext(Dispatchers.IO) {
-        val bitmap = try {
-            ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, uri)) { decoder, info, _ ->
-                val w = info.size.width
-                val h = info.size.height
-                val scale = minOf(1f, MAX_SIDE.toFloat() / max(w, h))
-                decoder.setTargetSize((w * scale).toInt().coerceAtLeast(1), (h * scale).toInt().coerceAtLeast(1))
-                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        try {
+            val bitmap = decodeUriBitmap(context, uri) ?: return@withContext false
+            val square = try { centerSquare(bitmap) } catch (t: Throwable) { bitmap }
+            val target = File(dir(context), prefix(owner) + System.currentTimeMillis() + ".webp")
+            val written = try {
+                target.parentFile?.mkdirs()
+                target.outputStream().use { square.compress(lossyWebp(), 90, it) }
+            } catch (t: Throwable) {
+                false
+            } finally {
+                if (square !== bitmap) square.recycle()
+                bitmap.recycle()
             }
-        } catch (e: IOException) {
-            return@withContext false
-        } catch (e: RuntimeException) {
-            return@withContext false
-        }
-        val square = centerSquare(bitmap)
-        val target = file(context, owner)
-        target.parentFile?.mkdirs()
-        val tmp = File(target.parentFile, target.name + ".tmp")
-        val written = try {
-            tmp.outputStream().use { square.compress(lossyWebp(), 88, it) }
-        } catch (e: IOException) {
+            if (!written) {
+                target.delete()
+                return@withContext false
+            }
+            // Satu commit atomik: pilihan avatar = custom + path foto baru.
+            val flags = FeatureFlags.get(context)
+            if (owner) flags.setChatOwnerAvatarCustom(target.path) else flags.setChatAssistantAvatarCustom(target.path)
+            deleteOld(context, owner, keep = target)
+            true
+        } catch (t: Throwable) {
             false
-        } finally {
-            if (square !== bitmap) square.recycle()
-            bitmap.recycle()
         }
-        if (!written || !tmp.renameTo(target)) {
-            tmp.delete()
-            return@withContext false
-        }
-        val flags = FeatureFlags.get(context)
-        if (owner) flags.setChatOwnerAvatarFile(target.path) else flags.setChatAssistantAvatarFile(target.path)
-        true
     }
 
+    /** Hapus foto tersimpan dan kembali ke avatar bawaan (logo / huruf awal). */
     fun clear(context: Context, owner: Boolean) {
         val flags = FeatureFlags.get(context)
-        if (owner) flags.setChatOwnerAvatarFile(null) else flags.setChatAssistantAvatarFile(null)
-        file(context, owner).delete()
+        if (owner) flags.setChatOwnerAvatarCustom(null) else flags.setChatAssistantAvatarCustom(null)
+        val d = dir(context)
+        d.listFiles()?.forEach { f -> if (f.name.startsWith(prefix(owner))) f.delete() }
+    }
+
+    private fun deleteOld(context: Context, owner: Boolean, keep: File) {
+        dir(context).listFiles()?.forEach { f ->
+            if (f != keep && f.name.startsWith(prefix(owner))) f.delete()
+        }
     }
 
     private fun centerSquare(src: Bitmap): Bitmap {
         val side = minOf(src.width, src.height)
+        if (side <= 0) throw IllegalStateException("bitmap kosong")
         val left = (src.width - side) / 2
         val top = (src.height - side) / 2
         return if (side == src.width && side == src.height) src else Bitmap.createBitmap(src, left, top, side, side)
@@ -110,11 +120,31 @@ object IdentityAvatarFiles {
         else @Suppress("DEPRECATION") Bitmap.CompressFormat.WEBP
 }
 
+/** Dekode bitmap dari Uri apa pun (photo picker / dokumen) dengan pengecilan aman ke ~MAX_SIDE. */
+internal fun decodeUriBitmap(context: Context, uri: Uri, maxSide: Int = AVATAR_MAX_SIDE): Bitmap? = try {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+        null
+    } else {
+        var sample = 1
+        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= maxSide) sample *= 2
+        val opts = BitmapFactory.Options().apply { inSampleSize = sample }
+        context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+    }
+} catch (t: Throwable) {
+    null
+}
+
 /** Loader bitmap avatar custom berukuran kecil (dipakai IdentityAvatar). */
 fun decodeAvatarBitmap(path: String?, px: Int): ImageBitmap? {
     if (path.isNullOrEmpty() || px <= 0) return null
+    if (path.endsWith(".tmp")) return null
+    // Pemindaian batas: decodeFile memang SELALU mengembalikan null saat inJustDecodeBounds,
+    // jadi jangan periksa nilai kembalinya — cukup periksa hasil batas (outWidth/outHeight).
     val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(path, bounds) ?: return null
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
     var sample = 1
     while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= px) sample *= 2
     val opts = BitmapFactory.Options().apply { inSampleSize = sample }

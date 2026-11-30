@@ -214,7 +214,7 @@ internal fun UserBubble(text: String, conversationId: String?, note: String? = n
                 }
                 note?.let { Text(it, Modifier.padding(top = 3.dp, end = 4.dp), style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3) }
             }
-            IdentityAvatar(identity.ownerAvatar, identity.ownerAvatarFile, identity.ownerDisplayName, 26.dp, owner = true)
+            IdentityAvatar(identity.ownerAvatar, identity.ownerAvatarFile, identity.ownerDisplayName, 30.dp, owner = true)
         }
     }
 }
@@ -299,7 +299,7 @@ internal fun AssistantLead(lead: Boolean, content: @Composable () -> Unit) {
         )
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 26.dp)
+            IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 30.dp)
             Box(Modifier.weight(1f)) { content() }
         }
     }

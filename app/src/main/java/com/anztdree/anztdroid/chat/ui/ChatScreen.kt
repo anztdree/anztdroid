@@ -451,7 +451,7 @@ fun ChatScreen(
                             .testTag("chat-usage-title").height(AnztdroidSize.IconButton + 4.dp).padding(horizontal = 14.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             // Header layar obrolan seperti aplikasi pesan: avatar + nama asisten.
-                            IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 26.dp)
+                            IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 30.dp)
                             AssistantNameText(identity.assistantDisplayName, Modifier, fontSize = 17.sp)
                         }
                     }
