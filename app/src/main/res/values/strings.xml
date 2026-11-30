@@ -1,22 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="calls_completed_notification_channel">Notifikasi AI menelepon</string>
-    <string name="calls_completed_notification_title">AI menjawab panggilan</string>
-    <string name="calls_completed_notification_title_outgoing">Panggilan AI selesai</string>
-    <string name="calls_completed_notification_text">Ketuk untuk melihat detail panggilan</string>
-    <string name="calls_summary_enable">Buat ringkasan panggilan, tugas, dan draf pesan</string>
-    <string name="calls_summary_cloud_consent">Saat aktif, transkrip dikirim ke layanan model AI yang kamu pilih untuk dibuatkan ringkasan. Transkrip aslinya tetap terenkripsi di perangkat ini. Selama nonaktif, tidak ada transkrip yang dikirim.</string>
-    <string name="calls_summary_failed">Ringkasan gagal dibuat. Kamu bisa coba lagi dari detail panggilan ini.</string>
-    <string name="calls_summary_generating">Menyusun ringkasan…</string>
-    <string name="calls_summary_retry">Coba ringkasan lagi</string>
-    <string name="calls_summary_purpose">Tujuan panggilan</string>
-    <string name="calls_summary_highlights">Poin penting</string>
-    <string name="calls_summary_conclusion">Kesimpulan</string>
-    <string name="calls_summary_uncertainties">Detail yang belum pasti</string>
-    <string name="calls_summary_actions">Tindak lanjut dan status</string>
-    <string name="calls_summary_pending">Menunggu</string>
-    <string name="calls_summary_done">Selesai</string>
-    <string name="calls_summary_unknown">Tidak diketahui</string>
     <string name="app_name" translatable="false">anztdroid</string>
     <string name="a11y_service_description">Izin sistem ini memungkinkan anztdroid membaca dan mengoperasikan isi layar apa pun. anztdroid hanya memakainya di layar virtualnya sendiri untuk mengerjakan tugas dari Anda, dan baru bertindak di layar utama saat Anda memberinya tugas di sana.</string>
     <string name="channel_attention">Perlu Anda</string>
