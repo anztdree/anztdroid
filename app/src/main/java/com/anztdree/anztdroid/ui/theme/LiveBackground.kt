@@ -50,7 +50,7 @@ private fun livePhase(): State<Float> {
 fun Modifier.liveBackdrop(): Modifier {
     val colors = AnztdroidTheme.colors
     val phase = livePhase()
-    return drawBehind { drawLiveScene(this, phase.value, colors) }
+    return drawBehind { drawLiveScene(phase.value, colors) }
 }
 
 private class LiveOrbit(val rx: Float, val ry: Float, val rotation: Float, val speed: Float, val dots: List<Float>)
@@ -61,9 +61,9 @@ private val LiveOrbits = listOf(
     LiveOrbit(rx = 0.26f, ry = 0.11f, rotation = 6f, speed = 0.85f, dots = listOf(0.6f)),
 )
 
-private fun drawLiveScene(scope: DrawScope, phase: Float, c: AnztdroidColors) {
-    val w = scope.size.width
-    val h = scope.size.height
+private fun DrawScope.drawLiveScene(phase: Float, c: AnztdroidColors) {
+    val w = size.width
+    val h = size.height
     if (w <= 0f || h <= 0f) return
     val cx = w / 2f
     val cy = h * 0.36f
@@ -76,7 +76,7 @@ private fun drawLiveScene(scope: DrawScope, phase: Float, c: AnztdroidColors) {
         Offset(w * 0.86f + (sin(angle + 2.1) * drift).toFloat(), h * 0.82f + (cos(angle + 1.2) * drift * 0.6f).toFloat()) to w * 0.50f,
     )
     for ((center, radius) in nebulas) {
-        scope.drawCircle(
+        drawCircle(
             Brush.radialGradient(listOf(c.accent.copy(alpha = 0.09f), Color.Transparent), center, radius),
             radius,
             center,
@@ -89,8 +89,8 @@ private fun drawLiveScene(scope: DrawScope, phase: Float, c: AnztdroidColors) {
         val rx = orbit.rx * w
         val ry = orbit.ry * w
         val pivot = Offset(cx, cy)
-        scope.rotate(orbit.rotation, pivot) {
-            scope.drawOval(
+        rotate(orbit.rotation, pivot) {
+            drawOval(
                 c.ink.copy(alpha = 0.055f),
                 topLeft = Offset(cx - rx, cy - ry),
                 size = Size(rx * 2f, ry * 2f),
@@ -101,15 +101,15 @@ private fun drawLiveScene(scope: DrawScope, phase: Float, c: AnztdroidColors) {
             val t = ((phase * orbit.speed + offset) % 1f + 1f) % 1f
             val a = (t * 2.0 * Math.PI)
             val dot = Offset(cx + (rx * cos(a)).toFloat(), cy + (ry * sin(a)).toFloat())
-            scope.rotate(orbit.rotation, pivot) {
+            rotate(orbit.rotation, pivot) {
                 val glow = 11.dp.toPx()
-                scope.drawCircle(
+                drawCircle(
                     Brush.radialGradient(listOf(c.accent.copy(alpha = 0.34f), Color.Transparent), dot, glow),
                     glow,
                     dot,
                 )
-                scope.drawCircle(c.accent, 2.6f.dp.toPx(), dot)
-                scope.drawCircle(Color.White.copy(alpha = 0.9f), 1.2f.dp.toPx(), dot)
+                drawCircle(c.accent, 2.6f.dp.toPx(), dot)
+                drawCircle(Color.White.copy(alpha = 0.9f), 1.2f.dp.toPx(), dot)
             }
         }
     }
