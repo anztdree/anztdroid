@@ -48,8 +48,10 @@ program Linux. Seluruh antarmuka, jawaban asisten, dan notifikasinya dalam Bahas
   setara dengan tema gelapnya
 - 8 warna aksen (hijau brand, sian, biru, indigo, ungu, pink, teal, grafit) + aksen otomatis
   dari gambar latar
-- Gambar latar (dari foto) dengan redup/buram/fokus, dan wordmark **anztdroid** dua warna
-  (hijau + biru baja) seperti di logo
+- Gambar latar (dari foto) dengan redup/buram/fokus
+- Wordmark **anztdroid** dua warna (hijau + biru baja) di SEMUA tempat yang menyebut
+  namanya — layar sambutan pertama, bar atas obrolan, drawer, panel asisten, panggilan,
+  Tentang, sampai kalimat petunjuk — persis seperti di logo, bukan teks polos
 
 ---
 

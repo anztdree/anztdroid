@@ -85,6 +85,7 @@ import com.anztdree.anztdroid.ui.MarkdownModel
 import com.anztdree.anztdroid.ui.MarkdownText
 import com.anztdree.anztdroid.settings.rememberChatIdentity
 import com.anztdree.anztdroid.ui.components.IdentityAvatar
+import com.anztdree.anztdroid.ui.components.AssistantNameLabel
 
 @Composable
 internal fun JumpHighlight(active: Boolean, reduceMotion: Boolean, content: @Composable () -> Unit) {
@@ -292,9 +293,9 @@ internal fun AssistantLead(lead: Boolean, content: @Composable () -> Unit) {
         return
     }
     Column(Modifier.padding(top = 4.dp)) {
-        Text(
+        // Nama asisten di atas gelembung: bawaan "anztdroid" tampil sebagai wordmark dua warna.
+        AssistantNameLabel(
             identity.assistantDisplayName, Modifier.padding(start = 2.dp),
-            style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3, maxLines = 1,
         )
         Spacer(Modifier.height(3.dp))
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

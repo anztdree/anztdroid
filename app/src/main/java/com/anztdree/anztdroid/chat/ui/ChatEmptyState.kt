@@ -59,6 +59,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anztdree.anztdroid.settings.RecommendedTask
+import com.anztdree.anztdroid.ui.components.AnztdroidBrandedText
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
@@ -108,7 +109,11 @@ internal fun EmptyState(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(ChatCopy.greeting(hour), style = EmptyGreeting, color = c.ink, textAlign = TextAlign.Center)
-            Text(ChatCopy.emptyValue(com.anztdree.anztdroid.settings.rememberChatIdentity().assistantDisplayName), Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3, textAlign = TextAlign.Center)
+            // Nama asisten ("anztdroid" bawaan) tampil sebagai wordmark dua warna seperti logo.
+            AnztdroidBrandedText(
+                ChatCopy.emptyValue(com.anztdree.anztdroid.settings.rememberChatIdentity().assistantDisplayName),
+                Modifier.padding(top = 6.dp), style = EmptyLead, color = c.ink3, textAlign = TextAlign.Center,
+            )
             Box(Modifier.padding(top = 16.dp).heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
                 LinkedIdea(linked, reduceMotion) { l ->
                     l.promo?.let { PromoSeen.mark(context, it.id) }

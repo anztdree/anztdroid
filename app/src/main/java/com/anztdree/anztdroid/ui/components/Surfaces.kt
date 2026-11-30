@@ -185,8 +185,9 @@ fun StateCard(
                 Icon(icon, null, Modifier.size(20.dp), tint = fg)
             }
             Column(Modifier.weight(1f)) {
-                Text(title, style = AnztdroidType.BodyStrong, color = c.ink)
-                if (!subtitle.isNullOrEmpty()) Text(subtitle, style = AnztdroidType.Caption, color = c.ink3)
+                // Kata "anztdroid" pada judul/subjudul kartu status tampil sebagai wordmark dua warna.
+                Text(brandAnnotated(title, c.isDark), style = AnztdroidType.BodyStrong, color = c.ink)
+                if (!subtitle.isNullOrEmpty()) Text(brandAnnotated(subtitle, c.isDark), style = AnztdroidType.Caption, color = c.ink3)
             }
             trailing()
         }

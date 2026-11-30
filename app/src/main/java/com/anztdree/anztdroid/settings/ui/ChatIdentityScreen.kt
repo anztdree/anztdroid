@@ -41,6 +41,7 @@ import com.anztdree.anztdroid.settings.ChatIdentity
 import com.anztdree.anztdroid.settings.FeatureFlags
 import com.anztdree.anztdroid.settings.IdentityAvatarFiles
 import com.anztdree.anztdroid.ui.components.AvatarPresets
+import com.anztdree.anztdroid.ui.components.AssistantNameLabel
 import com.anztdree.anztdroid.ui.components.GroupCard
 import com.anztdree.anztdroid.ui.components.GroupLabel
 import com.anztdree.anztdroid.ui.components.FooterNote
@@ -134,7 +135,7 @@ private fun PreviewCard(identity: ChatIdentity) {
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 IdentityAvatar(identity.assistantAvatar, identity.assistantAvatarFile, identity.assistantDisplayName, 26.dp)
                 Column {
-                    Text(identity.assistantDisplayName, style = AnztdroidType.Hint, color = c.ink3, maxLines = 1)
+                    AssistantNameLabel(identity.assistantDisplayName)
                     Box(Modifier.padding(top = 2.dp).background(c.fill, AnztdroidShapes.AnswerBubble).padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text(stringResource(R.string.identity_preview_assistant), style = AnztdroidType.Body, color = c.ink)
                     }

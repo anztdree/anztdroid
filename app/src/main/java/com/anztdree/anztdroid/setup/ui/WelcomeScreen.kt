@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.ui.components.GroupCard
+import com.anztdree.anztdroid.ui.components.AnztdroidBrandedText
 import com.anztdree.anztdroid.ui.components.Hairline
 import com.anztdree.anztdroid.ui.components.IconTile
 import com.anztdree.anztdroid.ui.components.AnztdroidButton
@@ -54,7 +55,11 @@ fun WelcomeScreen(onStart: () -> Unit) {
                         Modifier.size(76.dp).shadow(14.dp, LogoShape, clip = false).clip(LogoShape),
                         contentScale = ContentScale.Crop,
                     )
-                    Text(WelcomeCopy.TITLE, Modifier.padding(top = 20.dp), style = AnztdroidType.LargeTitle, color = c.ink, textAlign = TextAlign.Center)
+                    // Judul sambutan: kata "anztdroid" dirender sebagai wordmark dua warna seperti logo.
+                    AnztdroidBrandedText(
+                        WelcomeCopy.TITLE, Modifier.padding(top = 20.dp),
+                        style = AnztdroidType.LargeTitle, color = c.ink, textAlign = TextAlign.Center,
+                    )
                     Text(
                         WelcomeCopy.LEAD, Modifier.padding(top = 8.dp),
                         style = AnztdroidType.Value, color = c.ink2, textAlign = TextAlign.Center,

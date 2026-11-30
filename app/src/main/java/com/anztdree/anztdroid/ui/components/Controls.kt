@@ -251,6 +251,7 @@ fun TopBar(
     subtitleColor: Color = Color.Unspecified,
     background: Color = AnztdroidTheme.colors.bg,
     titleModifier: Modifier = Modifier,
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
     val c = AnztdroidTheme.colors
     Box(Modifier.fillMaxWidth().pageBackground(background).windowInsetsPadding(WindowInsets.statusBars)) {
@@ -262,7 +263,9 @@ fun TopBar(
             if (left != null) BarIconButton(left, leftLabel, onLeft, badge = leftBadge) else Spacer(Modifier.size(AnztdroidSize.IconButton))
             Column(Modifier.weight(1f).padding(horizontal = 4.dp).then(titleModifier), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center) {
-                Text(title, style = AnztdroidType.Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // titleContent: judul khusus, misal wordmark "anztdroid" dua warna di layar mandiri.
+                if (titleContent != null) titleContent()
+                else Text(title, style = AnztdroidType.Title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (!subtitle.isNullOrEmpty()) {
                     Text(
                         subtitle, style = AnztdroidType.Hint, fontWeight = FontWeight.Medium,

@@ -48,6 +48,7 @@ import com.anztdree.anztdroid.ui.components.ButtonKind
 import com.anztdree.anztdroid.ui.components.ButtonSize
 import com.anztdree.anztdroid.ui.components.AnztdroidButton
 import com.anztdree.anztdroid.ui.components.AnztdroidCard
+import com.anztdree.anztdroid.ui.components.brandAnnotated
 import com.anztdree.anztdroid.ui.components.cardSurface
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
@@ -297,9 +298,9 @@ internal fun NeedCard(
         Column(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.size(8.dp).background(c.warnSolid, CircleShape))
-                Text(title, style = NeedTitle, color = c.ink)
+                Text(brandAnnotated(title, c.isDark), style = NeedTitle, color = c.ink)
             }
-            Text(body, Modifier.padding(top = 6.dp), style = CardBody, color = c.ink2)
+            Text(brandAnnotated(body, c.isDark), Modifier.padding(top = 6.dp), style = CardBody, color = c.ink2)
             if (options != null) {
                 Column(Modifier.padding(top = 14.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) { options() }
             }

@@ -43,9 +43,13 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.assistant.AssistantUi
 import com.anztdree.anztdroid.capsule.CapsuleTalk
+import com.anztdree.anztdroid.ui.components.AnztdroidBrandedText
+import com.anztdree.anztdroid.ui.components.AnztdroidWordmark
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidShapes
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
@@ -84,7 +88,8 @@ internal fun AssistantPanel(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.app_name), style = AnztdroidType.BodyStrong, color = colors.ink)
+                // Judul panel asisten memakai wordmark dua warna seperti logo, bukan teks polos.
+                AnztdroidWordmark(fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.weight(1f))
                 Icon(
                     AnztdroidIcons.Close, stringResource(R.string.cancel), tint = colors.ink3,
@@ -98,7 +103,7 @@ internal fun AssistantPanel(
                     Modifier.weight(1f).clip(AnztdroidShapes.Chip).background(colors.fill)
                         .padding(horizontal = 14.dp, vertical = 10.dp),
                 ) {
-                    if (ui.draft.isEmpty()) Text(stringResource(R.string.assistant_hint), style = AnztdroidType.Body, color = colors.ink3)
+                    if (ui.draft.isEmpty()) AnztdroidBrandedText(stringResource(R.string.assistant_hint), style = AnztdroidType.Body, color = colors.ink3)
                     BasicTextField(
                         ui.draft, { ui.draft = it },
                         textStyle = AnztdroidType.Body.copy(color = colors.ink),
@@ -131,7 +136,7 @@ private fun ScreenRow(ui: AssistantUi, onShareChoice: (Int) -> Unit) {
     val screen = ui.screen ?: return
     val app = screen.shot.screen.app
     ui.shareBlocked?.let { (_, label) ->
-        Text(stringResource(R.string.assistant_share_blocked, label), style = AnztdroidType.Caption, color = colors.ink2)
+        AnztdroidBrandedText(stringResource(R.string.assistant_share_blocked, label), style = AnztdroidType.Caption, color = colors.ink2)
         Row {
             TextButton({ onShareChoice(1) }) { Text(stringResource(R.string.appaccess_share_allow)) }
             TextButton({ onShareChoice(2) }) { Text(stringResource(R.string.appaccess_share_unblock)) }

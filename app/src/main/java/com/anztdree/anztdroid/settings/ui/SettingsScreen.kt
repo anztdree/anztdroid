@@ -59,6 +59,7 @@ import com.anztdree.anztdroid.settings.notificationOverview
 import com.anztdree.anztdroid.settings.setVisionGroundingVerified
 import com.anztdree.anztdroid.task.ParallelCapability
 import com.anztdree.anztdroid.ui.components.ButtonKind
+import com.anztdree.anztdroid.ui.components.brandAnnotated
 import com.anztdree.anztdroid.ui.components.ButtonSize
 import com.anztdree.anztdroid.ui.components.FocusTargetHost
 import com.anztdree.anztdroid.ui.components.GroupCard
@@ -465,12 +466,14 @@ fun SettingsScreen(
 
     explaining?.let { p ->
         val e = StatusCopy.explain(p, androidRelease)
+        val brandIsDark = AnztdroidTheme.colors.isDark
         AnztdroidDialog(
             onDismissRequest = { explaining = null },
-            title = { Text(e.title) },
+            // Kata "anztdroid" di judul & isi penjelasan tampil sebagai wordmark dua warna.
+            title = { Text(brandAnnotated(e.title, brandIsDark)) },
             text = {
                 Column {
-                    Text(e.body)
+                    Text(brandAnnotated(e.body, brandIsDark))
                     e.secondaryAction?.let { (label, destination) ->
                         TextButton(onClick = {
                             explaining = null

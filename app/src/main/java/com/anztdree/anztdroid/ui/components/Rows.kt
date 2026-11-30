@@ -62,9 +62,11 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
 
 @Composable
 fun FooterNote(text: String, modifier: Modifier = Modifier, color: Color = Color.Unspecified) {
+    val c = AnztdroidTheme.colors
     Text(
-        text, modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
-        style = AnztdroidType.Hint, color = color.takeOrElse { AnztdroidTheme.colors.ink3 },
+        // Kata "anztdroid" di catatan kaki ikut tampil sebagai wordmark dua warna.
+        brandAnnotated(text, c.isDark), modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+        style = AnztdroidType.Hint, color = color.takeOrElse { c.ink3 },
     )
 }
 
@@ -169,10 +171,11 @@ fun ListRow(
             Spacer(Modifier.width(RowGap))
         }
         Column(Modifier.weight(1f).padding(vertical = 11.dp)) {
-            Text(title, style = AnztdroidType.Body, color = titleColor.takeOrElse { c.ink },
+            // Judul, subjudul, dan detail baris ikut mewarnai kata "anztdroid" seperti logo.
+            Text(brandAnnotated(title, c.isDark), style = AnztdroidType.Body, color = titleColor.takeOrElse { c.ink },
                 maxLines = titleMaxLines, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-            if (!sub.isNullOrEmpty()) Text(sub, Modifier.padding(top = 2.dp), style = AnztdroidType.Caption, color = c.ink3)
-            if (!detail.isNullOrEmpty()) Text(detail, Modifier.padding(top = 2.dp), style = AnztdroidType.Hint, color = detailColor.takeOrElse { c.ink3 })
+            if (!sub.isNullOrEmpty()) Text(brandAnnotated(sub, c.isDark), Modifier.padding(top = 2.dp), style = AnztdroidType.Caption, color = c.ink3)
+            if (!detail.isNullOrEmpty()) Text(brandAnnotated(detail, c.isDark), Modifier.padding(top = 2.dp), style = AnztdroidType.Hint, color = detailColor.takeOrElse { c.ink3 })
         }
         Row(
             Modifier.trailingSlot(TrailingMaxFraction, RowGap),
@@ -206,7 +209,8 @@ enum class ValueTone { Plain, Ok, Warn, Bad, Link }
 fun RowScope.RowValue(text: String, tone: ValueTone = ValueTone.Plain, modifier: Modifier = Modifier) {
     val c = AnztdroidTheme.colors
     Text(
-        text, modifier.weight(1f, fill = false), style = AnztdroidType.Value,
+        // Nilai baris yang menyebut "anztdroid" ikut tampil sebagai wordmark dua warna.
+        brandAnnotated(text, c.isDark), modifier.weight(1f, fill = false), style = AnztdroidType.Value,
         fontWeight = if (tone == ValueTone.Link) FontWeight.Medium else FontWeight.Normal,
         color = when (tone) {
             ValueTone.Plain -> c.ink3

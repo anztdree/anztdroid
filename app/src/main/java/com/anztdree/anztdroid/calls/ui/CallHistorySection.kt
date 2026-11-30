@@ -562,7 +562,8 @@ private fun CallHistoryItem(
 @Composable
 internal fun CallTranscriptText(line: CallTranscriptLine) {
     Column {
-        Text(stringResource(callTranscriptSpeakerLabel(line.role)),
+        // Nama pembicara "anztdroid" tampil sebagai wordmark dua warna seperti logo.
+        Text(brandAnnotated(stringResource(callTranscriptSpeakerLabel(line.role)), AnztdroidTheme.colors.isDark),
             style = MaterialTheme.typography.labelMedium, color = AnztdroidTheme.colors.ink3)
         Text(line.text, style = MaterialTheme.typography.bodyMedium)
     }

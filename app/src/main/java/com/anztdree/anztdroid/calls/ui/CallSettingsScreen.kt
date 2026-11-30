@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.font.FontWeight
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.calls.*
 import com.anztdree.anztdroid.ui.components.PlainListTheme
@@ -255,7 +256,10 @@ private fun CallSettingsWorkspace(
     PageBackground(Modifier.testTag("call-settings")) {
         Column(Modifier.fillMaxSize().navigationBarsPadding().imePadding()) {
             if (standalone) TopBar(stringResource(R.string.app_name), AnztdroidIcons.Gear, { settingsOpen = true },
-                stringResource(R.string.calls_settings_title), right = {
+                stringResource(R.string.calls_settings_title),
+                // Judul layar mandiri memakai wordmark dua warna seperti logo.
+                titleContent = { AnztdroidWordmark(fontWeight = FontWeight.SemiBold) },
+                right = {
                     BarIconButton(AnztdroidIcons.Info, stringResource(R.string.about_check), onAbout, badge = updateAvailable)
                 })
             else TopBar(stringResource(R.string.calls_title), AnztdroidIcons.Back, onBack, stringResource(R.string.back), right = {
@@ -533,7 +537,7 @@ internal fun CurrentCallCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(callTranscriptSpeakerLabel(latest.role)),
+                    Text(brandAnnotated(stringResource(callTranscriptSpeakerLabel(latest.role)), AnztdroidTheme.colors.isDark),
                         style = MaterialTheme.typography.labelMedium, color = AnztdroidTheme.colors.ink3,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 80.dp))
                     Text(latest.text, style = MaterialTheme.typography.bodySmall, color = AnztdroidTheme.colors.ink,

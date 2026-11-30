@@ -56,6 +56,7 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.ui.components.GlassBackdrop
+import com.anztdree.anztdroid.ui.components.AnztdroidBrandedText
 import com.anztdree.anztdroid.ui.components.GlassBar
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidSize
@@ -207,7 +208,11 @@ internal fun Composer(
                         val converting = vState is HoldToTalk.State.Converting
                         if (text.isEmpty() && !converting) {
                             if (vh != null) VoicePlaceholder(mode)
-                            else Text(ChatCopy.placeholder(mode, hasHistory, identity.assistantDisplayName), style = AnztdroidType.Body, color = c.ink3, maxLines = 1)
+                            // Petunjuk kosong memakai nama asisten; "anztdroid" tampil sebagai wordmark dua warna.
+                            else AnztdroidBrandedText(
+                                ChatCopy.placeholder(mode, hasHistory, identity.assistantDisplayName),
+                                style = AnztdroidType.Body, color = c.ink3, maxLines = 1,
+                            )
                         }
                         BasicTextField(
                             shownValue,
