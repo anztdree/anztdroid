@@ -76,7 +76,7 @@ import com.anztdree.anztdroid.memory.ui.Link
 import com.anztdree.anztdroid.ui.DiagnosticsSheet
 import com.anztdree.anztdroid.ui.MarkdownText
 
-private enum class AboutSheet { Update, Changelog, Feedback, Group, Diagnostics }
+private enum class AboutSheet { Update, Changelog, Feedback, Diagnostics }
 
 /**
  */
@@ -114,9 +114,6 @@ fun AboutScreen(
                 else -> Toast.makeText(context, AboutCopy.UP_TO_DATE_TOAST, Toast.LENGTH_SHORT).show()
             }
         }
-    }
-    val saveQr = {
-        Toast.makeText(context, if (onSaveQr()) AboutCopy.QR_SAVED else AboutCopy.QR_SAVE_FAILED, Toast.LENGTH_SHORT).show()
     }
     PageScaffold(AboutCopy.TITLE, onBack) {
         Hero(versionName, build, beta)
@@ -161,8 +158,7 @@ fun AboutScreen(
             ListRow(AnztdroidIcons.Lines, AboutCopy.CHANGELOG, onClick = { sheet = AboutSheet.Changelog }) { RowChevron() }
         }
         GroupCard {
-            ListRow(AnztdroidIcons.Chats, AboutCopy.GROUP, first = true, onClick = { sheet = AboutSheet.Group }) { RowChevron() }
-            ListRow(AnztdroidIcons.XMark, AboutCopy.FOLLOW, onClick = { onOpenUrl(AnztdroidLinks.X) }) { RowChevron() }
+            ListRow(AnztdroidIcons.XMark, AboutCopy.FOLLOW, first = true, onClick = { onOpenUrl(AnztdroidLinks.X) }) { RowChevron() }
             ListRow(AnztdroidIcons.Bug, AboutCopy.FEEDBACK, onClick = { sheet = AboutSheet.Feedback }) { RowChevron() }
         }
         GroupCard {
@@ -205,7 +201,6 @@ fun AboutScreen(
             onDiagnostics = { sheet = AboutSheet.Diagnostics },
             onDismiss = close,
         )
-        AboutSheet.Group -> GroupSheet(onSave = saveQr, onDismiss = close)
         AboutSheet.Diagnostics -> DiagnosticsSheet(diagnostics, onDismiss = close)
         null -> Unit
     }
@@ -336,21 +331,3 @@ private fun FeedbackOption(icon: ImageVector, title: String, sub: String, first:
 
 /**
  */
-@Composable
-internal fun GroupSheet(onSave: () -> Unit, onDismiss: () -> Unit) {
-    val c = AnztdroidTheme.colors
-    val qrHeight = (LocalConfiguration.current.screenHeightDp * 0.34f).coerceAtMost(280f).dp
-    val qr = painterResource(QrImage.RES)
-    AboutSheetFrame(AboutCopy.GROUP_SHEET_TITLE, AboutCopy.GROUP_SHEET_SUB, "group-sheet", onDismiss) {
-        Image(
-            qr, contentDescription = AboutCopy.GROUP_SHEET_TITLE,
-            Modifier.padding(top = 12.dp, bottom = 6.dp).align(Alignment.CenterHorizontally)
-                .height(qrHeight).aspectRatio(qr.intrinsicSize.width / qr.intrinsicSize.height)
-                .clip(AnztdroidShapes.Chip)
-                .pointerInput(Unit) { detectTapGestures(onLongPress = { onSave() }) }
-                .testTag("wechat-qr"),
-        )
-        Text(AboutCopy.GROUP_HINT, Modifier.fillMaxWidth(), style = AnztdroidType.Hint, color = c.ink3, textAlign = TextAlign.Center)
-        AnztdroidButton(AboutCopy.SAVE_QR, onSave, Modifier.fillMaxWidth().padding(top = 14.dp), kind = ButtonKind.Tonal)
-    }
-}
