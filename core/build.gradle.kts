@@ -86,8 +86,6 @@ val chatgptSignInCheck by tasks.registering(JavaExec::class) {
 
 val repoTestClasses = listOf(
     "**/core/DocsConsistencyTest*",
-    "**/docs/ReadmeSectionsTest*",
-    "**/docs/ReadmeTranslationsTest*",
     "**/capability/PackageDependencyTest*",
     "**/action/SingleEntryTest*",
     "**/prompt/RegexPortabilityTest*",

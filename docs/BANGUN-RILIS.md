@@ -9,7 +9,7 @@
 ```
 
 - Wajib JDK 17; compileSdk 36, minSdk 29, targetSdk 35.
-- Hasil release: `app/build/outputs/apk/release/app-release.apk` (satu APK untuk semua perangkat).
+- Hasil release: satu APK untuk semua perangkat, dihasilkan GitHub Actions dan diunggah sebagai asset rilis (nama file memuat versi, nomor build, dan hash commit).
 - Rilis ditandatangani dengan tanda tangan debug agar bisa langsung dipasang.
 
 ## Rantai rilis (GitHub Actions)

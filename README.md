@@ -14,7 +14,7 @@ program Linux. Seluruh antarmuka, jawaban asisten, dan notifikasinya dalam Bahas
 
 ### Obrolan & suara
 - Chat bergaya pesan dengan AI (pilih penyedia & model sendiri di Pengaturan)
-- **Profil obrolan**: ganti nama & avatar asisten (logo bawaan, 8 preset emoji, atau unggah foto
+- **Profil obrolan**: ganti nama & avatar asisten (logo bawaan, preset emoji, atau unggah foto
   sendiri) dan atur nama Anda — avatar & nama kedua pihak tampil di layar obrolan, seperti
   sedang bertukar pesan dengan seseorang. Nama asisten juga mengganti sapaan di layar awal dan
   petunjuk pengetikan

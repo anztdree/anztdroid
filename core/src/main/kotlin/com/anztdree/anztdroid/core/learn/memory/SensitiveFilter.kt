@@ -10,10 +10,10 @@ import java.time.LocalDate
 object SensitiveFilter {
     private const val KEYWORDS =
         "支付密码|密码|口令|验证码|校验码|动态码|安全码|安全问题|" +
-            "(?<![A-Za-z])(?:password|passcode|passwd|cvv|cvc|verification code|security code|security question|one-time code)(?![A-Za-z])"
+            "(?<![A-Za-z])(?:password|passcode|passwd|cvv|cvc|verification code|security code|security question|one-time code|kata sandi|sandi|kode verifikasi|kode keamanan|kode akses|kode rahasia)(?![A-Za-z])"
     private const val DIGIT_KEYWORDS = "(?<![A-Za-z])(?:pin|otp)(?![A-Za-z])"
-    private const val GAP = "[\\s:：=,，是为叫]{0,4}(?:(?:is|was|are)\\s+)?"
-    private const val OWNER = "\\s*(?:就是|是|为)(?:我的|我|用户的)?\\s*"
+    private const val GAP = "[\\s:：=,，是为叫]{0,4}(?:(?:is|was|are|adalah|yaitu|ialah)\\s+)?"
+    private const val OWNER = "\\s*(?:就是|是|为|adalah)(?:\\s*(?:my|milik\\s*(?:saya|ku)))?\\s*(?:我的|我|用户的|saya|ku)?\\s*"
 
     private val KEYWORD_RULES = listOf(
         Regex("(?:$KEYWORDS)$GAP[A-Za-z0-9]{4,}", RegexOption.IGNORE_CASE),

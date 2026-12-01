@@ -73,6 +73,7 @@ class ToolDispatcherVisionTest {
 
     @Test fun unbackedPointOnAnEmptyTreeIsTappableAndSaysSo() = runTest {
         val model = com.anztdree.anztdroid.core.agent.FakeModel(
+            *listOf("""{"bbox_2d":[0,880,1000,940],"seen":"输入框"}""", "是").map {
                 com.anztdree.anztdroid.core.model.ModelReply(listOf(Part.Text(it)), com.anztdree.anztdroid.core.model.StopReason.EndTurn, null)
             }.toTypedArray(), groundingVerified = false)
         val s = LocScreen()

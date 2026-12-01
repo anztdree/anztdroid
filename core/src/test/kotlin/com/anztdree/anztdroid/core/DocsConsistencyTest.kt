@@ -160,7 +160,9 @@ class DocsConsistencyTest {
 
     @Test fun inputsAreFound() {
         assertTrue("找不到仓库根目录(工作目录应为 core/)", File(root, "settings.gradle.kts").isFile)
-        assertTrue("没找到文档", docs().size >= 5)
+        listOf("README.md", "docs/FITUR.md", "docs/BANGUN-RILIS.md", "eval/README.md").forEach {
+            assertTrue("没找到文档: $it", File(root, it).isFile)
+        }
         assertTrue(toolNames.contains("knowledge_read"))
         assertTrue(classExists("ToolDef"))
         assertTrue(sessionToolNames.containsAll(listOf("dispatch_task", "add_to_task", "answer_task", "cancel_task", "ask_owner")))

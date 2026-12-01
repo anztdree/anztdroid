@@ -102,8 +102,8 @@ class RunLearning(
             val now = store.clock()
             changes += guarded(emptyList()) {
                 yieldToForeground()
-                extractor.extract(a.utterances, MemoryExtractor.related(a.utterances, store.items.value), store) { q ->
-                    MemorySource("user_said", q, a.conversationId, now, a.origin.name)
+                extractor.extract(a.utterances, MemoryExtractor.related(a.utterances, store.items.value), store) { q, habit ->
+                    MemorySource(if (habit) "kebiasaan" else "user_said", q, a.conversationId, now, a.origin.name)
                 }
             }
         }
