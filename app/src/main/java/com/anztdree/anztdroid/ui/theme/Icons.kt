@@ -186,6 +186,10 @@ object AnztdroidIcons {
     val Download = stroke("download", "M12 4 v11", "M7 10.5 l5 5 l5 -5", "M5 19.5 h14")
     val External = stroke("external", "M14 4 h6 v6 M20 4 l-9 9", "M18 14 v5 a1 1 0 0 1 -1 1 H5 a1 1 0 0 1 -1 -1 V7 a1 1 0 0 1 1 -1 h5")
     val Home = stroke("home", "M4 11 l8 -6.5 l8 6.5 M6.5 9.5 V19 h11 V9.5")
+    val Office = stroke(
+        "office", "M5 21 V4.5 h9.5 V21", "M14.5 9.5 H19 V21", "M3 21 h18",
+        "M8 21 v-4.5 h3.5 V21", "M7.5 7.5 h4.5 M7.5 11 h4.5 M7.5 14.5 h4.5", "M16 12.5 h1.5 M16 16 h1.5",
+    )
     val More = stroke(
         "more", "M4.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0", "M10.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0",
         "M16.7 12 a1.3 1.3 0 1 0 2.6 0 a1.3 1.3 0 1 0 -2.6 0",

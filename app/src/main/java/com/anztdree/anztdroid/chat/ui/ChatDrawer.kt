@@ -68,6 +68,7 @@ fun ChatDrawer(
     onPersonal: () -> Unit = {},
     onPlans: () -> Unit = {},
     onMemory: () -> Unit = {},
+    onOffice: () -> Unit = {},
     onBrowser: () -> Unit = {},
     onTeach: () -> Unit = {},
     onCalls: () -> Unit = {},
@@ -130,7 +131,7 @@ fun ChatDrawer(
             if (selecting) HeaderAction(stringResource(R.string.cancel), "drawer-select-cancel", c.ink2, onExitSelect)
         }
         if (!searchActive && !selecting && !archivedView) {
-            DrawerShortcuts(onBrowser, onTeach, onCalls, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
+            DrawerShortcuts(onOffice, onBrowser, onTeach, onCalls, Modifier.padding(horizontal = 12.dp, vertical = 6.dp))
             if (permanent) onShowScreen?.let {
                 Column(Modifier.padding(horizontal = 12.dp)) { NavEntry(AnztdroidIcons.Screens, stringResource(R.string.screens_preview), onClick = it) }
             }

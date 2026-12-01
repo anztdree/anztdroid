@@ -953,6 +953,16 @@ private fun AnztdroidRoot(
             app.chat.openConversation(it)
             nav.reset()
         })
+        Route.Office -> com.anztdree.anztdroid.office.ui.OfficeScreen(
+            runs = app.taskState.runs,
+            voice = app.voice,
+            memory = app.memory,
+            onBack = back,
+            onOpenConversation = {
+                app.chat.openConversation(it)
+                nav.reset()
+            },
+        )
         Route.Calls -> CallSettingsScreen(app.calls, onBack = back, initialHistoryCallId = focusedCallHistoryId,
             openStandbyChecklist = requestedCallStandby, onStandbyChecklistOpened = onCallStandbyOpened,
             onOpenVoiceCatalog = { nav.push(Route.VoiceServices) })
@@ -985,6 +995,7 @@ private fun AnztdroidRoot(
                 onPlans = { openFromSidebar(Route.Plans) },
                 onMemory = { openFromSidebar(Route.Memory) },
                 onBrowser = { openFromSidebar(Route.Browser) },
+                onOffice = { openFromSidebar(Route.Office) },
                 onTeach = { app.teach.prefill(""); openFromSidebar(Route.Teach) },
                 onCalls = { openFromSidebar(Route.Calls) },
                 frames = if (nav.current == Route.Chat) app.taskState.frames else null,
