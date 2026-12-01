@@ -142,7 +142,7 @@ private fun DrawScope.drawOfficeScene(style: OfficeStyle, working: Boolean, wait
         drawDesk(desk, edge, night)
 
         // ---- Peralatan di meja: monitor, papan ketik, mug, lampu ----
-        drawMonitor(working, waiting, glow, t)
+        drawMonitor(working, waiting, glow, s, t)
         drawKeyboard(working, glow, t)
         drawMug(!working, s)
         drawLamp(style.glow, night || working, s)
@@ -313,7 +313,7 @@ private fun DrawScope.drawCharacter(style: OfficeStyle, working: Boolean, waitin
     }
 }
 
-private fun DrawScope.drawMonitor(working: Boolean, waiting: Boolean, glow: Color, t: Float) {
+private fun DrawScope.drawMonitor(working: Boolean, waiting: Boolean, glow: Color, s: Float, t: Float) {
     val bezel = Color(0xFF0D1220)
     val stand = Color(0xFF1A2138)
     // Kaki monitor

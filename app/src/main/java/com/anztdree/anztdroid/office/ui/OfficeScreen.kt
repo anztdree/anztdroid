@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -329,7 +330,7 @@ private fun HabitPanel(memory: MemoryRuntime, voice: VoiceInput) {
     val context = LocalContext.current
     val c = AnztdroidTheme.colors
     val scope = rememberCoroutineScope()
-    var store by produceState<MemoryStore?>(null, memory) {
+    val store by produceState<MemoryStore?>(null, memory) {
         value = withContext(Dispatchers.IO) { runCatching { memory.store() }.getOrNull() }
     }
     val habits = store?.let { s -> remember(s) { HabitBook.items(s) }.collectAsState(emptyList()) }?.value ?: emptyList()
@@ -485,11 +486,10 @@ private fun HabitPanel(memory: MemoryRuntime, voice: VoiceInput) {
         }
         voiceHint?.let { Text(it, style = AnztdroidType.Hint, color = c.warn) }
 
-        if (habits.isEmpty() || store == null) {
+        if (habits.isEmpty()) {
             Text(stringResource(R.string.office_habit_empty), style = AnztdroidType.Hint, color = c.ink3)
         } else {
-            val s = store
-            habits.forEach { item -> HabitRow(item) { id -> scope.launch { HabitBook.forget(s, id) } } }
+            store?.let { s -> habits.forEach { item -> HabitRow(item) { id -> scope.launch { HabitBook.forget(s, id) } } } }
         }
     }
 }
