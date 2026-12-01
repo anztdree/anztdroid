@@ -66,8 +66,16 @@ class PromptLayoutTest {
     }
 
     @Test fun learnedTextFollowsTheUsersLanguage() {
+        // Setiap prompt draf boleh ditulis dalam bahasanya sendiri, tetapi wajib memuat klausul
+        // "tulis mengikuti bahasa pengguna" (penanda per prompt; kontraknya sama, bahasanya beda).
+        val marker = mapOf(
+            "skill_draft" to listOf("所用的语言写", "bahasa yang dipakai"),
+            "teach_skill" to listOf("所用的语言写", "bahasa yang dipakai"),
+            "app_knowledge" to listOf("所用的语言写", "bahasa yang dipakai"),
+            "memory_extract" to listOf("所用的语言写", "language the owner spoke", "bahasa yang dipakai"),
+        )
         listOf("skill_draft", "teach_skill", "app_knowledge", "memory_extract").forEach {
-            assertTrue("$it 没有写明用用户的语言", Prompts.role(it).contains("所用的语言写"))
+            assertTrue("$it 没有写明用用户的语言", marker.getValue(it).any { m -> Prompts.role(it).contains(m) })
         }
     }
 

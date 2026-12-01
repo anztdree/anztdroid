@@ -80,8 +80,8 @@ object SmsLoginEvidence {
         if (!profile.valid || screen.packageName != profile.app || screen.protected || screen.changedDuringRead || !screen.hasWindow ||
             screen.windows.any { it.type == "application" && it.packageName != profile.app }) return SmsLoginOutcome.Unsafe
         val text = screen.elements.joinToString(" ") { it.name + " " + it.placeholder.orEmpty() } + screen.windows.toString()
-        if (Regex("kode verifikasi salah|kode verifikasi kedaluwarsa|kode verifikasi tidak valid|login gagal|incorrect code|invalid code|expired code", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Rejected
-        if (Regex("pembayaran|pembayaran|transfer|ubah kata sandi|reset kata sandi|temukan kata sandi|verifikasi identitas|verifikasi keamanan|verifikasi risiko|payment|password reset", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Unsafe
+        if (Regex("验证码错误|验证码已过期|验证码失效|登录失败|incorrect code|invalid code|expired code|kode verifikasi salah|kode verifikasi kedaluwarsa|login gagal", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Rejected
+        if (Regex("支付|付款|转账|改密|重置密码|找回密码|身份核验|安全验证|风险验证|payment|password reset|pembayaran|transfer|ubah kata sandi|reset kata sandi|lupa kata sandi|verifikasi identitas|verifikasi keamanan|verifikasi risiko", RegexOption.IGNORE_CASE).containsMatchIn(text)) return SmsLoginOutcome.Unsafe
         if (screen.elements.any { it.resourceId == profile.codeField || it.resourceId == profile.loginButton || it.secret } || containsCode(text, code)) return SmsLoginOutcome.Pending
         val success = screen.elements.filter { it.resourceId == profile.successView }.singleOrNull()
         val account = screen.elements.filter { it.resourceId == profile.successAccountView }.singleOrNull()

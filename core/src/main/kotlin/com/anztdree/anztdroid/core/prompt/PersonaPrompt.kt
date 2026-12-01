@@ -8,7 +8,7 @@ import com.anztdree.anztdroid.core.model.TokenEstimate
 object PersonaPrompt {
     const val MAX_NAME = 40
     const val DEFAULT_NICKNAME = "anztdroid"
-    const val MAX_NICKNAME = 16
+    const val MAX_NICKNAME = 20
     const val MAX_PROMPT_CHARS = 4_000
     const val MAX_PROMPT_TOKENS = 3_000
 

@@ -42,12 +42,15 @@ object ScreenDiagnosis {
 
     private val CAPTCHA = listOf(
         "captcha", "人机验证", "安全验证", "滑块验证", "拖动滑块", "向右滑动完成", "请完成验证", "verify you are human", "not a robot",
+        "verifikasi keamanan", "verifikasi manusia", "bukan robot", "geser untuk verifikasi", "seret untuk verifikasi",
     )
     private val PAYMENT = listOf(
         "支付密码", "确认支付", "确认付款", "立即支付", "输入密码支付", "payment password", "confirm payment", "pay now",
+        "konfirmasi pembayaran", "bayar sekarang", "masukkan pin", "kata sandi pembayaran",
     )
     private val SMS_CODE = listOf(
         "获取验证码", "发送验证码", "短信验证码", "get code", "send code", "verification code",
+        "kirim kode verifikasi", "masukkan kode verifikasi", "kode otp", "kirim otp",
     )
 
     fun paymentText(texts: List<String>): String? {

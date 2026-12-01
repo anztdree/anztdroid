@@ -14,6 +14,17 @@ class WechatOwnerRequestTest {
         assertTrue(explicitWechatOwnerRequest("summarize my emails and send the result to my WeChat"))
     }
 
+    @Test fun indonesianExplicitSendMatches() {
+        assertTrue(explicitWechatOwnerRequest("kirim ringkasan berita hari ini ke WeChat saya"))
+        assertTrue(explicitWechatOwnerRequest("periksa harga tiket lalu push hasilnya ke wechatku"))
+        assertTrue(explicitWechatOwnerRequest("teruskan jawabannya ke WeChat saya"))
+    }
+
+    @Test fun indonesianNegatedRequestsDoNotMatch() {
+        assertFalse(explicitWechatOwnerRequest("jangan kirim hasilnya ke WeChat saya"))
+        assertFalse(explicitWechatOwnerRequest("tidak perlu teruskan catatan ke wechatku"))
+    }
+
     @Test fun longSentenceStillMatches() {
         assertTrue(explicitWechatOwnerRequest("把结果发到我的微信,顺便订个闹钟明早八点提醒我带上伞出门"))
     }

@@ -30,9 +30,14 @@ private class GatePattern(val verb: Regex, val target: Regex, val negation: Rege
 
 private val GATE_PATTERNS = listOf(
     GatePattern(
-        verb = Regex("Kirim|Kirim ke|Kirim untuk|Dorong|Dorong ke|Dorong untuk|Teruskan|Kirim ke|Kirim ke"),
-        target = Regex("WeChat saya|WeChatku"),
-        negation = Regex("Tidak|Jangan|Tidak perlu"),
+        verb = Regex("发送|发到|发给|推送|推给|推到|转发|传给|发"),
+        target = Regex("我的?微信"),
+        negation = Regex("不|别|无需"),
+    ),
+    GatePattern(
+        verb = Regex("\\b(?:kirim|kirimkan|teruskan|push)\\b", RegexOption.IGNORE_CASE),
+        target = Regex("\\bwechat (saya|ku)\\b|\\bwechatku\\b", RegexOption.IGNORE_CASE),
+        negation = Regex("\\b(?:jangan|tidak usah|tidak perlu|tanpa)\\b", RegexOption.IGNORE_CASE),
     ),
     GatePattern(
         verb = Regex("\\b(?:send|deliver|forward|push)\\b", RegexOption.IGNORE_CASE),

@@ -85,7 +85,7 @@ internal class WebCapability(
 
     private suspend fun pageStart(p: WebPort): String? {
         val text = try { p.readPage(EVIDENCE_PAGE_CHARS, 0, scrollLazy = false).text } catch (e: CancellationException) { throw e } catch (e: Exception) { null }
-        return text?.takeIf { it.isNotBlank() }?.let { "Isi halaman web (awal):\n$it" }
+        return text?.takeIf { it.isNotBlank() }?.let { "网页正文(开头):\n$it" }
     }
 
     private suspend fun siteMode(p: WebPort): String? = try { p.siteMode() } catch (e: CancellationException) { throw e } catch (e: Exception) { null }

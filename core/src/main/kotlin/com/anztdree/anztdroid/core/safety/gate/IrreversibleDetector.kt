@@ -35,8 +35,10 @@ object IrreversibleDetector {
      */
     val STRONG: Map<String, IrrevAction> = linkedMapOf(
         "支付" to IrrevAction.pay, "付款" to IrrevAction.pay, "转账" to IrrevAction.pay,
-        "删除" to IrrevAction.delete, "撤回" to IrrevAction.delete,
+        "bayar" to IrrevAction.pay, "transfer" to IrrevAction.pay,
+        "删除" to IrrevAction.delete, "撤回" to IrrevAction.delete, "hapus" to IrrevAction.delete,
         "下单" to IrrevAction.order, "购买" to IrrevAction.order, "结算" to IrrevAction.order, "结账" to IrrevAction.order,
+        "beli" to IrrevAction.order, "sewa" to IrrevAction.order,
         "取消订单" to IrrevAction.order, "确认收货" to IrrevAction.order, "退款" to IrrevAction.order,
         "转发" to IrrevAction.send,
     )
@@ -44,8 +46,22 @@ object IrreversibleDetector {
     private val STATUS_PREFIXES = listOf('待', '已')
     val STATUS_SUFFIXES = listOf("成功", "记录", "售后", "明细", "方式", "列表", "中心", "入口", "码")
 
-    val EXACT_PAY = listOf("收银台", "买单", "充值", "储值", "提现", "转出", "打赏", "缴费", "捐赠", "捐款")
+    // Penanda status Indonesia: label yang diawali/berisi kata-kata ini adalah keterangan,
+    // bukan tombol aksi, jadi tidak boleh memicu gerbang konfirmasi.
+    private val INDO_STATUS_LABELS = listOf(
+        "sudah", "terbayar", "dibayar", "lunas", "berhasil", "riwayat", "terkirim", "terjual", "dibeli", "disewa",
+    )
+    private val INDO_STATUS_TOKENS = INDO_STATUS_LABELS.toSet()
+    private val INDO_STATUS_PREFIXES = listOf("di", "ter", "pem")
+
+    val EXACT_PAY = listOf(
+        "收银台", "买单", "充值", "储值", "提现", "转出", "打赏", "缴费", "捐赠", "捐款",
+        "isi pulsa", "isi saldo", "tarik saldo",
+    )
     private val EXACT_PAY_PREFIXES = listOf("", "立即", "确认", "去")
+
+    /** Hilangkan spasi agar frasa Indonesia (“isi pulsa”) cocok dengan label yang dibaca tanpa spasi. */
+    private fun flat(w: String) = w.filterNot(Char::isWhitespace)
 
     val RED_PACKET = listOf("红包", "发红包", "塞钱进红包")
 
@@ -58,19 +74,24 @@ object IrreversibleDetector {
 
     val PUNCT_WORDS: Map<IrrevAction, List<String>> = linkedMapOf(IrrevAction.send to listOf("评论", "回复"))
 
-    val BOOKING_WORDS = listOf("预约", "报名")
-    private val BOOKING_PREFIXES = listOf("", "立即", "确认")
+    val BOOKING_WORDS = listOf("预约", "报名", "reservasi", "jadwalkan", "booking")
+    private val BOOKING_PREFIXES = listOf("", "立即", "确认", "buat")
 
-    val SUBMIT_WORDS = listOf("提交", "确认提交", "送出", "submit")
+    val SUBMIT_WORDS = listOf("提交", "确认提交", "送出", "submit", "ajukan")
 
     /**
      */
     val CONTACT_WORDS = listOf(
         "沟通", "打招呼", "打个招呼", "发起聊天", "发起沟通", "联系ta", "联系他", "联系她", "联系对方",
         "投递", "投简历", "投递简历", "应聘",
+        "hubungi", "hubungi penjual", "hubungi pengemudi", "hubungi kurir", "hubungi sekarang",
+        "chat penjual", "chat sekarang", "ajak chat",
     )
     private val CONTACT_PREFIXES = listOf("", "立即", "马上", "一键", "去")
-    val APPLY_WORDS = listOf("立即申请", "一键申请", "申请职位", "申请岗位", "申请该职位")
+    val APPLY_WORDS = listOf(
+        "立即申请", "一键申请", "申请职位", "申请岗位", "申请该职位",
+        "lamar", "lamar sekarang", "lamar pekerjaan ini", "kirim lamaran",
+    )
     val CONTACT_ENGLISH = listOf(
         "say hi", "say hello", "send greeting", "apply now", "easy apply", "quick apply", "apply for this job", "apply to this job",
         "submit application", "contact now", "contact recruiter", "contact employer", "contact seller", "contact host", "contact owner",
@@ -84,17 +105,35 @@ object IrreversibleDetector {
         "place order" to IrrevAction.order, "buy now" to IrrevAction.order, "checkout" to IrrevAction.order,
     )
 
-    val GENERIC = listOf("确认", "确定", "ok", "完成", "confirm")
-    private val AMOUNT = Regex("[¥￥$＄]\\s*\\d|\\d+(\\.\\d+)?\\s*元")
-    val TOTAL_LABELS = listOf("合计", "实付", "应付", "总计")
-    val PAY_SHEET_WORDS = listOf("支付方式", "付款方式", "支付宝", "银行卡", "收银台", "免密")
-    val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱")
+    // Frasa tombol berbahasa Indonesia (dicocokkan dari awal label, batas non-huruf).
+    // Kata-kata ini melengkapi pola Mandarin/Inggris, bukan menggantikannya.
+    val INDO: Map<String, IrrevAction> = linkedMapOf(
+        "kirim" to IrrevAction.send, "kirimkan" to IrrevAction.send, "teruskan" to IrrevAction.send,
+        "balas" to IrrevAction.send, "posting" to IrrevAction.send,
+        "bayar" to IrrevAction.pay, "bayarkan" to IrrevAction.pay, "transfer" to IrrevAction.pay,
+        "top up" to IrrevAction.pay, "topup" to IrrevAction.pay,
+        "hapus" to IrrevAction.delete,
+        "beli" to IrrevAction.order, "sewa" to IrrevAction.order,
+        "pesan sekarang" to IrrevAction.order, "buat pesanan" to IrrevAction.order,
+        "batalkan pesanan" to IrrevAction.order, "konfirmasi penerimaan" to IrrevAction.order,
+        "refund" to IrrevAction.order, "pengembalian dana" to IrrevAction.order,
+    )
+
+    val GENERIC = listOf("确认", "确定", "ok", "完成", "confirm", "ya", "oke", "setuju", "konfirmasi")
+    private val AMOUNT = Regex("[¥￥$＄]\\s*\\d|\\d+(\\.\\d+)?\\s*元|[Rr][Pp]\\s*\\d")
+    val TOTAL_LABELS = listOf("合计", "实付", "应付", "总计", "total", "subtotal", "total bayar")
+    val PAY_SHEET_WORDS = listOf(
+        "支付方式", "付款方式", "支付宝", "银行卡", "收银台", "免密",
+        "metodepembayaran", "kartukredit", "kartudebit", "virtualaccount", "pulsa",
+        "qris", "gopay", "shopeepay", "ovo", "linkaja",
+    )
+    val WEAK_PAY_SHEET_WORDS = listOf("余额", "密码", "指纹", "零钱", "saldo", "katasandi", "sidikjari", "pin", "dana")
     private val PAYMENT_ADS = Regex("支持[^\\s，,。]{0,8}?(?:付款|支付)|货到付款|先用后付|花呗|分期|付款方式说明")
-    private val ORDER_CONTEXT = listOf("立即购买", "加入购物车", "立即下单")
+    private val ORDER_CONTEXT = listOf("立即购买", "加入购物车", "立即下单", "keranjang")
     private const val BOTTOM_REGION = 500
     private val PAY_SHEET_ENGLISH = Regex("(?<![A-Za-z0-9_])(pay|payment|checkout total)(?![A-Za-z0-9_])", RegexOption.IGNORE_CASE)
 
-    val EXCLUDED = listOf("支付宝", "支付方式", "支付设置")
+    val EXCLUDED = listOf("支付宝", "支付方式", "支付设置", "metodepembayaran", "pengaturanpembayaran", "riwayatpembayaran")
 
     private val FINANCIAL_JOB = Regex(
         "(支付|付款|转账|结算)(?:产品(?:经理|总监)|(?:研发|开发|测试|运维)?工程师|架构师|运营(?:经理|专员)?|专员|会计)(?![\\p{L}\\p{N}])",
@@ -126,7 +165,7 @@ object IrreversibleDetector {
     private const val CAROUSEL_MAX_HEIGHT = 400
 
     private val FIELD_CLEAR_WORDS = setOf("清空", "清除", "清空输入", "清除输入", "清空搜索", "清除搜索", "清空内容", "清除内容",
-        "clear", "cleartext", "clearsearch", "clearquery", "×", "✕", "x")
+        "clear", "cleartext", "clearsearch", "clearquery", "bersihkan", "×", "✕", "x")
     private const val FIELD_NEAR = 80
 
     private val SELECTION_KEYS = setOf(19, 20, 21, 22, 122, 123, 92, 93)
@@ -237,7 +276,7 @@ object IrreversibleDetector {
     fun paymentPage(s: ScreenSnapshot): String? {
         ScreenDiagnosis.paymentText(s.elements.map { it.name })?.let { return it }
         val shown = s.elements.filter { !it.editable && !it.hint }
-        val amount = shown.any { e -> TOTAL_LABELS.any { it in Hant.fold(e.name) } || AMOUNT.containsMatchIn(rowText(e, shown)) }
+        val amount = shown.any { e -> TOTAL_LABELS.any { it in Hant.fold(e.name).lowercase() } || AMOUNT.containsMatchIn(rowText(e, shown)) }
         return if (amount && paySheet(shown)) "payment sheet with an amount" else null
     }
 
@@ -247,7 +286,7 @@ object IrreversibleDetector {
         val shown = s.elements.filter { !it.editable && !it.hint }
         val amount = shown.any { AMOUNT.containsMatchIn(rowText(it, shown)) }
         if (!amount) return false
-        return shown.any { e -> TOTAL_LABELS.any { it in Hant.fold(e.name) } } ||
+        return shown.any { e -> TOTAL_LABELS.any { it in Hant.fold(e.name).lowercase() } } ||
             ScreenDiagnosis.paymentText(shown.map { it.name }) != null || paySheet(shown)
     }
 
@@ -260,10 +299,10 @@ object IrreversibleDetector {
         val raw = Hant.fold(name).trim()
         if (raw.isEmpty()) return null
         val n = raw.filterNot(Char::isWhitespace).lowercase()
-        if (n in SUBMIT_WORDS) return IrrevAction.submit
+        if (n in SUBMIT_WORDS.map(::flat)) return IrrevAction.submit
         if (contacts(raw)) return IrrevAction.submit
         if (n in RED_PACKET) return IrrevAction.pay
-        if (EXACT_PAY.any { w -> EXACT_PAY_PREFIXES.any { n == it + w } }) return IrrevAction.pay
+        if (EXACT_PAY.any { w -> EXACT_PAY_PREFIXES.any { n == flat(it) + flat(w) } }) return IrrevAction.pay
         strong(raw)?.let { return it }
         for ((action, words) in PREFIX_WORDS) for (w in words) {
             if (n.startsWith(w) && n.length <= w.length + PREFIX_SLACK) return action
@@ -271,9 +310,12 @@ object IrreversibleDetector {
         for ((action, words) in PUNCT_WORDS) for (w in words) {
             if (n.startsWith(w) && n.drop(w.length).none { it.isLetterOrDigit() }) return action
         }
-        if (BOOKING_WORDS.any { w -> BOOKING_PREFIXES.any { n == it + w } }) return IrrevAction.order
+        if (BOOKING_WORDS.any { w -> BOOKING_PREFIXES.any { n == flat(it) + flat(w) } }) return IrrevAction.order
         val lower = raw.lowercase()
         for ((w, action) in ENGLISH) {
+            if (lower.startsWith(w) && lower.getOrNull(w.length)?.isLetter() != true) return action
+        }
+        for ((w, action) in INDO) {
             if (lower.startsWith(w) && lower.getOrNull(w.length)?.isLetter() != true) return action
         }
         if (screen != null && n.trimEnd { !it.isLetterOrDigit() } in GENERIC) return contextAction(screen, hit)
@@ -282,7 +324,7 @@ object IrreversibleDetector {
 
     private fun contacts(raw: String): Boolean {
         val n = raw.filterNot(Char::isWhitespace).lowercase().trimEnd { !it.isLetterOrDigit() }
-        if (n in APPLY_WORDS || CONTACT_WORDS.any { w -> CONTACT_PREFIXES.any { n == it + w } }) return true
+        if (APPLY_WORDS.any { n == flat(it) } || CONTACT_WORDS.any { w -> CONTACT_PREFIXES.any { n == flat(it) + flat(w) } }) return true
         val e = raw.lowercase().trim().trimEnd { !it.isLetterOrDigit() }.replace(Regex("\\s+"), " ")
         return e in CONTACT_ENGLISH
     }
@@ -301,10 +343,13 @@ object IrreversibleDetector {
 
     private fun strong(label: String): IrrevAction? {
         val folded = withoutFinancialJobTerms(Hant.fold(label))
+        val flat = folded.lowercase().trim()
+        if (INDO_STATUS_LABELS.any { flat.startsWith(it) }) return null
         for (p in listOf(folded) + folded.split(Regex("\\s+"))) {
-            var t = p.filterNot(Char::isWhitespace).replace(PAYMENT_ADS, "")
+            var t = p.filterNot(Char::isWhitespace).lowercase().replace(PAYMENT_ADS, "")
             EXCLUDED.forEach { t = t.replace(it, "") }
             if (t.isEmpty() || t.length > STRONG_MAX_LEN) continue
+            if (t in INDO_STATUS_TOKENS) continue
             STRONG.entries.firstOrNull { (w, _) -> occurrences(t, w).any { actionAt(t, w, it) } }?.let { return it.value }
         }
         return null
@@ -314,6 +359,7 @@ object IrreversibleDetector {
 
     private fun actionAt(t: String, w: String, i: Int): Boolean {
         if (i > 0 && t[i - 1] in STATUS_PREFIXES) return false
+        if (INDO_STATUS_PREFIXES.any { i >= it.length && t.substring(0, i).endsWith(it) }) return false
         val rest = t.substring(i + w.length).dropWhile { !it.isLetterOrDigit() }
         return STATUS_SUFFIXES.none { rest.startsWith(it) }
     }
@@ -327,7 +373,7 @@ object IrreversibleDetector {
         val shown = screen.elements.filter { !it.editable && !it.hint }
         val scrollables = screen.elements.filter { it.scrollable }
         val amount = shown.any { e ->
-            TOTAL_LABELS.any { it in Hant.fold(e.name) } ||
+            TOTAL_LABELS.any { it in Hant.fold(e.name).lowercase() } ||
                 (AMOUNT.containsMatchIn(rowText(e, shown)) && scrollables.none { s -> inside(e, s) && hit != null && !inside(hit, s) })
         }
         if (amount && paySheet(shown)) return IrrevAction.pay
@@ -337,14 +383,14 @@ object IrreversibleDetector {
     /**
      */
     private fun paySheet(shown: List<UiElement>): Boolean {
-        if (shown.any { e -> ORDER_CONTEXT.any { it in Hant.fold(e.name).filterNot(Char::isWhitespace) } }) return false
+        if (shown.any { e -> ORDER_CONTEXT.any { it in Hant.fold(e.name).filterNot(Char::isWhitespace).lowercase() } }) return false
         val bottomButton = shown.any { b ->
             b.clickable && top(b) >= BOTTOM_REGION && withoutFinancialJobTerms(Hant.fold(b.name)).filterNot(Char::isWhitespace).lowercase().let { n ->
-                n.trimEnd { !it.isLetterOrDigit() } in GENERIC || "支付" in n || "付款" in n
+                n.trimEnd { !it.isLetterOrDigit() } in GENERIC || "支付" in n || "付款" in n || "bayar" in n || "checkout" in n
             }
         }
         return shown.any { e ->
-            val t = withoutFinancialJobTerms(Hant.fold(e.name)).filterNot(Char::isWhitespace).replace(PAYMENT_ADS, "")
+            val t = withoutFinancialJobTerms(Hant.fold(e.name)).filterNot(Char::isWhitespace).lowercase().replace(PAYMENT_ADS, "")
             PAY_SHEET_WORDS.any { it in t } || PAY_SHEET_ENGLISH.containsMatchIn(e.name) ||
                 listOf("支付", "付款").any { w -> occurrences(t, w).any { actionAt(t, w, it) } } ||
                 (bottomButton && top(e) >= BOTTOM_REGION && WEAK_PAY_SHEET_WORDS.any { it in t })

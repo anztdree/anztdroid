@@ -1,4 +1,4 @@
-chat: system 20774 bytes, 23 tools 21184 bytes, total 41958 bytes, ~10486 tokens
-phone: system 35074 bytes, 57 tools 67685 bytes, total 102759 bytes, ~25680 tokens
-web: system 35769 bytes, 50 tools 55111 bytes, total 90880 bytes, ~22709 tokens
-all: system 50022 bytes, 91 tools 106167 bytes, total 156189 bytes, ~39031 tokens
+chat: system 20789 bytes, 23 tools 21184 bytes, total 41973 bytes, ~10490 tokens
+phone: system 35089 bytes, 57 tools 67685 bytes, total 102774 bytes, ~25684 tokens
+web: system 35784 bytes, 50 tools 55111 bytes, total 90895 bytes, ~22713 tokens
+all: system 50037 bytes, 91 tools 106167 bytes, total 156204 bytes, ~39035 tokens

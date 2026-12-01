@@ -12,7 +12,7 @@ import java.nio.file.Files
 
 class SiteCommandsTest {
     companion object {
-        const val FIXTURE = """/* mika-command
+        const val FIXTURE = """/* anztdroid-command
 name: list_items
 description: 列出结果页上的条目
 arg: limit integer - 最多几条

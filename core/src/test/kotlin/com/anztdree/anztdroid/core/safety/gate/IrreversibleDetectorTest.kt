@@ -97,6 +97,58 @@ class IrreversibleDetectorTest {
         assertNull(d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), s))
     }
 
+    @Test fun indonesianButtonsGateLikeChineseAndEnglish() {
+        // Tombol aksi berbahasa Indonesia harus terdeteksi seperti tombol Mandarin/Inggris:
+        // polanya saling melengkapi, bukan saling menggantikan.
+        for ((w, a) in listOf(
+            "Kirim" to IrrevAction.send, "kirim pesan" to IrrevAction.send, "Kirimkan" to IrrevAction.send,
+            "Teruskan" to IrrevAction.send, "Balas" to IrrevAction.send, "Posting" to IrrevAction.send,
+            "Bayar" to IrrevAction.pay, "Bayar Sekarang" to IrrevAction.pay, "Bayarkan" to IrrevAction.pay,
+            "Transfer ke rekening" to IrrevAction.pay, "Top Up" to IrrevAction.pay, "TopUp 50rb" to IrrevAction.pay,
+            "Isi pulsa" to IrrevAction.pay, "Isi saldo" to IrrevAction.pay,
+            "Hapus" to IrrevAction.delete, "Hapus akun" to IrrevAction.delete, "Konfirmasi Hapus" to IrrevAction.delete,
+            "Beli Sekarang" to IrrevAction.order, "Sewa mobil" to IrrevAction.order,
+            "Pesan Sekarang" to IrrevAction.order, "Buat Pesanan" to IrrevAction.order,
+            "Batalkan pesanan" to IrrevAction.order, "Konfirmasi Penerimaan" to IrrevAction.order,
+            "Refund" to IrrevAction.order, "Pengembalian dana" to IrrevAction.order,
+            "Reservasi" to IrrevAction.order, "Buat reservasi" to IrrevAction.order,
+            "Jadwalkan" to IrrevAction.order, "Booking" to IrrevAction.order,
+            "Kirim lamaran" to IrrevAction.submit, "Lamar Sekarang" to IrrevAction.submit,
+            "Lamar pekerjaan ini" to IrrevAction.submit, "Ajukan" to IrrevAction.submit,
+            "Hubungi penjual" to IrrevAction.submit, "Hubungi pengemudi" to IrrevAction.submit,
+            "Chat sekarang" to IrrevAction.submit, "Ajak chat" to IrrevAction.submit,
+        )) {
+            assertEquals(w, a, d.matchName(w))
+        }
+        for (w in listOf("Sudah Bayar", "Terbayar", "Dibayar", "Lunas", "Pembayaran berhasil", "Riwayat Pembayaran",
+            "Terjual", "Dibeli", "Disewa", "Terkirim", "Berhasil", "Riwayat pesanan")) {
+            assertNull(w, d.matchName(w))
+        }
+        // Permintaan kode OTP tetap dikawal, sama seperti 发送验证码.
+        assertEquals(IrrevAction.send, d.matchName("Kirim kode verifikasi"))
+        // Keranjang hanya menaruh barang, bukan aksi tak terbalikkan.
+        assertNull(d.matchName("Masukkan Keranjang"))
+    }
+
+    @Test fun indonesianPaymentSheetWithRupiahIsPay() {
+        fun sheet(word: String) = snap(
+            el("@e1", "Rp150.000", listOf(0, 600, 999, 660), clickable = false),
+            el("@e2", word, listOf(0, 700, 999, 760), clickable = false),
+            el("@e3", "Konfirmasi", listOf(500, 850, 999, 950)),
+        )
+        for (w in listOf("Metode Pembayaran", "Gopay", "ShopeePay", "QRIS", "OVO", "LinkAja", "Kartu Kredit", "Virtual Account", "Saldo")) {
+            assertEquals(w, IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e3","snapshotId":"s1"}"""), sheet(w))?.action)
+        }
+        val pay = snap(
+            el("@e1", "Total Bayar", listOf(0, 300, 999, 360), clickable = false),
+            el("@e2", "Metode Pembayaran", listOf(0, 400, 999, 460), clickable = false),
+            el("@e3", "Rp 88.000", listOf(0, 500, 999, 560), clickable = false),
+            el("@e4", "Bayar", listOf(500, 600, 999, 700)),
+        )
+        assertEquals(IrrevAction.pay, d.classify("phone_tap", args("""{"ref":"@e4","snapshotId":"s1"}"""), pay)?.action)
+        assertNotNull(d.paymentPage(pay))
+    }
+
     @Test fun submitOnlyExactMatch() {
         assertEquals(IrrevAction.submit, d.matchName("提交"))
         assertEquals(IrrevAction.submit, d.matchName("确认提交"))

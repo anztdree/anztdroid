@@ -112,6 +112,9 @@ tasks.test {
     exclude("**/RelayGatewayIntegrationTest*")
     exclude(repoTestClasses)
     dependsOn(repoTest)
+    // Daur ulang JVM test secara berkala: MockWebServer/Cdp meninggalkan thread non-daemon,
+    // tanpa ini fork test habis memori/thread pada suite penuh (4600+ kasus).
+    forkEvery = 600
     classpath = sourceSets.main.get().output + classpath
     mustRunAfter(updateReadme)
     systemProperty("mika.snapshotDir", file("src/test/resources/loop-snapshots").absolutePath)

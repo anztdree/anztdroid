@@ -19,3 +19,6 @@ dev.log
 .idea/
 *.iml
 .DS_Store
+
+# Kotlin sesi lokal
+.kotlin/
