@@ -113,7 +113,7 @@ object ActionDigest {
                     }
                     val result = parse(e.resultJson)
                     val error = (result?.get("error") as? JsonPrimitive)?.contentOrNull
-                    val where = if (onWeb) site?.let { "网站 $it" } else app
+                    val where = if (onWeb) site?.let { "situs $it" } else app
                     out += ActionLine(e.step, e.tool, target, where, e.changed, error, typed = verb == Verb.TypeText)
                 }
                 else -> Unit
@@ -127,12 +127,12 @@ object ActionDigest {
         buildString {
             append(l.step).append(". ").append(l.tool)
             l.target?.let { append(" 「").append(it).append("」") }
-            if (l.typed) append(" 输入 <输入内容>")
-            l.where?.let { append(" 在 ").append(it) }
+            if (l.typed) append(" ketik <isi>")
+            l.where?.let { append(" di ").append(it) }
             when {
-                l.error != null -> append(" 出错:").append(l.error)
-                l.changed == true -> append(" 生效")
-                l.changed == false -> append(" 画面没变")
+                l.error != null -> append(" gagal:").append(l.error)
+                l.changed == true -> append(" berlaku")
+                l.changed == false -> append(" layar tidak berubah")
             }
         }
     }
@@ -201,7 +201,8 @@ class SkillDrafter(private val model: ChatModel) {
             val meta = FrontMatter.parse(s.markdown).first
             "- ${s.name}(${meta["display"] as? String ?: s.name}):${meta["description"] as? String ?: ""}"
         }
-        return "已有的个人技能(含待用户确认的草稿):" + if (lines.isEmpty()) "无" else "\n" + lines.joinToString("\n")
+        return "Keterampilan pribadi yang sudah ada (termasuk draf yang menunggu konfirmasi pengguna):" +
+            if (lines.isEmpty()) "(belum ada)" else "\n" + lines.joinToString("\n")
     }
 
 
@@ -217,16 +218,16 @@ class SkillDrafter(private val model: ChatModel) {
             .flatMap { Regex("\\d{2,}").findAll(SkillRedactor.norm(it)).map { m -> m.value }.toList() }.toSet()
 
     private fun request(input: DraftInput): String = buildString {
-        appendLine("运行编号:${input.runId}")
-        appendLine("目标:${input.goal}")
-        appendLine("最终回答:${input.answer}")
+        appendLine("Nomor run:${input.runId}")
+        appendLine("Tujuan:${input.goal}")
+        appendLine("Jawaban akhir:${input.answer}")
         if (input.sources.isNotEmpty()) {
-            appendLine("回答的来源:")
-            input.sources.forEach { s -> appendLine("- 第 ${s.step} 步 ${s.kind} ${s.place.orEmpty()}" + s.title?.let { "「$it」" }.orEmpty()) }
+            appendLine("Sumber jawaban:")
+            input.sources.forEach { s -> appendLine("- langkah ${s.step} ${s.kind} ${s.place.orEmpty()}" + s.title?.let { " 「$it」" }.orEmpty()) }
         }
-        appendLine("动作清单:")
+        appendLine("Daftar tindakan:")
         appendLine(ActionDigest.render(ActionDigest.of(input.events, input.tools)))
-        append("可用工具:").append(input.toolNames.sorted().joinToString(", "))
+        append("Alat yang tersedia:").append(input.toolNames.sorted().joinToString(", "))
     }
 
     companion object {
@@ -245,8 +246,7 @@ class SkillDrafter(private val model: ChatModel) {
             val name = meta["name"] as? String
             if (name == null || !PersonalSkills.NAME.matches(name)) return "invalid_name"
             if ((meta["description"] as? String).isNullOrBlank()) return "missing_description"
-            val headings = body.lines().filter { it.startsWith("## ") }
-            if (SECTIONS.any { s -> headings.none { it.removePrefix("## ").trim().startsWith(s) } }) return "missing_section"
+            if (SkillSections.missing(body).isNotEmpty()) return "missing_section"
             if (md.length > MAX_CHARS) return "too_long"
             if (TOOL_MENTION.findAll(md).any { it.groupValues[1] !in toolNames }) return "unknown_tool"
             if (scriptTool != null && TOOL_MENTION.findAll(md).any { it.groupValues[1] == scriptTool }) {
@@ -257,7 +257,7 @@ class SkillDrafter(private val model: ChatModel) {
             if (SensitiveFilter.hit(md) != null) return "sensitive"
             return null
         }
-        val SECTIONS = listOf("入口", "步骤", "容易出错的地方", "怎样算办成", "什么时候停下交给用户")
+        val SECTIONS = SkillSections.ALL.map { it.title }
         private val TOOL_MENTION = Regex("`([a-z][a-z0-9_]*)`")
         private val SCRIPT_PATH = Regex("[A-Za-z0-9_./-]*scripts/[A-Za-z0-9_./-]+\\.(?:py|mjs|js|sh)(?![A-Za-z0-9_])")
 

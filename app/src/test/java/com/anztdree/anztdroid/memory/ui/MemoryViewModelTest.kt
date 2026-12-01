@@ -152,7 +152,7 @@ class MemoryViewModelTest {
         val vm = skillsVm(skills)
         assertEquals(listOf("d1"), vm.ui.value.skills.drafts.map { it.id })
         vm.approveSkill("d1", skillMd("meeting-notes", "## 步骤\n1. 点搜索框")); runCurrent()
-        assertTrue(vm.ui.value.message!!.contains("五个小节"))
+        assertTrue(vm.ui.value.message!!.contains("lima bagian"))
         vm.dismissMessage()
         vm.approveSkill("d1", fullMd("meeting-notes", "支付密码是123456")); runCurrent()
         assertEquals("这类信息我不会记", vm.ui.value.message)
@@ -198,7 +198,7 @@ class MemoryViewModelTest {
             com.anztdree.anztdroid.core.learn.skills.SkillStatus.active, null, null, 7, listOf("verified"), source = com.anztdree.anztdroid.core.learn.skills.PersonalSkill.SOURCE_USER)
         val skills = com.anztdree.anztdroid.task.MapSkills(s)
         val vm = skillsVm(skills)
-        assertTrue(vm.editSkill("meeting-notes", skillMd("meeting-notes", "## 步骤\n1. 点搜索框"))!!.contains("五个小节"))
+        assertTrue(vm.editSkill("meeting-notes", skillMd("meeting-notes", "## 步骤\n1. 点搜索框"))!!.contains("lima bagian"))
         assertEquals(s, skills.get("meeting-notes"))
         assertEquals(null, vm.editSkill("meeting-notes", fullMd("renamed", "1. 用 `phone_tap` 点搜索框\n2. 先确认日期"))); runCurrent()
         val got = skills.get("meeting-notes")!!
@@ -213,7 +213,7 @@ class MemoryViewModelTest {
         val vm = skillsVm(skills)
         assertEquals(null, vm.importSkill(fullMd("meeting-notes", "1. 用 `phone_tap` 点搜索框"))); runCurrent()
         assertEquals(Segment.Pending, vm.ui.value.segment)
-        assertEquals("已导入，到「待确认」里看看再收下。", vm.ui.value.message)
+        assertTrue(vm.ui.value.message!!.contains("Sudah diimpor"))
         val draft = vm.ui.value.skills.drafts.single()
         assertTrue(draft.imported)
         assertTrue(skills.get("meeting-notes") == null)
@@ -225,8 +225,8 @@ class MemoryViewModelTest {
 
     @Test fun importRefusesBadOrClashingSkills() = runTest {
         val vm = skillsVm(com.anztdree.anztdroid.task.MapSkills(), builtin = setOf("meeting-notes"))
-        assertEquals("和内置技能重名了，改个名字再试。", vm.importSkill(fullMd("meeting-notes", "1. 点搜索框")))
-        assertTrue(vm.importSkill(skillMd("other", "## 步骤\n1. 点搜索框"))!!.contains("五个小节"))
+        assertTrue(vm.importSkill(fullMd("meeting-notes", "1. 点搜索框"))!!.contains("keterampilan bawaan"))
+        assertTrue(vm.importSkill(skillMd("other", "## 步骤\n1. 点搜索框"))!!.contains("lima bagian"))
         assertEquals(null, vm.ui.value.message)
         assertTrue(vm.ui.value.skills.drafts.isEmpty())
     }

@@ -738,9 +738,9 @@ class AgentLoop(
         const val OPENING_STATE = "opening_ms"
         const val APP_CANDIDATES_STATE = "app_candidates"
         const val UNLIMITED_STEPS = Int.MAX_VALUE
-        const val VERIFYING_NOTE = "正在核实结果"
+        const val VERIFYING_NOTE = "Memeriksa hasil"
         val APPROVED_STEP_FIRST: String get() = Feedback["approved_step_first"]
-        const val UNCONFIRMED_NOTE = "未确认:"
+        const val UNCONFIRMED_NOTE = "Belum terkonfirmasi:"
         internal const val PAYMENT = "payment"
         internal const val EACH_LOOP_SOURCE = "each loop"
         const val DEFAULT_INPUT_TIMEOUT_MS = 15 * 60_000L

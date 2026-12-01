@@ -1,37 +1,37 @@
 ---
 name: content-transcribe
-display: 把内容整理成文字
-description: 把视频、播客、文章整理成文字:摘要、分章节、摘引文或改写成文章
-aliases: ["总结视频", "整理播客", "文章摘要", "提取字幕"]
+display: Menata isi menjadi teks
+description: Video, podcast, artikel jadi teks: ringkasan, bab, kutipan
+aliases: ["rangkum video", "rapikan podcast", "ringkasan artikel", "ambil subtitle"]
 apps: ["bilibili", "xiaohongshu"]
 sites: ["youtube.com", "xiaoyuzhoufm.com"]
-terms: ["摘要", "总结", "转录", "字幕", "播客", "章节", "要点", "引文", "文字稿"]
+terms: ["ringkasan", "rangkum", "transkrip", "subtitle", "podcast", "bab", "poin penting", "kutipan", "naskah"]
 ---
-## 入口
+## Masuk
 
-先问清要哪种结果:全文文字稿、摘要、章节、引文,还是改写成一篇文章。用户没说时,做一份五到十句的摘要。
+Pastikan dulu bentuk hasil yang diinginkan: naskah lengkap, ringkasan, per bab, kutipan, atau ditulis ulang menjadi artikel. Kalau pengguna tidak menyebut, buat ringkasan lima sampai sepuluh kalimat.
 
-文字从内容所在的地方取:文章读网页正文;视频取字幕或简介里的文字稿;播客看节目页有没有文字稿或节目笔记。只有音频时先用 `audio_transcribe` 转写(`/workspace/inbox/` 或下载下来的文件);这个工具没有提供,说明用户还没配置服务商转写模型,再请用户给文字稿或字幕文件。
+Teksnya diambil dari tempat isinya berada: artikel dibaca dari isi halaman web; video diambil dari subtitle atau naskah di deskripsi; podcast dilihat apakah halaman episodenya punya naskah atau catatan episode. Kalau hanya ada audio, transkripsikan dulu dengan `audio_transcribe` (file di `/workspace/inbox/` atau hasil unduhan); kalau alat itu tidak tersedia, berarti pengguna belum mengonfigurasi penyedia model transkripsi, dan mintalah pengguna memberi file naskah atau subtitle.
 
-## 步骤
+## Langkah
 
-1. **取全文**:用 `web_read_page` 读页面正文;用户发来的字幕或文字稿文件在 `/workspace/inbox/`,用 `read_file` 读;只有音频时用 `audio_transcribe` 转写。
-2. **分段读**:内容长时分几段读,段与段之间留一点重叠,读完去掉重复,确认从头到尾没有漏段。
-3. **按要的形式写**:各种形式的写法和样例见 `references/transcript-output-formats.md`,写之前读一遍。摘要的骨架是:一两句总述;按出现顺序列三到八个主题,每个带大致的开始时间和两三句内容;最后列值得记下的观点、数字和提到的书或作品。
-4. **用原内容的语言写**,用户另有要求时照用户的。
-5. **复读**:写完对照原文看一遍:顺序对不对,有没有漏掉的主题,时间和引文能不能在原文里找到。
+1. **Ambil seluruh teks**: baca isi halaman dengan `web_read_page`; file subtitle atau naskah yang dikirim pengguna ada di `/workspace/inbox/`, baca dengan `read_file`; kalau hanya ada audio, transkripsikan dengan `audio_transcribe`.
+2. **Baca bertahap**: kalau isinya panjang, baca beberapa bagian dengan sedikit tumpang-tindih antar bagian, buang duplikatnya setelah selesai, dan pastikan tidak ada bagian yang terlewat dari awal sampai akhir.
+3. **Tulis sesuai bentuk yang diminta**: cara dan contoh tiap bentuk ada di `references/transcript-output-formats.md`, baca dulu sebelum menulis. Kerangka ringkasannya: satu-dua kalimat pengantar; daftar tiga sampai delapan tema sesuai urutan kemunculan, masing-masing dengan perkiraan waktu mulai dan dua-tiga kalimat isi; di akhir, daftar pandangan, angka, serta buku/karya yang disebut dan layak dicatat.
+4. **Tulis dalam bahasa isi aslinya**, kecuali pengguna meminta lain.
+5. **Baca ulang**: setelah selesai, bandingkan dengan teks aslinya: urutannya benar atau tidak, ada tema yang terlewat atau tidak, apakah waktu dan kutipannya ketemu di teks asli.
 
-## 容易出错的地方
+## Tempat yang mudah salah
 
-- 字幕只有文字,画面里的图表、演示和屏幕上的字读不到,写的时候不能说成看过画面。
-- 自动生成的字幕常有错字和断句错误,专有名词、人名和数字要结合上下文或简介核对。
-- 时间是根据字幕位置估的,就写「约第 23 分钟」,不写成精确到秒。
-- 听不清、字幕缺失的段落要标出来,不去补写。
+- Subtitle hanya berisi teks; grafik, demonstrasi, dan tulisan di layar tidak bisa dibaca, jadi jangan mengaku sudah melihat gambar layar saat menulis.
+- Subtitle otomatis sering salah ketik dan salah potong kalimat; nama khusus, nama orang, dan angka harus diperiksa dengan konteks atau deskripsinya.
+- Waktu adalah perkiraan dari posisi subtitle, tulis 「sekitar menit ke-23」, jangan sampai presisi detik.
+- Bagian yang tidak terdengar jelas atau subtitle-nya hilang ditandai apa adanya, jangan ditulis ulang sendiri.
 
-## 怎样算办成(核实证据)
+## Tanda berhasil (bukti)
 
-结果覆盖原内容的全部段落;每条引文和时间都能在取到的字幕或正文里找到。
+Hasilnya menutupi semua bagian isi aslinya; setiap kutipan dan waktunya bisa ditemukan di subtitle atau isi halaman yang diambil.
 
-## 什么时候停下交给用户
+## Kapan berhenti dan serahkan ke pengguna
 
-内容要登录或付费才能看,或者只有音频、`audio_transcribe` 又没提供/转写失败时,告诉用户缺什么,请用户提供文字稿。
+Kalau isinya baru bisa dibuka setelah masuk akun atau berbayar, atau hanya ada audio sementara `audio_transcribe` tidak tersedia/gagal, beri tahu pengguna apa yang kurang dan minta dia memberi naskahnya.

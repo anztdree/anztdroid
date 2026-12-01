@@ -1,35 +1,35 @@
 ---
 name: messaging
-display: 消息与邮件
-description: 读聊天记录和邮件、拟回复,发给对的人并确认已发出
-aliases: ["发消息", "回消息", "发邮件", "看未读"]
+display: Pesan dan surel
+description: Baca obrolan & surel, susun balasan, pastikan sudah terkirim
+aliases: ["kirim pesan", "balas pesan", "kirim email", "lihat yang belum dibaca"]
 apps: ["wechat", "feishu"]
 sites: ["instagram.com"]
-terms: ["发消息", "回复", "邮件", "聊天", "群", "未读", "转告", "草稿"]
+terms: ["kirim pesan", "balas", "email", "surel", "obrolan", "grup", "belum dibaca", "sampaikan", "draf"]
 ---
-## 入口
+## Masuk
 
-先分清用户要读、要拟稿还是要发,以及用哪个 App、哪个账号。用户点名的 App 就用那个 App;它打不开或没登录时,如实告诉用户。
+Pisahkan dulu: pengguna ingin membaca, menyusun draf, atau mengirim, dan pakai App serta akun yang mana. Kalau pengguna menyebut nama App, pakai App itu; kalau tidak bisa dibuka atau belum masuk akun, sampaikan apa adanya.
 
-## 步骤
+## Langkah
 
-1. **读**:先看会话列表或收件箱,找到对的会话后打开读正文;需要时往上翻更早的记录,留意发件人、时间、群成员和附件。未读以列表里的红点和数字为准。
-2. **找对象**:按备注名、昵称、群名或邮箱找到收件人,遇到同名的联系人、群或公众号,打开资料核对。邮件地址用通讯录或往来邮件里的真实地址。
-3. **拟稿**:按用户的意思写好。用户只要稿子时把稿子给用户,到这里为止;用户要发的,写好就发,不用先问。
-4. **发**:进到正确的会话或写信页,输入正文、加附件,发出前再看一遍收件人和全文。
-5. **核对**:发出后在会话里找到这条消息的气泡,或在邮箱的「已发送」里找到这封信,并看有没有发送失败的标记。
+1. **Baca**: lihat dulu daftar percakapan atau kotak masuk, temukan percakapan yang benar lalu buka dan baca isinya; kalau perlu, gulir ke atas untuk pesan lebih lama, perhatikan pengirim, waktu, anggota grup, dan lampiran. Belum dibaca dianggap dari titik merah dan angka di daftar.
+2. **Cari penerima**: temukan penerima lewat nama catatan, nama panggilan, nama grup, atau alamat email; kalau ada kontak, grup, atau akun resmi dengan nama sama, buka profilnya untuk memastikan. Alamat email pakai alamat asli dari buku kontak atau surat-menyurat sebelumnya.
+3. **Susun draf**: tulis sesuai maksud pengguna. Kalau pengguna hanya minta draf, serahkan drafnya dan berhenti di situ; kalau pengguna minta mengirim, kirim begitu selesai, tidak perlu bertanya lagi.
+4. **Kirim**: masuk ke percakapan yang benar atau halaman penulisan surat, ketik isi, tambahkan lampiran, dan periksa sekali lagi penerima serta seluruh isi sebelum mengirim.
+5. **Pastikan**: setelah terkirim, cari gelembung pesan itu di percakapan, atau suratnya di folder 「Terkirim」, dan periksa ada tidaknya tanda gagal kirim.
 
-## 容易出错的地方
+## Tempat yang mudah salah
 
-- 搜索结果里的同名对象很多,头像和备注不一样,点错就发错人。
-- 输入框清空不等于发出去了;网络差时消息可能停在「发送中」或带红色感叹号。没看到发出的消息,先回会话里查状态,再决定要不要重发,免得发两遍。
-- 有的输入法或键盘设置下按回车就直接发送,多行内容要用换行键或分段输入。
-- 会话列表里的预览只有开头一截,不等于全文。
+- Hasil pencarian penuh objek dengan nama sama; avatar dan nama catatan bisa berbeda, salah ketuk berarti salah kirim orang.
+- Mengosongkan kolom input tidak sama dengan pesan sudah terkirim; jaringan buruk membuat pesan macet di 「mengirim」 atau beri tanda seru merah. Kalau belum melihat pesan terkirim, periksa statusnya di percakapan dulu, baru putuskan mengirim ulang atau tidak, supaya tidak terkirim dua kali.
+- Dengan sebagian keyboard atau setelan papan ketik, menekan Enter langsung mengirim; isi banyak baris pakai tombol baris baru atau diketik per bagian.
+- Pratinjau di daftar percakapan hanya potongan awal, bukan isi penuh.
 
-## 怎样算办成(核实证据)
+## Tanda berhasil (bukti)
 
-读:给出的要点和时间都来自打开后的会话或邮件正文。发:会话里能看到这条已发出的消息,或「已发送」里有这封信,收件人和内容都对。
+Baca: semua poin dan waktunya berasal dari percakapan atau isi surel setelah dibuka. Kirim: gelembung pesan itu terlihat di percakapan, atau suratnya ada di 「Terkirim」, dengan penerima dan isi yang benar.
 
-## 什么时候停下交给用户
+## Kapan berhenti dan serahkan ke pengguna
 
-需要登录、输入验证码,或者对象和内容有不止一种可能、要用户来选的时候,交给用户。
+Serahkan ke pengguna saat perlu masuk akun atau memasukkan kode verifikasi, atau saat penerima dan isi punya lebih dari satu kemungkinan dan harus dipilih oleh pengguna.

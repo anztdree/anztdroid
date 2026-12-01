@@ -1,47 +1,47 @@
-# 几种整理结果的写法
+# Cara menulis tiap bentuk hasil
 
-时间一律写成「分:秒」,超过一小时写「时:分:秒」。估出来的时间前面加「约」。
+Waktu selalu ditulis 「menit:detik」, lebih dari satu jam ditulis 「jam:menit:detik」. Waktu hasil perkiraan diberi awalan 「sekitar」.
 
-## 摘要
+## Ringkasan
 
-五到十句,第三人称、现在时,讲清这期内容的主题、主要论点和结论。不加评价。
+Lima sampai sepuluh kalimat, orang ketiga, kala kini, menjelaskan tema, argumen utama, dan kesimpulan isi episode ini. Tanpa penilaian.
 
-## 章节目录
+## Daftar bab
 
-每行一个时间加一个短标题,标题不超过十五个字:
-
-```
-00:00 开场与话题
-03:40 为什么会有这个问题
-09:15 两种做法的对比
-21:30 实际数据
-35:05 听众提问
-```
-
-## 分章节摘要
-
-章节标题后面括号写这一章大约多长,下面两三句写这一章实际讲了什么:
+Setiap baris satu waktu plus judul pendek, judul maksimal lima belas karakter:
 
 ```
-### 03:40 为什么会有这个问题(约 5 分钟)
-主讲人回顾了这个问题的由来,举了两个常见的例子。
-
-### 09:15 两种做法的对比(约 12 分钟)
-比较了做法甲和做法乙的成本和效果,结论是……
+00:00 Pembukaan dan pembahasan
+03:40 Mengapa masalah ini muncul
+09:15 Perbandingan dua cara
+21:30 Data nyata
+35:05 Tanya jawab pendengar
 ```
 
-## 引文
+## Ringkasan per bab
 
-原话照录,后面写出现的时间;是字幕原文还是翻译,要注明:
+Setelah judul bab, dalam kurung ditulis perkiraan panjang bab itu, lalu dua-tiga kalimat tentang apa yang benar-benar dibahas:
 
 ```
-「先把数据弄干净,比换模型更重要。」—— 12:18
+### 03:40 Mengapa masalah ini muncul (sekitar 5 menit)
+Pembicara menelusuri asal mula masalah ini dan memberi dua contoh yang umum.
+
+### 09:15 Perbandingan dua cara (sekitar 12 menit)
+Membandingkan biaya dan efek cara A dan cara B, kesimpulannya adalah……
 ```
 
-## 改写成文章
+## Kutipan
 
-- 一个标题
-- 一段开头,说这是根据哪一期内容整理的
-- 每个主要话题一个小标题,下面成段叙述
-- 关键原话用引文格式,带时间
-- 结尾一段:要点或可以照着做的建议
+Salin kalimat aslinya apa adanya, lalu tulis waktu kemunculannya; tandai apakah itu teks asli subtitle atau hasil terjemahan:
+
+```
+「Bereskan dulu datanya, lebih penting daripada ganti model.」—— 12:18
+```
+
+## Ditulis ulang menjadi artikel
+
+- Satu judul
+- Satu paragraf pembuka, menjelaskan artikel ini ditata dari episode mana
+- Satu subjudul untuk tiap topik utama, di bawahnya narasi paragraf
+- Kalimat asli penting dalam format kutipan, dengan waktu
+- Satu paragraf penutup: poin-poin atau saran yang bisa langsung dipraktikkan

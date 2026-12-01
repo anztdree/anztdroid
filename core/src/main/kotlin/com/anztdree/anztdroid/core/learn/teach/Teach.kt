@@ -11,6 +11,7 @@ import com.anztdree.anztdroid.core.prompt.Prompts
 import com.anztdree.anztdroid.core.learn.skills.PersonalSkill
 import com.anztdree.anztdroid.core.learn.skills.PersonalSkills
 import com.anztdree.anztdroid.core.learn.skills.SkillDrafter
+import com.anztdree.anztdroid.core.learn.skills.SkillSections
 import com.anztdree.anztdroid.core.learn.skills.SkillStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
@@ -233,36 +234,38 @@ private fun specificClass(className: String?): String? {
 }
 
 fun teachLine(step: TeachStep): String {
-    val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "未知界面" }
+    val where = listOfNotNull(step.window, step.packageName).joinToString(" · ").ifBlank { "layar tidak dikenal" }
     val target = step.nodeName ?: step.viewId
     val observed = when (step.kind) {
-        TeachKind.Click -> if (target != null) "点了「$target」" else "点了一下，没有可靠的界面节点"
-        TeachKind.LongClick -> if (target != null) "长按了「$target」" else "长按了一下，没有可靠的界面节点"
+        TeachKind.Click -> if (target != null) "menekan 「$target」" else "menekan tanpa node layar yang dapat diandalkan"
+        TeachKind.LongClick -> if (target != null) "menekan lama 「$target」" else "menekan lama tanpa node layar yang dapat diandalkan"
         TeachKind.Type -> when {
-            step.sensitiveOmitted -> "在受保护的输入位置输入了内容（未保存）"
-            target != null -> "在「$target」输入了文字（文字未保存）"
-            else -> "在没有名字的输入位置输入了文字（文字未保存）"
+            step.sensitiveOmitted -> "mengetik di kolom input terlindungi (tidak disimpan)"
+            target != null -> "mengetik di 「$target」 (teks tidak disimpan)"
+            else -> "mengetik di kolom tanpa nama (teks tidak disimpan)"
         }
-        TeachKind.Scroll -> "滚动"
-        TeachKind.Window -> if (step.window != null) "切到「${step.window}」" else "切换了界面，没有可靠的窗口信息"
+        TeachKind.Scroll -> "menggulir"
+        TeachKind.Window -> if (step.window != null) "berpindah ke 「${step.window}」" else "berpindah layar tanpa info jendela yang dapat diandalkan"
     }
     val place = if (step.kind == TeachKind.Window) step.packageName.orEmpty() else where
     return buildString {
-        append("[观察到] ").append(observed)
-        if (place.isNotBlank() && step.kind != TeachKind.Window) append("（").append(place).append("）")
-        if (step.kind == TeachKind.Window && place.isNotBlank()) append("（").append(place).append("）")
-        if (step.insufficient) append("。信息不足，不能写成坐标操作")
-        step.correction?.let { append("。[你改成] ").append(it) }
-        step.explanation?.let { append("。[你说明的] ").append(it) }
+        append("[Teramati] ").append(observed)
+        if (place.isNotBlank() && step.kind != TeachKind.Window) append(" (").append(place).append(")")
+        if (step.kind == TeachKind.Window && place.isNotBlank()) append(" (").append(place).append(")")
+        if (step.insufficient) append(". Info kurang, tidak bisa ditulis sebagai operasi koordinat")
+        step.correction?.let { append(". [Diubah menjadi] ").append(it) }
+        step.explanation?.let { append(". [Penjelasan pengguna] ").append(it) }
     }
 }
 
 object TeachSkill {
     const val SOURCE = "demonstrated"
     const val PREFIX = "teach:"
-    const val NOT_TRIAL_RUN = "anztdroid 还没有试跑成功。"
-    const val NOT_ABSENT = "这次示范没走到的入口，不能据此认为那个入口不存在。"
-    const val STOP_IF_UNMATCHED = "当前界面看不出上面写的入口或前置条件时，停止套用这份技能，改用平常的查看和询问。"
+    const val NOT_TRIAL_RUN = "anztdroid belum pernah mencoba jalankan langkah-langkah ini dengan sukses."
+    const val NOT_ABSENT = "Entri yang tidak dipakai dalam demo ini tidak bisa dianggap tidak ada."
+    const val STOP_IF_UNMATCHED =
+        "Kalau layar saat ini tidak terlihat cocok dengan entri atau prasyarat yang tertulis di atas, " +
+            "berhenti memakai keterampilan ini dan gunakan cara biasa: menelusuri atau menanyakan pengguna."
     const val USE_NOTE =
         "[Demonstrated, not trial-run. anztdroid has not successfully replayed this. " +
             "Apply it only when the current screen matches the entrance and preconditions written below. " +
@@ -299,59 +302,59 @@ object TeachDraft {
     data class Result(val skill: PersonalSkill, val byModel: Boolean)
 
     fun request(session: TeachSession, route: TeachRoute): String = buildString {
-        appendLine("目标:${plain(session.goal)}")
-        appendLine("这是同一次人工示范折叠后的路线。回桌面、找图标、打开浏览器这类只因为人在做才有的动作已经省略。")
+        appendLine("Tujuan:${plain(session.goal)}")
+        appendLine("Berikut rute hasil pemotongan dari satu demo manual yang sama. Tindakan yang hanya ada karena manusia yang melakukan (kembali ke desktop, mencari ikon, membuka browser) sudah dilewati.")
         route.apps.forEach { app ->
-            appendLine("App: ${app.label}(${app.packageName})${if (app.browser) "，是这台手机的默认浏览器" else ""}")
+            appendLine("App: ${app.label} (${app.packageName})${if (app.browser) ", browser bawaan ponsel ini" else ""}")
         }
-        if (route.folded.isNotEmpty()) appendLine("已按 anztdroid 的直达能力省掉:${route.folded.joinToString("；")}")
-        appendLine("整理规则:")
-        appendLine("- 回桌面、找图标、点开 App 只是人在做:anztdroid 直接打开 App,不要写桌面和图标。")
-        appendLine("- 打开浏览器、点地址栏、输入、点搜索:写成「直接打开 <链接>」或「在 <站点> 搜索」;链接和关键词由使用时的请求提供,示范里没有保存。")
-        appendLine("- 点输入框、输入、提交:合成一步「输入 <内容> 并提交」。")
-        appendLine("- 只写真正决定结果的入口、具体按钮、选项、判据和停手条件;等待、重复滚动、无意义返回不写。")
-        appendLine("输入的文字没有保存。不要编造坐标、密码、验证码或支付内容。")
-        appendLine("每一步都来自同一次示范。来源只有观察到的、你改成的、你说明的。没有写到的入口不能推断成不存在。")
-        if (session.truncated) appendLine("步骤较多，只保留了前 ${session.steps.size} 步。")
+        if (route.folded.isNotEmpty()) appendLine("Sudah dilewati karena anztdroid punya kemampuan langsung:${route.folded.joinToString("; ")}")
+        appendLine("Aturan penyusunan:")
+        appendLine("- Kembali ke desktop, mencari ikon, membuka App hanyalah gerakan manusia: anztdroid langsung membuka App, jangan tulis desktop dan ikon.")
+        appendLine("- Membuka browser, menyentuh bilah alamat, mengetik, menekan cari: tulis sebagai 「buka langsung <tautan>」 atau 「cari di <situs>」; tautan dan kata kunci diberikan saat permintaan pemakaian, tidak tersimpan dalam demo.")
+        appendLine("- Menyentuh kolom input, mengetik, mengirim: gabung jadi satu langkah 「ketik <isi> dan kirim」.")
+        appendLine("- Tulis hanya entri, tombol, opsi, penentu keberhasilan, dan kondisi berhenti yang benar-benar menentukan hasil; menunggu, menggulir berulang, kembali tanpa makna tidak perlu ditulis.")
+        appendLine("Teks yang diketik tidak disimpan. Jangan mengarang koordinat, sandi, kode verifikasi, atau isi pembayaran.")
+        appendLine("Setiap langkah berasal dari demo yang sama. Sumbernya hanya tiga: teramati, diubah oleh pengguna, penjelasan pengguna. Entri yang tidak disebut tidak boleh disimpulkan sebagai tidak ada.")
+        if (session.truncated) appendLine("Langkahnya banyak, hanya ${session.steps.size} langkah pertama yang disimpan.")
         route.steps.forEachIndexed { i, step -> appendLine("${i + 1}. ${step.text}") }
-        if (session.steps.none { it.needsClarification }) appendLine("没有需要用户另作说明的步骤。")
+        if (session.steps.none { it.needsClarification }) appendLine("Tidak ada langkah yang butuh penjelasan tambahan dari pengguna.")
     }
 
     fun assemble(session: TeachSession, route: TeachRoute, name: String): String {
         val apps = route.apps.map { it.packageName }.distinct().take(8).joinToString(", ") { "\"$it\"" }
         val explained = session.steps.mapNotNull { it.explanation }
         val body = buildString {
-            appendLine("## 入口")
-            appendLine("适用：${plain(session.goal)}")
+            appendLine("## ${SkillSections.MASUK.title}")
+            appendLine("Berlaku untuk:${plain(session.goal)}")
             val first = route.apps.firstOrNull()
-            if (first != null) appendLine("anztdroid 直接打开 ${first.label}（${first.packageName}）。只把这次真正出现过的界面当前置条件。")
-            else appendLine("这次没有留下可用的 App 入口。只把这次真正出现过的界面当前置条件。")
-            explained.forEach { appendLine("[你说明的] $it") }
-            appendLine("来源只分三种：观察到的、你说明的、以及标明为推测的。这份由本机按示范路线整理，没有另作推测。")
-            appendLine("## 步骤")
-            if (route.steps.isEmpty()) appendLine("（没有留下可看的步骤）")
+            if (first != null) appendLine("anztdroid langsung membuka ${first.label} (${first.packageName}). Jadikan hanya layar yang benar-benar muncul dalam demo ini sebagai prasyarat.")
+            else appendLine("Demo ini tidak meninggalkan entri App yang bisa dipakai. Jadikan hanya layar yang benar-benar muncul sebagai prasyarat.")
+            explained.forEach { appendLine("[Penjelasan pengguna] $it") }
+            appendLine("Sumber hanya tiga macam: teramati, penjelasan pengguna, dan yang ditandai sebagai perkiraan. Dokumen ini disusun perangkat dari rute demo, tanpa perkiraan tambahan.")
+            appendLine("## ${SkillSections.LANGKAH.title}")
+            if (route.steps.isEmpty()) appendLine("(tidak ada langkah yang terlihat)")
             route.steps.forEachIndexed { i, step -> appendLine("${i + 1}. ${step.text}") }
-            appendLine("这些是入口线索和操作策略，不是坐标宏。")
+            appendLine("Ini petunjuk entri dan strategi operasi, bukan makro koordinat.")
             appendLine(TeachSkill.NOT_ABSENT)
-            appendLine("## 容易出错的地方")
+            appendLine("## ${SkillSections.RAWAN.title}")
             val thin = session.steps.filter { it.insufficient }
-            if (thin.isEmpty()) appendLine("这次留下的步骤都有界面名字或窗口。")
-            else appendLine("有 ${thin.size} 步信息不足，不能改写成点击某个坐标。")
-            if (session.truncated) appendLine("后面的操作没有逐条留下。")
+            if (thin.isEmpty()) appendLine("Semua langkah yang tersimpan punya nama node layar atau jendela.")
+            else appendLine("Ada ${thin.size} langkah dengan info kurang, tidak bisa ditulis ulang sebagai ketukan pada koordinat.")
+            if (session.truncated) appendLine("Langkah setelah ini tidak tersimpan satu per satu.")
             appendLine(TeachSkill.NOT_ABSENT)
-            appendLine("## 怎样算办成(核实证据)")
+            appendLine("## ${SkillSections.BUKTI.title}")
             val last = session.steps.lastOrNull()
-            if (last != null) appendLine("[观察到] 示范结束时停在 ${last.packageName.orEmpty()} ${last.window.orEmpty()}。")
+            if (last != null) appendLine("[Teramati] Demo berhenti di ${last.packageName.orEmpty()} ${last.window.orEmpty()}.")
             appendLine(TeachSkill.NOT_TRIAL_RUN)
-            appendLine("## 什么时候停下交给用户")
+            appendLine("## ${SkillSections.BERHENTI.title}")
             appendLine(TeachSkill.STOP_IF_UNMATCHED)
-            appendLine("涉及付款、发送或下单时停下来交给用户。")
+            appendLine("Berhenti dan serahkan ke pengguna saat menyangkut pembayaran, pengiriman pesan, atau pemesanan.")
         }
         val md = buildString {
             appendLine("---")
             appendLine("name: $name")
-            appendLine("display: ${yaml(session.goal.ifBlank { "示范" }.take(24))}")
-            appendLine("description: ${yaml(session.goal.ifBlank { "从一次人工示范记下的入口和做法" }.take(80))}")
+            appendLine("display: ${yaml(session.goal.ifBlank { "demo" }.take(24))}")
+            appendLine("description: ${yaml(session.goal.ifBlank { "Masuk dan cara kerja dari satu demo manual" }.take(80))}")
             appendLine("apps: [$apps]")
             appendLine("aliases: []")
             appendLine("source: ${TeachSkill.SOURCE}")
@@ -363,15 +366,19 @@ object TeachDraft {
     }
 
     fun ensureCaveats(md: String): String {
-        var text = md
-        if (TeachSkill.NOT_ABSENT !in text) text = insertBefore(text, "怎样算办成", TeachSkill.NOT_ABSENT)
-        if (TeachSkill.NOT_TRIAL_RUN !in text) text = insertBefore(text, "什么时候停下交给用户", TeachSkill.NOT_TRIAL_RUN)
+        val cleaned = md.replace("\r\n", "\n").lines()
+            .filter { it.trim() !in SkillSections.LEGACY_CAVEAT_LINES }
+            .joinToString("\n")
+        var text = cleaned
+        if (TeachSkill.NOT_ABSENT !in text) text = insertBeforeSection(text, SkillSections.BUKTI, TeachSkill.NOT_ABSENT)
+        if (TeachSkill.NOT_TRIAL_RUN !in text) text = insertBeforeSection(text, SkillSections.BERHENTI, TeachSkill.NOT_TRIAL_RUN)
         if (TeachSkill.STOP_IF_UNMATCHED !in text) text = text.trimEnd() + "\n" + TeachSkill.STOP_IF_UNMATCHED
         return text
     }
 
     fun acceptsModel(md: String): Boolean {
-        if ("试跑成功" in md && TeachSkill.NOT_TRIAL_RUN !in md) return false
+        val claimMarkers = listOf("试跑成功", "berhasil dijalankan", "berhasil diuji", "sudah berhasil")
+        if (claimMarkers.any { it in md } && TeachSkill.NOT_TRIAL_RUN !in md) return false
         if (SensitiveFilter.hit(md) != null) return false
         return true
     }
@@ -441,9 +448,12 @@ object TeachDraft {
         return "$stem-$n"
     }
 
-    private fun insertBefore(md: String, headingPrefix: String, line: String): String {
+    private fun insertBeforeSection(md: String, section: SkillSections.Section, line: String): String {
         val lines = md.replace("\r\n", "\n").split("\n").toMutableList()
-        val at = lines.indexOfFirst { it.trimStart().startsWith("## $headingPrefix") || it.trimStart().startsWith("##$headingPrefix") }
+        val at = lines.indexOfFirst {
+            val t = it.trimStart()
+            t.startsWith("##") && SkillSections.matches(t.trimStart('#').trim(), section)
+        }
         if (at < 0) return md.trimEnd() + "\n" + line
         lines.add(at, line)
         return lines.joinToString("\n")
