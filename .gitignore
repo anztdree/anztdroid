@@ -1,0 +1,21 @@
+# Jangan pernah masuk repo: hasil build, dependensi, rahasia, dan scratch lokal
+.gradle/
+build/
+app/build/
+core/build/
+local.properties
+
+node_modules/
+.next/
+.env
+.env.*
+
+# Scratch alat & log lokal
+tool-results/
+dev.log
+*.log
+
+# IDE & OS
+.idea/
+*.iml
+.DS_Store

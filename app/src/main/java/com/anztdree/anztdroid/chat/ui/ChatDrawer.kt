@@ -49,6 +49,7 @@ import com.anztdree.anztdroid.ui.components.AnztdroidWordmark
 import com.anztdree.anztdroid.ui.components.lazyListScrollbar
 import com.anztdree.anztdroid.ui.theme.AnztdroidIcons
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import com.anztdree.anztdroid.ui.theme.AnztdroidType
 
 /**
@@ -112,7 +113,9 @@ fun ChatDrawer(
     val searchActive = canSearch && !selecting && !archivedView && query.isNotBlank()
     Column(
         modifier.fillMaxHeight().then(if (permanent) Modifier else Modifier.widthIn(max = DrawerWidth)).fillMaxWidth()
-            .background(containerColor)
+            // Panel menutup diri dengan latar halaman lalu diberi animasi orbit juga:
+            // navigasi samping jadi "hidup" seperti halaman lain, tidak ada lagi blok warna mati.
+            .background(containerColor).liveBackdrop()
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.navigationBars))
             .testTag("drawer"),
     ) {

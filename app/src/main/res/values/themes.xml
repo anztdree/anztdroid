@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.anztdroid" parent="@android:style/Theme.Material.Light.NoActionBar">
+    <!-- Tema tunggal anztdroid (biru gelap): latar jendela ikut biru gelap agar tidak ada lagi
+         ledakan putih dari jendela (splash, celah antar panel, panel tembus) sebelum Compose menggambar. -->
+    <style name="Theme.anztdroid" parent="@android:style/Theme.Material.NoActionBar">
         <item name="android:windowBackground">@color/anztdroid_bg</item>
     </style>
-    <color name="anztdroid_bg">#F7F7F8</color>
+    <color name="anztdroid_bg">#0A1128</color>
 </resources>

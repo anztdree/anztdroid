@@ -48,7 +48,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import com.anztdree.anztdroid.chat.ConversationSearch
@@ -70,6 +69,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import kotlin.math.roundToInt
 import com.anztdree.anztdroid.ui.theme.AnztdroidMotion
 import com.anztdree.anztdroid.ui.theme.AnztdroidTheme
+import com.anztdree.anztdroid.ui.theme.liveBackdrop
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
 import com.anztdree.anztdroid.browser.ui.findActivity
@@ -282,7 +282,9 @@ fun ChatWithDrawer(
     val projects by vm.projects.collectAsState()
     val collapsedProjects by vm.collapsedProjects.collectAsState()
     val drawerColors = AnztdroidTheme.colors
-    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds()) {
+    // Akar halaman WAJIB menutup diri dengan warna tema + latar hidup: di sini dulu kosong, sehingga
+    // latar jendela (putih di varian terang) bocor ke panel samping yang tembus dan teks terang jadi tak terlihat.
+    BoxWithConstraints(Modifier.fillMaxSize().clipToBounds().background(AnztdroidTheme.colors.bg).liveBackdrop()) {
         val drawerWidth = minOf(DrawerWidth, maxWidth * 0.85f, (maxWidth - 48.dp).coerceAtLeast(0.dp))
         AdaptiveChatNavigation(
             layout = adaptive,
@@ -386,7 +388,9 @@ fun ChatWithDrawer(
                         val reveal = if (offset.isFinite()) (drawerWidthPx + offset).coerceIn(0f, drawerWidthPx.toFloat()) else 0f
                         IntOffset(-(reveal * backProgress.value).roundToInt(), 0)
                     },
-                    containerColor = Color.Transparent,
+                    // Panel samping menutup dirinya sendiri (latar halaman + animasi orbit di ChatDrawer):
+                    // tadinya transparan, latar jendela putih tembus ke dalamnya dan teks terang jadi gak keliatan.
+                    containerColor = drawerColors.bg,
                     permanent = permanent,
                     onShowScreen = if (screenAvailable) ({ preferConversations = false; vm.expandPip() }) else null,
                     onPersonal = { leave(onPersonal) },
