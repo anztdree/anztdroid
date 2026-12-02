@@ -51,13 +51,16 @@ internal fun SkillReadingView(markdown: String) {
             Spacer(Modifier.fillMaxWidth().height(1.dp).background(c.hair))
             for ((title, contents) in remember(blocks) { readingSections(blocks) }) {
                 val label = title?.text?.text.orEmpty()
-                val caution = label.startsWith("Tempat yang mudah salah")
+                // Seksi mengikuti format asli Mika pada isi skill (heading berikut), bukan bahasa tampilan lain:
+                // 入口 = pintu masuk, 步骤 = langkah, 容易出错的地方 = tempat mudah salah,
+                // 怎样算办成 = tanda berhasil, 什么时候停下交给用户 = kapan menyerahkan ke pengguna.
+                val caution = label.startsWith("容易出错的地方")
                 val icon = when {
-                    label.startsWith("Masuk") -> AnztdroidIcons.Pin
-                    label.startsWith("Langkah") -> AnztdroidIcons.Route
+                    label.startsWith("入口") -> AnztdroidIcons.Pin
+                    label.startsWith("步骤") -> AnztdroidIcons.Route
                     caution -> AnztdroidIcons.Info
-                    label.startsWith("Bagaimana menyelesaikan") -> AnztdroidIcons.Check
-                    label.startsWith("Kapan berhenti dan serahkan ke pengguna") -> AnztdroidIcons.Hand
+                    label.startsWith("怎样算办成") -> AnztdroidIcons.Check
+                    label.startsWith("什么时候停下交给用户") -> AnztdroidIcons.Hand
                     else -> null
                 }
                 val panel = if (caution) Modifier.background(c.warnSoft, AnztdroidShapes.Tile).padding(12.dp) else Modifier
@@ -68,7 +71,7 @@ internal fun SkillReadingView(markdown: String) {
                         Text(title.text, Modifier.semantics { heading() }, style = AnztdroidType.BodyStrong, color = c.ink)
                     }
                     for (block in contents) {
-                        if (block is MdBlock.ListBlock && block.start != null && label.startsWith("Langkah")) {
+                        if (block is MdBlock.ListBlock && block.start != null && label.startsWith("步骤")) {
                             StepList(block, block.start, body)
                         } else {
                             MarkdownBlocks(listOf(block), body)

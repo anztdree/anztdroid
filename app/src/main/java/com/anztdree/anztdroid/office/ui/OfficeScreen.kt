@@ -121,7 +121,8 @@ fun OfficeScreen(
     val style by styleStore.style.collectAsState()
     val identity = rememberChatIdentity()
     val runList by runs.collectAsState()
-    val taught by produceState<List<PersonalSkill>>(emptyList(), memory) {
+    val skillRev by memory.skillRevision.collectAsState()
+    val taught by produceState<List<PersonalSkill>>(emptyList(), memory, skillRev) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 memory.skills().list()

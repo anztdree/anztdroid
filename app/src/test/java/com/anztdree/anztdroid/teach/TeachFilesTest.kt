@@ -86,13 +86,13 @@ class TeachFilesTest {
     }
 
     @Test fun disclosureSaysARedactedSummaryMayBeUploaded() {
-        val zh = ResFileTexts.chinese.strings.getValue("teach_disclosure")
-        val en = ResFileTexts("values", Locale.ENGLISH).strings.getValue("teach_disclosure")
-        assertTrue(zh.contains("发给当前模型"))
-        assertTrue(zh.contains("不会上传"))
-        assertFalse(zh.contains("不会联网"))
-        assertTrue(en.contains("redacted summary"))
-        assertTrue(en.contains("nothing is uploaded"))
-        assertFalse(en.lowercase().contains("never online"))
+        // Satu bahasa tampilan (Indonesia): disclosure wajib tetap menjanjikan tiga hal yang sama
+        // dengan rumusan aslinya — ringkasan tersensor boleh dikirim ke model, rahasia tidak ikut,
+        // dan tanpa model tidak ada yang diunggah.
+        val id = ResFileTexts("values", Locale.ENGLISH).strings.getValue("teach_disclosure")
+        assertTrue(id.contains("ringkasan tujuan dan langkah yang sudah disensor"))
+        assertTrue(id.contains("ke model itu"))
+        assertTrue(id.contains("Kata sandi, kode, dan detail pembayaran tidak ikut"))
+        assertTrue(id.contains("tidak ada yang diunggah"))
     }
 }

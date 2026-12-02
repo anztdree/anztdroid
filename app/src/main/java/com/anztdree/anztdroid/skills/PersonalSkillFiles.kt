@@ -5,6 +5,9 @@ import com.anztdree.anztdroid.core.learn.skills.PersonalSkills
 import com.anztdree.anztdroid.core.learn.skills.SkillStatus
 import com.anztdree.anztdroid.core.learn.skills.SkillRevision
 import com.anztdree.anztdroid.core.workspace.AtomicFiles
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -25,6 +28,10 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
     private val archiveDir = File(dir, "skills/archive")
     private val journal = File(dir, "skills/changes.jsonl")
 
+    /** Nomor revisi isi skill: naik setiap perubahan (tulis/hapus/terima/tolak/pulihkan) supaya pembaca daftar bisa memuat ulang. */
+    private val _revision = MutableStateFlow(0)
+    val revision: StateFlow<Int> = _revision.asStateFlow()
+
     @Synchronized override fun list(): List<PersonalSkill> = readAll(personalDir)
 
     @Synchronized override fun get(name: String): PersonalSkill? =
@@ -34,6 +41,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         require(PersonalSkills.NAME.matches(s.name)) { "invalid skill name: ${s.name}" }
         archive(s.name, "put")
         write(File(personalDir, s.name), s)
+        _revision.value += 1
     }
 
     @Synchronized override fun update(name: String, transform: (PersonalSkill) -> PersonalSkill?): PersonalSkill? {
@@ -41,6 +49,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         require(next.name == name) { "update must keep the name" }
         archive(name, "update")
         write(File(personalDir, name), next)
+        _revision.value += 1
         return next
     }
 
@@ -48,6 +57,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         if (PersonalSkills.NAME.matches(name)) {
             archive(name, "remove")
             File(personalDir, name).deleteRecursively()
+            _revision.value += 1
         }
     }
 
@@ -61,6 +71,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         require(ID.matches(id)) { "invalid draft id: $id" }
         require(PersonalSkills.NAME.matches(s.name)) { "invalid skill name: ${s.name}" }
         write(File(pendingDir, id), s.copy(status = SkillStatus.pending))
+        _revision.value += 1
     }
 
     @Synchronized override fun approve(id: String, editedMarkdown: String?): PersonalSkill? {
@@ -75,6 +86,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         archive(name, "approve")
         write(File(personalDir, name), skill)
         draftDir.deleteRecursively()
+        _revision.value += 1
         return skill
     }
 
@@ -86,6 +98,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
                 d.copyRecursively(File(archiveDir, revision), overwrite = true)
                 log(revision, "reject", id, false)
                 d.deleteRecursively()
+                _revision.value += 1
             }
         }
     }
@@ -113,6 +126,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
         archive(name, "restore")
         before.copyRecursively(File(personalDir, name), overwrite = true)
         log(UUID.randomUUID().toString(), "restored", name, true)
+        _revision.value += 1
         return true
     }
 

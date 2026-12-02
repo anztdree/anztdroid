@@ -965,13 +965,14 @@ private fun AnztdroidRoot(
             },
             // Pemicu ulang pekerjaan yang diajari: satu ketukan di Kartu meluncurkan tugas
             // dengan direktif skill yang sama dengan pola tombol + di obrolan.
+            // Pekerjaan yang persis sama dan masih berjalan/antre tidak diluncurkan ganda.
             onRunSkill = { skill ->
                 val meta = FrontMatter.parse(skill.markdown).first
                 val display = (meta["display"] as? String)?.takeIf { it.isNotBlank() } ?: skill.name
-                TaskService.start(
-                    context.applicationContext,
-                    context.getString(R.string.plus_skill_directive, display) + context.getString(R.string.office_run_request),
-                )
+                val directive = context.getString(R.string.plus_skill_directive, display) + context.getString(R.string.office_run_request)
+                if (app.taskState.runs.value.none { it.goal == directive }) {
+                    TaskService.start(context.applicationContext, directive)
+                }
             },
         )
         Route.Calls -> CallSettingsScreen(app.calls, onBack = back, initialHistoryCallId = focusedCallHistoryId,

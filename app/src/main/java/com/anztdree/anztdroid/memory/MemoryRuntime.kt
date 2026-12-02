@@ -82,6 +82,9 @@ class MemoryRuntime(context: Context) {
     @Synchronized fun skills(): PersonalSkillFiles =
         skills ?: PersonalSkillFiles(app.filesDir).also { skills = it }
 
+    /** Revisi daftar skill: naik setiap kali skill berubah (hasil mengajar, hafalan hasil tugas, hapus) — dipakai layar untuk memuat ulang. */
+    val skillRevision: StateFlow<Int> get() = skills().revision
+
     @Synchronized fun profile(): ProfileStore =
         profile ?: ProfileStore(FileProfileBackend(File(app.filesDir, "memory/profile.bin"), KeystoreKeyCipher(KEY_ALIAS)), ids = { UUID.randomUUID().toString() }).also { profile = it }
 

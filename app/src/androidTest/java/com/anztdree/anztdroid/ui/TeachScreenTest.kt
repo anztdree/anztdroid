@@ -86,7 +86,7 @@ class TeachScreenTest {
         compose.setContent { AnztdroidTheme { TeachIntroPage("", { started += it }) } }
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(0, started.size)
-        compose.onNodeWithText("先写一句目标。").assertExists()
+        compose.onNodeWithText(str(R.string.teach_need_goal)).assertExists()
         compose.onNodeWithTag("teach-goal").performTextInput("每天早上打卡")
         compose.onNodeWithTag("teach-start").performClick()
         assertEquals(listOf("每天早上打卡"), started)
