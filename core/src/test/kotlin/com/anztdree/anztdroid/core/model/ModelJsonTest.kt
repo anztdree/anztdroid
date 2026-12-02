@@ -49,6 +49,6 @@ class ModelJsonTest {
         assertEquals(ModelJson.JSON_ONLY, (m.requests[1].last().parts.single() as Part.Text).text)
         val bad = Verifier(FakeModel(reply("通过"), reply("还是通过")), null).verify("看电量", criteria, "电量 86%\n依据: 「电量 86%」", ev)
         assertEquals(Verdict.CannotVerify, bad.verdict)
-        assertEquals("Balasan verifier tidak bisa diuraikan", bad.reason)
+        assertEquals("核查器的回复无法解析", bad.reason)
     }
 }

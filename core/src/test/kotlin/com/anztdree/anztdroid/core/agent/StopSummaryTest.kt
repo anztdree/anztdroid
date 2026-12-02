@@ -120,7 +120,7 @@ class StopSummaryTest {
         val many = (1..500).flatMap { listOf(said(it, "phone_tap", "第 $it 个".repeat(50)), act(it, "phone_tap", "com.a.b")) }
         val facts = StopSummary.facts("g", many, "x".repeat(10_000))
         assertTrue("${facts.length}", facts.length < 15_000)
-        assertTrue(facts.contains("bagian tengah dilewati"))
+        assertTrue(facts.contains("中间省略"))
     }
 
     @Test fun fallsBackToMainModelThenToPlainText() = runTest {

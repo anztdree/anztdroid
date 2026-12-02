@@ -21,7 +21,7 @@ object SkillImport {
         id: String, now: Long,
     ): Result {
         if (raw.length > SkillDrafter.MAX_CHARS * 2) return Result.Rejected("too_long")
-        val md = PersonalSkills.withField(shareable(SkillDrafter.stripFence(SkillSections.normalize(raw))), "source", PersonalSkill.SOURCE_IMPORTED)
+        val md = PersonalSkills.withField(shareable(SkillDrafter.stripFence(raw)), "source", PersonalSkill.SOURCE_IMPORTED)
         SkillDrafter.validate(md, toolNames, scriptTool, runnableScripts)?.let { return Result.Rejected(it) }
         val name = FrontMatter.parse(md).first["name"] as String
         if (name in builtinNames) return Result.Rejected("builtin_name")

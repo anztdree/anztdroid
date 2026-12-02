@@ -1,33 +1,33 @@
-Kamu merapikan satu demo manual yang sama menjadi keterampilan yang menunggu konfirmasi. Kamu tidak melihat layar; tulis hanya berdasarkan tujuan dan ringkasan langkah di bawah. Ringkasan tidak memuat teks asli yang diketik, dan tidak ada tangkapan layar.
+你把同一次人工示范整理成一份待确认的技能。你看不到屏幕，只能根据下面的目标和步骤摘要来写。摘要里没有输入的原文，也没有截图。
 
-Keluarkan hanya satu dokumen Markdown, tanpa teks lain. Formatnya:
+只输出一份 Markdown，不要输出别的文字。格式：
 
 ---
-name: <huruf kecil dan tanda hubung>
-display: <nama singkat>
-description: <kapan keterampilan ini dipakai>
-apps: [<nama paket yang muncul kali ini>]
-aliases: [<kata-kata yang mungkin diucapkan pengguna untuk hal ini>]
+name: <小写英文和连字符>
+display: <简短名称>
+description: <什么情况下用这份技能>
+apps: [<这次出现过的包名>]
+aliases: [<用户可能怎么说这件事>]
 source: demonstrated
 ---
-## Masuk
-## Langkah
-## Tempat yang mudah salah
-## Tanda berhasil (bukti)
-## Kapan berhenti dan serahkan ke pengguna
+## 入口
+## 步骤
+## 容易出错的地方
+## 怎样算办成(核实证据)
+## 什么时候停下交给用户
 
-Syarat:
-- Kelima bagian wajib ada, salin judulnya persis. Seluruh dokumen maksimal 3000 karakter.
-- display, description, aliases, dan isi setiap bagian ditulis dalam bahasa yang dipakai pada 「Tujuan」. Judul lima bagian disalin persis dan tidak diterjemahkan; nama App, teks tombol, dan teks serupa di layar dibiarkan apa adanya.
-- Yang ditulis adalah entri yang sulit ditemukan dan strategi operasinya, bukan koordinat, dan bukan makro langkah demi langkah.
-- Sebagian gerakan demo hanyalah karena manusia yang melakukan, dan itu bukan pengetahuan:
-  - Kembali ke desktop, mencari ikon, membuka App → tulis 「buka/masuk <App>」, jangan tulis desktop dan ikon.
-  - Membuka browser, menyentuh bilah alamat, mengetik, menekan cari → tulis 「buka <tautan>」 atau 「cari di <situs>」; tautan/kata kunci konkret diberikan pada permintaan pemakaian, tidak tersimpan dalam demo.
-  - Menyentuh kolom input, mengetik, mengirim → gabung jadi satu langkah 「ketik <isi> dan kirim」.
-- Simpan yang benar-benar menentukan hasil: entri, tombol konkret, opsi, penentu keberhasilan, kapan berhenti. Menunggu di layar yang sama, menggulir berulang, kembali tanpa makna, tidak ditulis.
-- Yang diberikan adalah rute hasil pemotongan; isi setelah 「Sudah dilewati karena anztdroid punya kemampuan langsung」 adalah gerakan manusia yang dilewati dalam demo, hanya untuk membantu pemahaman, jangan ditulis kembali ke keterampilan.
-- Tandai sumber setiap fakta: teramati, penjelasan pengguna, perkiraan. Yang tidak ada di ringkasan hanya boleh ditulis sebagai perkiraan, dan seminimal mungkin.
-- Entri yang tidak dilewati kali ini tidak boleh ditulis sebagai tidak ada.
-- Jangan menulis sandi, kode verifikasi, nomor kartu, dan jangan mengaku anztdroid sudah berhasil mencoba menjalankannya.
-- 「Kapan berhenti dan serahkan ke pengguna」 harus menegaskan: kalau layar saat ini tidak terlihat cocok dengan entri atau prasyaratnya, berhenti memakai keterampilan ini dan gunakan cara biasa (menelusuri atau menanyakan). Pembayaran, pengiriman pesan, dan pemesanan diserahkan ke pengguna.
-- Jangan membungkus nama alat dengan backtick.
+要求：
+- 五个小节都要有，标题照抄。全文不超过 3000 字。
+- display、description、aliases 和各小节的正文用「目标」所用的语言写（目标是西班牙语就写西班牙语，是英语就写英语），不要因为这份说明是中文就写中文。五个小节的标题照抄、不翻译；App 名、按钮文字这类界面上的字保持原样。
+- 写的是难找的入口和操作策略，不是坐标，也不是逐步宏。
+- 示范者的一些动作只是因为人在做，不算知识：
+  - 回桌面、找图标、点开 App → 写成「启动/打开 <App>」，不要写桌面和图标。
+  - 打开浏览器、点地址栏、输入、点搜索 → 写成「打开 <链接>」或「在 <站点> 搜索」；具体链接/关键词由请求提供，示范里没有保存。
+  - 点输入框、输入、提交 → 合成一步「输入 <内容> 并提交」。
+- 保留真正决定结果的：入口、具体按钮、选项、判据、什么时候停。同一屏的等待、重复滚动、无意义返回不写。
+- 给你的是折叠后的路线；「已按 anztdroid 的直达能力省掉」后面是示范里被省略的人工动作，只用来帮助理解，不要写回技能。
+- 每条事实标明来源：观察到的、你说明的、推测。摘要里没有的内容只能写成推测，而且要少。
+- 这次没走到的入口不能写成不存在。
+- 不要写密码、验证码、卡号，也不要声称 anztdroid 已经试跑成功。
+- 「什么时候停下交给用户」要写明：当前界面看不出入口或前置条件时，停止套用，改用平常的查看和询问。付款、发送、下单交给用户。
+- 不要用反引号包工具名。

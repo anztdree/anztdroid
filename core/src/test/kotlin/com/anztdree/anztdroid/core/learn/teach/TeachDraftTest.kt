@@ -42,31 +42,31 @@ class TeachDraftTest {
 
     private fun route() = TeachRoute(
         steps = listOf(
-            RouteStep("com.xingin.xhs", "buka com.xingin.xhs", null),
-            RouteStep("com.xingin.xhs", "[Teramati] menekan 「搜索」 (com.xingin.xhs · 首页)", TeachKind.Click),
+            RouteStep("com.xingin.xhs", "启动 com.xingin.xhs", null),
+            RouteStep("com.xingin.xhs", "[观察到] 点了「搜索」（com.xingin.xhs · 首页）", TeachKind.Click),
         ),
         apps = listOf(RouteApp("com.xingin.xhs", "com.xingin.xhs", false)),
-        folded = listOf("berpindah ke 「桌面」", "menekan 「小红书」"),
+        folded = listOf("切到「桌面」", "点了「小红书」"),
     )
 
     @Test fun requestTellsTheModelToUseDirectLaunchesAndLinks() {
         val req = TeachDraft.request(session(), route())
-        assertTrue(req.contains("buka com.xingin.xhs"))
-        assertTrue(req.contains("buka langsung"))
-        assertTrue(req.contains("jangan tulis") && req.contains("desktop"))
+        assertTrue(req.contains("启动 com.xingin.xhs"))
+        assertTrue(req.contains("直接打开"))
+        assertTrue(req.contains("不要写") && req.contains("桌面"))
     }
 
     @Test fun requestCarriesTheFoldedHumanSteps() {
         val req = TeachDraft.request(session(), route())
-        assertTrue(req.contains("Sudah dilewati karena anztdroid punya kemampuan langsung"))
-        assertTrue(req.contains("menekan 「小红书」"))
-        assertTrue(req.contains("Teks yang diketik tidak disimpan"))
+        assertTrue(req.contains("已按 anztdroid 的直达能力省掉"))
+        assertTrue(req.contains("点了「小红书」"))
+        assertTrue(req.contains("输入的文字没有保存"))
     }
 
     @Test fun localAssemblyNeverMentionsTheDesktop() {
         val md = TeachDraft.assemble(session(), route(), "xhs-search")
-        assertFalse(md.contains("desktop"))
-        assertTrue(md.contains("anztdroid langsung membuka com.xingin.xhs"))
+        assertFalse(md.contains("桌面"))
+        assertTrue(md.contains("启动 com.xingin.xhs"))
     }
 
     @Test fun localAssemblyKeepsTheEvidenceCaveats() {
@@ -102,14 +102,14 @@ class TeachDraftTest {
         val skill = drafted(reply)
         assertNotNull(skill)
         assertTrue(skill!!.skill.markdown.contains("The star is the third icon in the bottom bar"))
-        assertFalse(skill.skill.markdown.contains("disusun perangkat"))
+        assertFalse(skill.skill.markdown.contains("这份由本机按示范路线整理"))
         assertTrue("保留的模型稿要标成模型写的", skill.byModel)
     }
 
     @Test fun brokenModelDraftFallsBackToLocalAssembly() = runBlocking {
         val skill = drafted("Just a sentence, no sections at all.")
         assertNotNull(skill)
-        assertTrue(skill!!.skill.markdown.contains("disusun perangkat"))
+        assertTrue(skill!!.skill.markdown.contains("这份由本机按示范路线整理"))
         assertFalse("本机整理的稿不能被标成模型写的", skill.byModel)
     }
 
@@ -139,7 +139,7 @@ class TeachDraftTest {
         val skill = drafted(reply)
         assertNotNull(skill)
         assertFalse("声称试跑成功的模型稿不能收", skill!!.skill.markdown.contains("已经试跑成功"))
-        assertTrue(skill.skill.markdown.contains("disusun perangkat"))
+        assertTrue(skill.skill.markdown.contains("这份由本机按示范路线整理"))
     }
 
     @Test fun aRouteWithoutAnyRealActionProducesNoSkill() = runBlocking {

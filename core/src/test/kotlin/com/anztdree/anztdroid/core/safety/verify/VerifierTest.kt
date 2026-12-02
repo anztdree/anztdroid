@@ -95,7 +95,7 @@ class VerifierTest {
         val m = FakeModel()
         val v = Verifier(m, null).verify("查余额", CRITERIA, "余额 10 元\n依据: 「10 元」", evidence(fresh = "", protected = true))
         assertEquals(Verdict.CannotVerify, v.verdict)
-        assertTrue(v.reason, "anti-screenshot" in v.reason)
+        assertTrue(v.reason, "防截屏" in v.reason)
         assertTrue(m.requests.isEmpty()) // 没有可看的东西,不调模型
         val m2 = FakeModel(text(PASS))
         val v2 = Verifier(m2, null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence(fresh = "", recent = listOf("86%"), protected = true))
@@ -109,7 +109,7 @@ class VerifierTest {
         assertEquals(Verdict.CannotVerify, badVerdict.verdict)
         val error = Verifier(FakeModel(ModelError.Server(500)), null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence())
         assertEquals(Verdict.CannotVerify, error.verdict)
-        assertTrue(error.reason, "Verifier error" in error.reason)
+        assertTrue(error.reason, "核查" in error.reason)
     }
 
     @Test fun usesVisionModelWhenScreenshot() = runTest {
@@ -133,7 +133,7 @@ class VerifierTest {
         val m = FakeModel(text(PASS))
         Verifier(m, null).verify("查电量", Criteria(listOf("查电量"), "read", fallback = true), "电量 86%\n依据: 「86%」", evidence())
         val body = (m.requests.single().single().parts.single() as Part.Text).text
-        assertTrue(body, "kalimat asli pengguna" in body)
+        assertTrue(body, "用户原话本身" in body)
     }
 
     private fun body(m: FakeModel) = (m.requests.single().single().parts.first() as Part.Text).text
@@ -254,7 +254,7 @@ class VerifierTest {
         }
         val v = Verifier(slow, null).verify("查电量", CRITERIA, "电量 86%\n依据: 「86%」", evidence())
         assertEquals(Verdict.CannotVerify, v.verdict)
-        assertTrue(v.reason, "kehabisan waktu" in v.reason)
+        assertTrue(v.reason, "超时" in v.reason)
     }
 
     @Test fun definitiveNoneOnScreenPassesGrounding() = runTest {
@@ -290,11 +290,11 @@ class VerifierTest {
     }
     @Test fun takeoverOutcomesReachVerifierAndPromptExplainsThem() = runTest {
         val m = FakeModel(text(FAIL))
-        val e = Evidence(freshOf("屏"), null, EvidenceLedger(), emptyList(), protected = false, takeovers = listOf("langkah ke-2 hand_to_user(payment) takeover dilewati"))
+        val e = Evidence(freshOf("屏"), null, EvidenceLedger(), emptyList(), protected = false, takeovers = listOf("第2步 hand_to_user(payment) 接管被跳过"))
         Verifier(m, null).verify("付款", CRITERIA, "付好了\n依据: 屏", e)
         val body = (m.requests.single().single().parts.single() as Part.Text).text
-        assertTrue(body, "hand_to_user(payment) takeover dilewati" in body)
-        assertTrue(Verifier.PROMPT, "takeovers" in Verifier.PROMPT && "tidak menangani" in Verifier.PROMPT)
+        assertTrue(body, "hand_to_user(payment) 接管被跳过" in body)
+        assertTrue(Verifier.PROMPT, "takeovers" in Verifier.PROMPT && "没有处理" in Verifier.PROMPT)
     }
 
     @Test fun screenshotSentWithModelImageEncoding() = runTest {

@@ -1,32 +1,32 @@
 ---
 name: configure-mika
-display: Ubah setelan anztdroid sendiri
-description: Ubah setelan anztdroid sendiri saat pengguna meminta
-aliases: ["ubah setelanmu", "atur dirimu sendiri", "cepatkan sedikit", "jangan senyapkan", "ganti tampilan"]
-terms: ["setelan", "pengaturan", "konfigurasi", "cepat", "lambat", "senyap", "tampilan", "gelap", "terang", "kapsul"]
+display: 改 anztdroid 自己的设置
+description: 用户让 anztdroid 改自己的设置时用它看和改;模型、Key 与删数据不在其中
+aliases: ["设置你自己", "改你的设置", "调快一点", "别静音", "换个外观"]
+terms: ["设置", "配置", "快一点", "慢一点", "静音", "外观", "深色", "浅色", "胶囊"]
 ---
-## Lihat dulu apa saja yang bisa diubah
+## 先看能改什么
 
-Panggil dulu `settings_list`. Perintah ini menampilkan setiap butir yang bisa diubah saat itu: kunci, nama untuk manusia, nilai sekarang, dan (jika pilihannya terbatas) semua nilai yang tersedia.
+先调 `settings_list`。它会列出此刻能改的每一项:键、给人看的名字、现在的值,以及(如果能选的只有几个)全部可选值。
 
-**Pakai hanya kunci dan nilai yang muncul di daftar**, jangan mengarang sendiri. Kalau ucapan pengguna tidak cocok dengan yang terlihat (misal pengguna bilang 「jangan senyapkan」, di daftar namanya 「mute_apps」), pilih butir itu berdasarkan namanya, bacakan `label`-nya ke pengguna untuk memastikan ini butir yang dimaksud.
+**只用列表里给出的键和值**,不要自己猜一个词。用户说的和你看到的对不上时(比如用户说「别静音」,列表里叫「mute_apps」),按名字挑出那一项,把 `label` 念给用户听确认是这个。
 
-## Sebilangkan dulu sebelum mengubah
+## 改之前先说一句
 
-Kalau pengguna sudah jelas apa yang mau diubah, langsung ubah dengan `settings_set` lalu beri tahu nilainya sekarang. Kalau ucapannya samar (「buat dia lebih cepat」), jelaskan dulu butir mana yang mau diubah dan ke nilai apa, baru ubah:
+用户明确说了要改什么,就用 `settings_set` 直接改,改完告诉用户现在的值。用户的话含糊时(「让它快一点」)先说清你打算改哪一项、改成什么,再改:
 
-> Tempo operasi sudah kubuat 「cepat」, berlaku mulai tugas berikutnya.
+> 我把操作节奏改成「快」了,下个任务开始生效。
 
-**Jangan mengubah hal yang tidak disebut pengguna**. Kalau mengubah beberapa butir sekaligus, jelaskan satu per satu.
+**不要改用户没提到的东西**。一次改几项时逐项说。
 
-## Yang tidak bisa diubah dari sini
+## 改不了的东西
 
-- **Model, API Key, akun masuk**: tidak ada di daftar. Kalau pengguna meminta ini, suruh dia ke 「Setelan › Model」; langkah ini tidak bisa kamu lakukan untuknya.
-- **Menghapus data** (bersihkan ruang kerja, reset lingkaran kerja, hapus percakapan): juga tidak ada di daftar; minta dia melakukannya sendiri.
-- **Jaringan dan proxy lingkungan kerja**: tidak ada di daftar. Dua hal ini mengirim data keluar dari ponsel, jadi pengguna sendiri harus membuka atau mengisinya di 「Setelan › File & lingkungan komputasi」; jangan menggantinya untuk dia.
+- **模型、API Key、登录**:不在列表里。用户要这些时,告诉他去「设置 › 模型」,你说不了这一步。
+- **删数据**(清工作区、重置运行环境、删对话):也不在列表里,同样请他自己做。
+- **容器的联网与代理**:不在列表里。这两项会让数据离开手机,要用户自己去「设置 › 文件与计算环境」里开或填,你不要替他改。
 
-Semua ini memang sengaja: kelompok pertama sama saja dengan membiarkan model mengganti otaknya sendiri dan menyentuh uang pengguna; kelompok kedua tidak bisa dibatalkan; garis jaringan harus pengguna sendiri yang menariknya.
+这几类是故意的:第一类等于让模型换掉自己的脑子、动用户的钱;第二类不可逆;联网那道线得用户自己划。
 
-## Kapan berlakunya
+## 生效时间
 
-Sebagian besar perubahan berlaku mulai tugas berikutnya; tampilan (gelap/terang) langsung berganti. Setelah mengubah, sebutkan sekilas supaya pengguna tidak mengira perubahannya belum berlaku.
+大多数改动下一个任务开始生效;外观(深浅色)当场就换。改完顺带说一句,免得用户以为没生效。

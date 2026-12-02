@@ -2,7 +2,6 @@ package com.anztdree.anztdroid.skills
 
 import com.anztdree.anztdroid.core.learn.skills.PersonalSkill
 import com.anztdree.anztdroid.core.learn.skills.PersonalSkills
-import com.anztdree.anztdroid.core.learn.skills.SkillSections
 import com.anztdree.anztdroid.core.learn.skills.SkillStatus
 import com.anztdree.anztdroid.core.learn.skills.SkillRevision
 import com.anztdree.anztdroid.core.workspace.AtomicFiles
@@ -144,7 +143,7 @@ class PersonalSkillFiles(dir: File) : PersonalSkills {
             null
         }
         fun str(k: String) = (meta?.get(k) as? JsonPrimitive)?.contentOrNull
-        val md = SkillSections.normalize(File(d, SKILL_FILE).takeIf { it.exists() }?.readText() ?: "")
+        val md = File(d, SKILL_FILE).takeIf { it.exists() }?.readText() ?: ""
         return PersonalSkill(
             name = expectedName ?: str("name") ?: d.name,
             markdown = md,

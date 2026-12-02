@@ -56,7 +56,7 @@ internal fun SkillReadingView(markdown: String) {
                     label.startsWith("Masuk") -> AnztdroidIcons.Pin
                     label.startsWith("Langkah") -> AnztdroidIcons.Route
                     caution -> AnztdroidIcons.Info
-                    label.startsWith("Tanda berhasil") -> AnztdroidIcons.Check
+                    label.startsWith("Bagaimana menyelesaikan") -> AnztdroidIcons.Check
                     label.startsWith("Kapan berhenti dan serahkan ke pengguna") -> AnztdroidIcons.Hand
                     else -> null
                 }

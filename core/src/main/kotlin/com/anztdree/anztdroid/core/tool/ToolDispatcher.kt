@@ -368,10 +368,10 @@ class ToolDispatcher internal constructor(
 
     fun noteTakeover(reason: String, back: HandBack) {
         val effect = when (back.outcome) {
-            HandBackOutcome.complete -> if (back.userFinished) "pengguna bilang sudah mengurusnya sendiri (belum terverifikasi)" else "pengguna sudah menyerahkan kembali (belum terverifikasi)"
-            HandBackOutcome.skipped -> "takeover dilewati"
-            HandBackOutcome.timeout -> "takeover habis waktu, tidak ada yang menangani"
-            HandBackOutcome.aborted -> "tugas dibatalkan"
+            HandBackOutcome.complete -> if (back.userFinished) "用户说已自己办完(未核实)" else "用户已交回(未核实)"
+            HandBackOutcome.skipped -> "接管被跳过"
+            HandBackOutcome.timeout -> "接管超时,无人处理"
+            HandBackOutcome.aborted -> "任务被取消"
         }
         evidenceLog.noteTakeover("${stepLabel()} ${ctx.tools.nameOf(Verb.HandToUser)}($reason) $effect")
         if (back.outcome == HandBackOutcome.complete) capabilities.forEach { it.onUserAnswered(ctx) }
