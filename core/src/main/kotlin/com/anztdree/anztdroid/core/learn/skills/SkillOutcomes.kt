@@ -18,12 +18,7 @@ object SkillOutcomes {
     const val KEEP = 5
     private const val WINDOW = 3
     private const val BAD_IN_WINDOW = 2
-
-    /** Marker the evaluation harness puts in front of a failure reason when the verifier rejected the answer. */
-    const val VERIFIER_REJECTED_MARK = "Ditolak verifikasi"
-
-    /** Legacy marker from recorded runs produced by older versions; keep matching it forever. */
-    const val LEGACY_VERIFIER_REJECTED_MARK = "核查未通过"
+    const val VERIFIER_REJECTED_MARK = "核查未通过"
 
     /**
      */
@@ -56,7 +51,7 @@ object SkillOutcomes {
             else -> SkillResult.unverified
         }
         is TaskState.Failed -> when {
-            VERIFIER_REJECTED_MARK in end.reason || LEGACY_VERIFIER_REJECTED_MARK in end.reason -> SkillResult.verifier_rejected
+            VERIFIER_REJECTED_MARK in end.reason -> SkillResult.verifier_rejected
             end.kind == FailKind.GaveUp || end.kind == FailKind.StepLimit -> SkillResult.failed
             else -> SkillResult.unreviewed
         }

@@ -73,6 +73,6 @@ class GroundingFormatsTest {
             Evidence(freshOf(shown.single()), null, EvidenceLedger(), emptyList(), protected = false))
         assertEquals(Verdict.CannotVerify, v.verdict)
         assertEquals(Verifier.TRUNCATED, v.reason)
-        assertTrue("terpotong" in Verifier.PROMPT)
+        assertTrue("截断" in Verifier.PROMPT)
     }
 }

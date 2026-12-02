@@ -67,6 +67,7 @@ import com.anztdree.anztdroid.chat.CurrentChat
 import com.anztdree.anztdroid.chat.SharedDraft
 import com.anztdree.anztdroid.chat.SharedDraftImporter
 import com.anztdree.anztdroid.task.ConfirmationNotifier
+import com.anztdree.anztdroid.core.learn.knowledge.FrontMatter
 import com.anztdree.anztdroid.core.learn.knowledge.GuideCatalog
 import com.anztdree.anztdroid.core.device.shell.BuiltinShellStatus
 import com.anztdree.anztdroid.i18n.AppLanguage
@@ -961,6 +962,16 @@ private fun AnztdroidRoot(
             onOpenConversation = {
                 app.chat.openConversation(it)
                 nav.reset()
+            },
+            // Pemicu ulang pekerjaan yang diajari: satu ketukan di Kartu meluncurkan tugas
+            // dengan direktif skill yang sama dengan pola tombol + di obrolan.
+            onRunSkill = { skill ->
+                val meta = FrontMatter.parse(skill.markdown).first
+                val display = (meta["display"] as? String)?.takeIf { it.isNotBlank() } ?: skill.name
+                TaskService.start(
+                    context.applicationContext,
+                    context.getString(R.string.plus_skill_directive, display) + context.getString(R.string.office_run_request),
+                )
             },
         )
         Route.Calls -> CallSettingsScreen(app.calls, onBack = back, initialHistoryCallId = focusedCallHistoryId,

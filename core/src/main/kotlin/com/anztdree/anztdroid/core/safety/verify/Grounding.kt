@@ -4,7 +4,7 @@ package com.anztdree.anztdroid.core.safety.verify
  */
 internal object Grounding {
     private val QUOTED = Regex("「([^」]*)」|『([^』]*)』|“([^”]*)”|\"([^\"]*)\"|‘([^’]*)’")
-    private val EVIDENCE = Regex("(?:依据|Bukti)\\**\\s*[:：]")
+    private val EVIDENCE = Regex("依据\\**\\s*[:：]")
     /**
      */
     private val NUMBER = Regex("(?<!\\d)(?<!\\d[.,])\\d+(?:[.,]\\d+)*(?!\\d)([ \\t]*(?:[亿万]|千(?![米克瓦卡帕焦])))?")

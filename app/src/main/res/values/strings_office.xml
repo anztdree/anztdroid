@@ -15,6 +15,12 @@
     <string name="office_work_open">Buka obrolan</string>
     <string name="office_work_waiting_note">Asisten menunggu persetujuan Anda di obrolan ini.</string>
 
+    <string name="office_section_taught">Pekerjaan yang diajari</string>
+    <string name="office_taught_hint">Hasil tombol Ajari anztdroid. Tekan Jalankan supaya dia mengulang pekerjaannya — buka browser, buka aplikasi, dan lainnya — dan kerjaannya terlihat langsung di kantor ini.</string>
+    <string name="office_taught_empty">Belum ada pekerjaan yang diajari. Ajar dia lewat tombol “Ajari anztdroid” di laci samping atau tombol +.</string>
+    <string name="office_taught_run">Jalankan</string>
+    <string name="office_run_request">kerjakan sekarang seperti yang diajari.</string>
+
     <string name="office_section_habit">Kebiasaan saya</string>
     <string name="office_habit_hint">Tulis atau rekam kebiasaan Anda — asisten akan menghafalnya dan memakainya setiap kali bicara dengan Anda.</string>
     <string name="office_habit_field_hint">Contoh: saya selalu minta ringkasan singkat</string>

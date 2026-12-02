@@ -166,7 +166,7 @@ class ToolDispatcherTest {
         val e = d.evidence()
         assertTrue(e.actions.none { "hand_to_user" in it })
         assertEquals(1, e.takeovers.size)
-        assertTrue(e.takeovers.single(), "hand_to_user(payment) takeover dilewati" in e.takeovers.single())
+        assertTrue(e.takeovers.single(), "hand_to_user(payment) 接管被跳过" in e.takeovers.single())
     }
 
     @Test fun argsTrimmed() = runTest {
@@ -384,7 +384,7 @@ class ToolDispatcherTest {
         val sites = d.execute(call("knowledge_search", """{"query":"知乎","kind":"site"}""")).content["matches"]!!.jsonArray
         assertTrue(sites.isNotEmpty() && sites.all { it.jsonObject.s("kind") == "site" })
         assertEquals("invalid_arguments", d.execute(call("knowledge_search", """{"query":"x","kind":"skill"}""")).content.s("error"))
-        val skills = d.execute(call("skill_search", """{"query":"keterampilan"}""")).content["matches"]!!.jsonArray
+        val skills = d.execute(call("skill_search", """{"query":"文档"}""")).content["matches"]!!.jsonArray
         assertTrue(skills.isNotEmpty() && skills.all { it.jsonObject.s("kind") in setOf("skill", "personal") })
         val view = d.execute(call("knowledge_read", """{"name":"app:xianyu"}""")).content
         assertTrue(view["ok"]!!.jsonPrimitive.boolean)
@@ -419,7 +419,7 @@ class ToolDispatcherTest {
         assertEquals("当前 App:com.x\n搜索", e.freshText)
         assertEquals(e.read(ObsKind.Read).distinct(), e.read(ObsKind.Read)) // 同样的读屏只记一次
         assertNull(e.freshImage)
-        assertEquals(listOf("第5步 phone_tap(搜索) berlaku", "第6步 phone_type_text(「天气」) berlaku", "第7步 phone_type_text() layar tidak berubah", "第8步 phone_back() layar tidak berubah"), e.actions)
+        assertEquals(listOf("第5步 phone_tap(搜索) 生效", "第6步 phone_type_text(「天气」) 生效", "第7步 phone_type_text() 画面没变化", "第8步 phone_back() 画面没变化"), e.actions)
         assertNotNull(d.evidence(withImage = true).freshImage)
     }
 

@@ -1,39 +1,39 @@
 ---
 name: documents
-display: Mengolah dokumen PDF
-description: Baca teks PDF per halaman, info dokumen, pecah-gabung file
-aliases: ["baca PDF", "PDF jadi teks", "gabung PDF"]
-terms: ["PDF", "dokumen", "ambil teks", "per halaman", "gabung", "pecah", "hasil pindaian"]
+display: 处理 PDF 文档
+description: 读 PDF 的文字、按页取、看文档信息,拆分合并后把文件交给用户
+aliases: ["读 PDF", "PDF 转文字", "合并 PDF"]
+terms: ["PDF", "文档", "提取文字", "按页", "合并", "拆分", "扫描件"]
 ---
-## Masuk
+## 入口
 
-Periksa dulu di mana dokumennya:
-- Tautan publik di internet: buka dengan `web_navigate`; kalau browser bawaan bisa menampilkannya langsung, cukup baca halamannya.
-- Lampiran yang dikirim pengguna: ada di `/workspace/inbox/`.
-- File yang diunduh dari halaman web: ada di `/workspace/downloads/`, riwayat unduhan bisa dilihat dengan `web_downloads`.
+先看文档在哪:
+- 网上的公开链接:用 `web_navigate` 打开,内置浏览器能直接显示的,读页面就够了。
+- 用户发来的附件:在 `/workspace/inbox/`。
+- 网页上下载的文件:在 `/workspace/downloads/`,可以用 `web_downloads` 查下载记录。
 
-## Langkah
+## 步骤
 
-1. PDF berbasis teks dijalankan dengan `run_bundled_script` memakai `scripts/extract_pdf.py`, isi `source` dengan `skills/documents`, jalur file ditulis relatif terhadap `/workspace`:
-   - Seluruh isi: `args: ["inbox/a.pdf"]`
-   - Halaman tertentu (mulai dari 1, boleh `3`, `1-5`, `1,4,7-9`): `args: ["inbox/a.pdf", "--pages", "1-5"]`
-   - Judul, penulis, jumlah halaman, dan info lain (JSON): `args: ["inbox/a.pdf", "--metadata"]`
-   - Dokumen panjang, simpan dulu sebagai teks: `args: ["inbox/a.pdf", "--out", "a.txt"]`, lalu baca bertahap dengan `read_file`, atau cari kata kunci dengan `search_files`.
-   - Ada sandi: tambahkan `--password` dan sandinya.
-2. Keluaran memulai tiap halaman dengan `--- page N ---`; saat mengutip, tulis nomor halaman mengikuti penanda itu.
-3. Memecah, menggabung, mengambil halaman tertentu dilakukan dengan `run_command` memakai sepotong Python yang memanggil pypdf; file baru diletakkan di bawah `/workspace`.
-4. File yang jadi diserahkan ke pengguna dengan `share_file`.
+1. 文字型 PDF 用 `run_bundled_script` 跑 `scripts/extract_pdf.py`,`source` 填 `skills/documents`,文件路径相对 `/workspace` 写:
+   - 全文:`args: ["inbox/a.pdf"]`
+   - 指定页(从 1 数,可写 `3`、`1-5`、`1,4,7-9`):`args: ["inbox/a.pdf", "--pages", "1-5"]`
+   - 标题、作者、页数等信息(JSON):`args: ["inbox/a.pdf", "--metadata"]`
+   - 长文档先存成文本:`args: ["inbox/a.pdf", "--out", "a.txt"]`,再用 `read_file` 分段读,或用 `search_files` 找关键词。
+   - 有密码的:加 `--password` 和密码。
+2. 输出里每页以 `--- page N ---` 开头,引用时按它写页码。
+3. 拆分、合并、抽页用 `run_command` 写一小段 Python,调用 pypdf;新文件放在 `/workspace` 下。
+4. 做好的文件用 `share_file` 交给用户。
 
-## Tempat yang mudah salah
+## 容易出错的地方
 
-- Skrip keluar dengan kode 3 dan pesan tidak ada teks yang bisa diambil: berarti PDF hasil pindaian berupa gambar; perangkat ini tidak punya pengenalan teks, jadi hanya bisa melihat gambar halaman atau memberi tahu pengguna. Kalau sebagian halaman tidak punya teks, skrip melaporkan halaman-halaman itu secara terpisah.
-- Urutan hasil ekstraksi tabel dan tata letak berkolom sering kacau; sebelum mengutip angka dari tabel, bandingkan dengan halaman aslinya.
-- Rentang halaman yang melebihi jumlah halaman membuat skrip langsung gagal; lihat dulu jumlah halaman dengan `--metadata`.
+- 脚本退出码为 3、提示没有可取的文字,说明是扫描出来的图片型 PDF;本机没有文字识别,只能看页面图片或告诉用户这一点。部分页没有文字时,脚本会单独报出这些页。
+- 表格、多栏排版取出来的顺序常常是乱的,引用表格里的数字前要对照原页。
+- 页码范围超出文档页数时脚本直接报错,先用 `--metadata` 看页数。
 
-## Tanda berhasil (bukti)
+## 怎样算办成(核实证据)
 
-Teks yang diberikan bisa dipetakan ke halaman aslinya di keluaran skrip dan mencantumkan nomor halaman; file yang diserahkan berhasil lewat `share_file`, jumlah halaman dan isinya sesuai harapan (bisa dijalankan lagi `--metadata` pada file baru untuk memastikan jumlah halamannya).
+给出的文字能在脚本输出里对应到原页,并写了页码;交出去的文件 `share_file` 成功,页数和内容与预期一致(可以对新文件再跑一次 `--metadata` 核对页数)。
 
-## Kapan berhenti dan serahkan ke pengguna
+## 什么时候停下交给用户
 
-Kalau dokumen berpassword dan pengguna belum memberinya, atau pengguna yang harus memutuskan halaman mana yang disimpan atau urutan penggabungan, tanyakan dulu ke pengguna.
+文档有密码而用户没给,或者需要用户决定保留哪些页、按什么顺序合并时,先问用户。

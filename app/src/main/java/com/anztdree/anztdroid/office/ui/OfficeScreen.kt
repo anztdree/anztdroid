@@ -57,6 +57,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.anztdree.anztdroid.R
 import com.anztdree.anztdroid.core.agent.TaskState
+import com.anztdree.anztdroid.core.learn.knowledge.FrontMatter
+import com.anztdree.anztdroid.core.learn.skills.PersonalSkill
+import com.anztdree.anztdroid.core.learn.skills.SkillStatus
 import com.anztdree.anztdroid.core.learn.memory.MemoryStore
 import com.anztdree.anztdroid.memory.MemoryRuntime
 import com.anztdree.anztdroid.office.HabitBook
@@ -100,8 +103,9 @@ private fun waitingOnYou(s: TaskState): Boolean =
 
 /**
  * Layar Kantor: ruang kerja asisten yang terlihat hidup (adesan 3D bergaya gim),
- * menampilkan apa yang sedang dia kerjakan saat ini, dan tempat menghafal
- * kebiasaan pemilik (ketik manual atau rekam suara — langsung masuk memori asisten).
+ * menampilkan apa yang sedang dia kerjakan saat ini, pekerjaan yang pernah diajari
+ * (hasil tombol Ajari anztdroid) lengkap dengan pemicu untuk mengulangnya, dan tempat
+ * menghafal kebiasaan pemilik (ketik manual atau rekam suara — langsung masuk memori asisten).
  */
 @Composable
 fun OfficeScreen(
@@ -110,12 +114,22 @@ fun OfficeScreen(
     memory: MemoryRuntime,
     onBack: () -> Unit,
     onOpenConversation: (String) -> Unit,
+    onRunSkill: (PersonalSkill) -> Unit,
 ) {
     val context = LocalContext.current
     val styleStore = remember(context) { OfficeStyleStore.get(context) }
     val style by styleStore.style.collectAsState()
     val identity = rememberChatIdentity()
     val runList by runs.collectAsState()
+    val taught by produceState<List<PersonalSkill>>(emptyList(), memory) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                memory.skills().list()
+                    .filter { it.status == SkillStatus.active || it.status == SkillStatus.trial }
+                    .sortedByDescending { it.createdAt }
+            }.getOrDefault(emptyList())
+        }
+    }
     var showSheet by remember { mutableStateOf(false) }
 
     PlainListTheme {
@@ -150,6 +164,23 @@ fun OfficeScreen(
                 } else {
                     items(runList, key = { it.conversationId }) { run ->
                         WorkCard(run, onOpenConversation)
+                    }
+                }
+                item("taught-header") {
+                    Column(Modifier.padding(top = 6.dp)) {
+                        SectionHeader(stringResource(R.string.office_section_taught))
+                        Text(
+                            stringResource(R.string.office_taught_hint),
+                            Modifier.padding(horizontal = 2.dp, vertical = 3.dp),
+                            style = AnztdroidType.Hint, color = AnztdroidTheme.colors.ink3,
+                        )
+                    }
+                }
+                if (taught.isEmpty()) {
+                    item("taught-empty") { TaughtEmpty() }
+                } else {
+                    items(taught, key = { "taught-" + it.name }) { skill ->
+                        TaughtCard(skill, onRunSkill)
                     }
                 }
                 item("habit-header") {
@@ -310,6 +341,49 @@ private fun WorkCard(run: TaskRun, onOpenConversation: (String) -> Unit) {
                 kind = ButtonKind.Tonal, size = ButtonSize.Medium,
             )
         }
+    }
+}
+
+/** Kartu pekerjaan hasil tombol Ajari anztdroid: pemicu ulang satu ketukan. */
+@Composable
+private fun TaughtCard(skill: PersonalSkill, onRun: (PersonalSkill) -> Unit) {
+    val c = AnztdroidTheme.colors
+    val (display, description) = remember(skill.markdown) {
+        val meta = FrontMatter.parse(skill.markdown).first
+        val shown = (meta["display"] as? String)?.takeIf { it.isNotBlank() } ?: skill.name
+        val described = (meta["description"] as? String)?.takeIf { it.isNotBlank() } ?: ""
+        shown to described
+    }
+    Column(
+        Modifier.fillMaxWidth().clip(AnztdroidShapes.Card).background(c.fill).padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            display, Modifier.fillMaxWidth(),
+            style = AnztdroidType.BodyStrong, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
+        if (description.isNotBlank()) {
+            Text(description, style = AnztdroidType.Body, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+            AnztdroidButton(
+                stringResource(R.string.office_taught_run),
+                { onRun(skill) },
+                kind = ButtonKind.Primary, size = ButtonSize.Medium,
+                modifier = Modifier.testTag("office-taught-run"),
+            )
+        }
+    }
+}
+
+@Composable
+private fun TaughtEmpty() {
+    val c = AnztdroidTheme.colors
+    Column(
+        Modifier.fillMaxWidth().clip(AnztdroidShapes.Card).background(c.fill).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(stringResource(R.string.office_taught_empty), style = AnztdroidType.Body, color = c.ink)
     }
 }
 
