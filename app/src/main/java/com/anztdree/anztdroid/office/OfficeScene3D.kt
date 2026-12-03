@@ -51,7 +51,10 @@ enum class OfficeMood { Working, Waiting, Idle }
  * KUALITAS GAMBAR FULL HD: tone mapping ACES ala sinematik, bloom untuk cahaya
  * lampu, MSAA 4x + FXAA, SSAO (bayangan kontak), dithering temporal — di atas
  * geometri mulus (bola/silinder) sehingga tidak tampak "3D pixel".
- * Kamera bisa diputar dengan geser jari untuk melihat seluruh kantor.
+ * KAMERA FULL PAGE: jarak kamera dihitung ulang dari rasio layar agar KANTOR UTUH
+ * (13.0 x 10.0 m) memenuhi tampilan — layar tegak: lebar kantor melebar sampai
+ * tepi layar; layar mendatar: kedalaman + tinggi kantor memenuhi layar. Kamera
+ * bisa diputar dengan geser jari untuk melihat seluruh kantor.
  * Warna ruangan dan karakter mengikuti OfficeStyle; warna diganti langsung di
  * material model (nama material dipertahankan oleh pemuat glTF).
  */
@@ -165,7 +168,13 @@ private object Office3D {
     const val CLIP_IDLE = 1
     private const val CLIP_WALK_S = 11.6f
     private const val CLIP_IDLE_S = 4.4f
-    private const val RADIUS = 10.5
+    // Ukuran kantor (dinding X ±6.5, Z ±5.0, tinggi 3.6) + margin kecil.
+    private const val ROOM_HALF_W = 7.0
+    private const val ROOM_HALF_D = 5.6
+    private const val ROOM_H = 3.6
+    private const val FOV_DEG = 68.0
+    private const val DIST_MIN = 6.0
+    private const val DIST_MAX = 26.0
     private const val PITCH_MIN = 0.30
     private const val PITCH_MAX = 1.15
     private const val YAW_MIN = -1.30
@@ -194,6 +203,7 @@ private object Office3D {
     private var pitch = 0.52
     private var viewportWidth = 1
     private var viewportHeight = 1
+    private var cameraDist = 14.0
     private var lastStyle: OfficeStyle = OfficeStyle()
     private var lastMood: OfficeMood = OfficeMood.Idle
 
@@ -413,18 +423,20 @@ private object Office3D {
         if (viewportWidth > 1 && viewportHeight > 1) {
             v.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
             val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
-            // FOV vertikal dihitung supaya LEBAR kantor muat di layar (potret maupun lanskap).
-            val vDeg = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(26.0)) / aspect))
-                .coerceIn(45.0, 100.0)
-            cam.setProjection(vDeg, aspect, 0.08, 60.0, Camera.Fov.VERTICAL)
+            val t = Math.tan(Math.toRadians(FOV_DEG / 2.0))
+            // Rentang vertikal yang harus muat: jejak kedalaman kantor (miring sesuai
+            // pitch) + tinggi ruangan — sehingga kantor UTUH terlihat di layar penuh.
+            val vertExtent = ROOM_HALF_D * 2.0 * sin(pitch) + ROOM_H * cos(pitch)
+            cameraDist = maxOf(ROOM_HALF_W / (t * aspect), vertExtent / (2.0 * t)).coerceIn(DIST_MIN, DIST_MAX)
+            cam.setProjection(FOV_DEG, aspect, 0.1, 150.0, Camera.Fov.VERTICAL)
         }
         val cx = 0.0
         val cy = 1.05
         val cz = -0.20
         val cp = cos(pitch)
-        val ex = cx + RADIUS * sin(yaw) * cp
-        val ey = cy + RADIUS * sin(pitch)
-        val ez = cz + RADIUS * cos(yaw) * cp
+        val ex = cx + cameraDist * sin(yaw) * cp
+        val ey = cy + cameraDist * sin(pitch)
+        val ez = cz + cameraDist * cos(yaw) * cp
         cam.lookAt(ex, ey, ez, cx, cy, cz, 0.0, 1.0, 0.0)
     }
 }
