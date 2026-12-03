@@ -38,14 +38,29 @@ jobs:
 
       - name: Terima lisensi Android SDK
         run: |
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || echo "lisensi: sudah diterima sebelumnya"
 
+      # P79: JANGAN mask kegagalan instalasi SDK lagi — sebelumnya '|| true' membuat
+      # platform android-36 bisa hilang diam-diam lalu :app:assembleRelease mati 61
+      # detik di fase konfigurasi tanpa pesan Kotlin. ls di akhir membuktikan platform
+      # benar-benar ada sebelum Gradle jalan.
       - name: Pasang komponen SDK yang dibutuhkan (compileSdk 36)
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0" "platform-tools" > /dev/null 2>&1 || true
+          set -e
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "platforms;android-36" "platforms;android-35" "build-tools;36.0.0" "build-tools;35.0.0" "platform-tools"
+          ls "$ANDROID_HOME/platforms"
+          ls "$ANDROID_HOME/build-tools"
 
+      # P79: cache Gradle DINONAKTIFKAN — run merah cepat (P76/P76b/P78 mati ~61 dtk
+      # pada :app:assembleRelease sebelum kompilasi Kotlin, sedangkan P75 hijau 6m27s)
+      # menunjukkan indikasi cache yang disimpan run gagal membuat resolusi dependensi
+      # mati cepat. Tanpa cache, dependensi diunduh segar tiap build (lebih lambat
+      # beberapa menit tapi deterministik); kode P77/P78 sudah terbukti kompil + kemas
+      # saat direproduksi lokal dengan SDK utuh.
       - name: Setup Gradle (cache)
         uses: gradle/actions/setup-gradle@v4
+        with:
+          cache: false
 
       - name: Uji modul inti sebelum kemas (regresi tidak boleh lolos diam-diam)
         run: |
