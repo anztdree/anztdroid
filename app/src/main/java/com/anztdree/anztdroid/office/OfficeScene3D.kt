@@ -40,13 +40,17 @@ enum class OfficeMood { Working, Waiting, Idle }
  * Adegan Kantor 3D ELEGAN (GPU, Filament) — direka ulang dari referensi interior
  * eksekutif mewah: lantai marmer dengan permadani hijau tua bersalu emas, dinding
  * krem dengan wainscoting walnut + garis emas, jendela tinggi berkusen kuningan
- * dengan siluet gedung kota, TIGA lampu gantung bola kuningan, pita cove emas
- * mengelilingi plafon, rak buku walnut penuh lampu hangat, sudut kopi, tanaman
- * besar berepot kuningan, lukisan abstrak, papan tulis, dan jam dinding.
- * TIM LENGKAP: karakter "Kita" BERBADAN UTUH berjalan mengelilingi kantor saat
- * diberi tugas (kaki melangkah, tangan berayun, badan naik-turun) lalu berdiri
- * rileks di meja eksekutifnya, ditambah 8 REKAN KARYAWAN yang duduk mengetik
- * di dua baris meja (tiga variasi ritme ketik supaya kantor terasa hidup).
+ * dengan siluet gedung kota + tirai krem, TIGA lampu gantung bola, pita cove emas
+ * mengelilingi plafon, rak buku walnut penuh buku + LED hangat, sudut kopi,
+ * tanaman besar berepot kuningan, meja samping, lukisan abstrak, papan tulis,
+ * jam dinding, dan pintu walnut.
+ * SATU-SATUNYA KARYAWAN: "Kita" (badan utuh MULUS — kepala bola, sendi bola,
+ * lengan/tungkai silinder — BUKAN voxel kotak) berjalan mengelilingi kantor saat
+ * diberi tugas lalu berdiri rileks di samping meja eksekutifnya. Sesuai kenyataan:
+ * di chat hanya ada SATU agen, jadi kantor ini hanya diisi SATU karyawan.
+ * KUALITAS GAMBAR FULL HD: tone mapping ACES ala sinematik, bloom untuk cahaya
+ * lampu, MSAA 4x + FXAA, SSAO (bayangan kontak), dithering temporal — di atas
+ * geometri mulus (bola/silinder) sehingga tidak tampak "3D pixel".
  * Kamera bisa diputar dengan geser jari untuk melihat seluruh kantor.
  * Warna ruangan dan karakter mengikuti OfficeStyle; warna diganti langsung di
  * material model (nama material dipertahankan oleh pemuat glTF).
@@ -159,10 +163,8 @@ class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder
 private object Office3D {
     const val CLIP_WALK = 0
     const val CLIP_IDLE = 1
-    const val CLIP_KETIK = 2
     private const val CLIP_WALK_S = 11.6f
     private const val CLIP_IDLE_S = 4.4f
-    private const val CLIP_KETIK_S = 2.4f
     private const val RADIUS = 10.5
     private const val PITCH_MIN = 0.30
     private const val PITCH_MAX = 1.15
@@ -209,20 +211,31 @@ private object Office3D {
         camera = cam
         view?.scene = scene
         view?.camera = cam
-        // API Filament 1.81: enum bernama AntiAliasing (huruf A besar di "Aliasing").
+        // KUALITAS FULL HD (API Filament 1.75.1, semua sudah diverifikasi di AAR):
+        // enum bernama AntiAliasing (huruf A besar di "Aliasing").
         view?.antiAliasing = FilamentView.AntiAliasing.FXAA
+        view?.setSampleCount(4)                                 // MSAA 4x: tepi halus
+        view?.setDithering(FilamentView.Dithering.TEMPORAL)     // gradasi mulus
+        view?.setToneMapping(FilamentView.ToneMapping.ACES)     // warna sinematik
+        view?.setAmbientOcclusion(FilamentView.AmbientOcclusion.SSAO) // kontak bayangan
+        val bloom = FilamentView.BloomOptions()                 // pendar lampu elegan
+        bloom.enabled = true
+        bloom.strength = 0.30f
+        bloom.threshold = 0.80f
+        bloom.quality = FilamentView.QualityLevel.MEDIUM
+        view?.setBloomOptions(bloom)
 
-        // Cahaya matahari hangat dari arah jendela + cahaya sekitar lembut
+        // Cahaya matahari hangat masuk dari arah jendela + cahaya sekitar lembut
         sunEntity = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.SUN)
             .color(1.0f, 0.95f, 0.85f)
-            .intensity(22_000f)
-            .direction(-0.35f, -1.00f, 0.25f)
+            .intensity(24_000f)
+            .direction(0.30f, -1.00f, 0.55f)
             .castShadows(true)
             .build(eng, sunEntity)
         scene?.addEntity(sunEntity)
         val sh = FloatArray(27)
-        sh[0] = 1.00f; sh[1] = 1.02f; sh[2] = 1.10f // L0: sekitar netral kebiruan
+        sh[0] = 1.06f; sh[1] = 1.00f; sh[2] = 0.92f // sekitar hangat elegan
         indirect = IndirectLight.Builder().irradiance(3, sh).build(eng)
         scene?.indirectLight = indirect
 
@@ -242,6 +255,34 @@ private object Office3D {
         instance = inst
         animator = inst.animator
         scene?.addEntities(asset.entities)
+
+        // Plafon/kaca/kota/tirai tidak boleh memblokir matahari (ruangan tetap
+        // terang dengan bayangan lembut dari perabot dan Kita).
+        val rm = eng.renderableManager
+        for (nm in arrayOf("Plafon", "Jendela", "Kota", "Tirai")) {
+            val e = asset.getFirstEntityByName(nm)
+            if (e != 0) rm.setCastShadows(e, false)
+        }
+
+        // Empat lampu titik hangat: tiga bola gantung + rak buku — kantor terasa
+        // hidup dan mewah juga saat mode malam.
+        val lampSpots = arrayOf(
+            floatArrayOf(-1.6f, 2.30f, -0.4f),
+            floatArrayOf(0.0f, 2.30f, -0.4f),
+            floatArrayOf(1.6f, 2.30f, -0.4f),
+            floatArrayOf(-3.85f, 1.85f, 0.2f),
+        )
+        for (p in lampSpots) {
+            val e = EntityManager.get().create()
+            LightManager.Builder(LightManager.Type.POINT)
+                .color(1.0f, 0.72f, 0.42f)
+                .intensity(2_200f)
+                .position(p[0], p[1], p[2])
+                .falloff(7.0f)
+                .castShadows(false)
+                .build(eng, e)
+            scene?.addEntity(e)
+        }
 
         ready = true
         applyStyle(lastStyle)
@@ -281,7 +322,6 @@ private object Office3D {
             // Mode gerak minim: pose netral di meja, bukan di tengah lintasan.
             val t = if (clip == CLIP_WALK) 0f else 0.5f
             animator?.applyAnimation(clip, t)
-            animator?.applyAnimation(CLIP_KETIK, 0f)
             animator?.updateBoneMatrices()
         }
     }
@@ -352,12 +392,9 @@ private object Office3D {
         if (reduceMotion) {
             val t = if (clip == CLIP_WALK) 0f else 0.5f
             animator?.applyAnimation(clip, t)
-            animator?.applyAnimation(CLIP_KETIK, 0f)
         } else {
             val t = if (clip == CLIP_WALK) animTime % CLIP_WALK_S else animTime % CLIP_IDLE_S
             animator?.applyAnimation(clip, t)
-            // Rekan di meja lain tetap mengetik pelan supaya kantor terasa hidup.
-            animator?.applyAnimation(CLIP_KETIK, animTime % CLIP_KETIK_S)
         }
         animator?.updateBoneMatrices()
         updateCamera(cam, v)
