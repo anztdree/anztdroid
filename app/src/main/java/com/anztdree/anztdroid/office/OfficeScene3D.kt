@@ -217,7 +217,12 @@ private object Office3D {
         view?.setSampleCount(4)                                 // MSAA 4x: tepi halus
         view?.setDithering(FilamentView.Dithering.TEMPORAL)     // gradasi mulus
         view?.setToneMapping(FilamentView.ToneMapping.ACES)     // warna sinematik
-        view?.setAmbientOcclusion(FilamentView.AmbientOcclusion.SSAO) // kontak bayangan
+        // API 1.75.1: tidak ada setAmbientOcclusion(enum) — pakai
+        // setAmbientOcclusionOptions (verifikasi AAR: hanya nama 26 huruf ada).
+        val ao = FilamentView.AmbientOcclusionOptions()          // kontak bayangan
+        ao.enabled = true
+        ao.radius = 0.35f
+        view?.setAmbientOcclusionOptions(ao)
         val bloom = FilamentView.BloomOptions()                 // pendar lampu elegan
         bloom.enabled = true
         bloom.strength = 0.30f
