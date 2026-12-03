@@ -26,6 +26,7 @@ import com.google.android.filament.gltfio.Animator
 import com.google.android.filament.gltfio.AssetLoader
 import com.google.android.filament.gltfio.FilamentInstance
 import com.google.android.filament.gltfio.Gltfio
+import com.google.android.filament.gltfio.ResourceLoader
 import com.google.android.filament.gltfio.UbershaderProvider
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -163,6 +164,7 @@ private object Office3D {
     private var view: FilamentView? = null
     private var camera: Camera? = null
     private var assetLoader: AssetLoader? = null
+    private var resourceLoader: ResourceLoader? = null
     private var instance: FilamentInstance? = null
     private var animator: Animator? = null
     private var skybox: Skybox? = null
@@ -190,11 +192,13 @@ private object Office3D {
         renderer = eng.createRenderer()
         scene = eng.createScene()
         view = eng.createView()
-        val cam = eng.createCamera()
+        // API Filament 1.81: createCamera wajib membawa entity (tidak ada overload tanpa arg).
+        val cam = eng.createCamera(EntityManager.get().create())
         camera = cam
         view?.scene = scene
         view?.camera = cam
-        view?.antialiasing = FilamentView.Antialiasing.FXAA
+        // API Filament 1.81: enum bernama AntiAliasing (huruf A besar di "Aliasing").
+        view?.antiAliasing = FilamentView.AntiAliasing.FXAA
 
         // Cahaya matahari lembut + cahaya sekitar biru khas tema
         sunEntity = EntityManager.get().create()
@@ -215,10 +219,15 @@ private object Office3D {
         byteBuffer.put(buffer)
         byteBuffer.position(0)
         assetLoader = AssetLoader(eng, UbershaderProvider(eng), EntityManager.get())
-        val inst = assetLoader!!.createInstance(byteBuffer)
+        // API gltfio 1.81: muat aset lewat createAsset + ResourceLoader (createInstance(Buffer)
+        // tidak ada; tanpa ResourceLoader data vertex/tekstur tidak masuk sehingga model kosong).
+        resourceLoader = ResourceLoader(eng)
+        val asset = assetLoader!!.createAsset(byteBuffer)
+        resourceLoader!!.loadResources(asset)
+        val inst = asset.instance
         instance = inst
         animator = inst.animator
-        scene?.addEntities(inst.entities)
+        scene?.addEntities(asset.entities)
 
         ready = true
         applyStyle(lastStyle)
