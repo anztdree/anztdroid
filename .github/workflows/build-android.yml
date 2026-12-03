@@ -86,23 +86,28 @@ jobs:
           fi
           exit $STATUS
 
-      # P81: jika build gagal, simpan ekor log ke repo (docs/ di luar filter paths,
-      # jadi tidak memicu run baru) supaya penyebab kegagalan bisa dibaca langsung
-      # dari raw.githubusercontent.com tanpa API GitHub.
+      # P82: jika build gagal — (a) simpan ekor log ke docs/ci-last-failure.txt
+      # (*.log diabaikan .gitignore, pakai .txt + add -f) dan commit ke repo agar
+      # bisa dibaca dari raw.githubusercontent.com; (b) emitasikan baris penting
+      # sebagai ::error:: annotation yang tampak di halaman run TANPA login.
+      # set +e + exit 0 supaya langkah ini sendiri selalu hijau.
       - name: Simpan ekor log kegagalan ke repo
         if: failure()
         run: |
-          mkdir -p docs
+          set +e
           if [ -f /tmp/build.log ]; then
-            tail -240 /tmp/build.log > docs/ci-last-failure.log
+            mkdir -p docs
+            tail -260 /tmp/build.log > docs/ci-last-failure.txt
+            git config user.name "anztdroid-ci"
+            git config user.email "anztdroid-ci@users.noreply.github.com"
+            git add -f docs/ci-last-failure.txt
+            git commit -m "ci-log: ekor log kegagalan build (${GITHUB_SHA::7})"
+            git push origin HEAD:main
+            grep -nE "FAILURE:|What went wrong|Caused by|error:|Error:|Exception|FAILED" /tmp/build.log | tail -10 | while IFS= read -r l; do echo "::error::${l:0:400}"; done
           else
-            echo "log tidak tersedia" > docs/ci-last-failure.log
+            echo "::error::/tmp/build.log tidak ada — build gagal sebelum tee"
           fi
-          git config user.name "anztdroid-ci"
-          git config user.email "anztdroid-ci@users.noreply.github.com"
-          git add docs/ci-last-failure.log
-          git commit -m "ci-log: ekor log kegagalan build (${GITHUB_SHA::7})" || echo "tidak ada perubahan"
-          git push origin HEAD:main || echo "push log gagal"
+          exit 0
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
