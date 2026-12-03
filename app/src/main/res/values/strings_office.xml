@@ -1,12 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="office_title">Kantor</string>
-    <string name="office_back">Kembali</string>
     <string name="office_subtitle">Ruang kerja asisten Anda</string>
 
     <string name="office_status_working">Sedang bekerja</string>
     <string name="office_status_waiting">Menunggu izin Anda</string>
-    <string name="office_status_idle">Sedang ngopi santai</string>
     <string name="office_status_idle_hint">Suruh dia lewat obrolan, kerjaannya langsung terlihat di sini.</string>
 
     <string name="office_section_work">Yang sedang dikerjakan</string>
@@ -20,41 +18,4 @@
     <string name="office_taught_empty">Belum ada pekerjaan yang diajari. Ajar dia lewat tombol “Ajari anztdroid” di laci samping atau tombol +.</string>
     <string name="office_taught_run">Jalankan</string>
     <string name="office_run_request">kerjakan sekarang seperti yang diajari.</string>
-
-    <string name="office_section_habit">Kebiasaan saya</string>
-    <string name="office_habit_hint">Tulis atau rekam kebiasaan Anda — asisten akan menghafalnya dan memakainya setiap kali bicara dengan Anda.</string>
-    <string name="office_habit_field_hint">Contoh: saya selalu minta ringkasan singkat</string>
-    <string name="office_habit_add">Hafalkan</string>
-    <string name="office_habit_record">Rekam suara</string>
-    <string name="office_habit_recording">Merekam\u2026 bicara sekarang</string>
-    <string name="office_habit_empty">Belum ada kebiasaan yang dihafal.</string>
-    <string name="office_habit_added">Kebiasaan dihafal</string>
-    <string name="office_habit_forgot">Kebiasaan dilupakan</string>
-    <string name="office_habit_delete">Lupakan kebiasaan ini</string>
-    <string name="office_habit_empty_input">Tulis dulu kebiasaannya.</string>
-    <string name="office_habit_rejected">Gagal dihafal: %1$s</string>
-
-    <string name="office_mic_need_permission">Izin mikrofon dibutuhkan untuk merekam</string>
-    <string name="office_mic_off">Pengenalan suara dimatikan di pengaturan suara</string>
-    <string name="office_mic_unavailable">Pengenalan suara tidak tersedia, tulis manual saja</string>
-    <string name="office_mic_busy">Pengenalan suara sedang dipakai, coba lagi sebentar</string>
-    <string name="office_mic_failed">Gagal mengenali suara, coba lagi</string>
-
-    <string name="office_customize">Ubah kantor</string>
-    <string name="office_customize_room">Ruangan</string>
-    <string name="office_customize_wall">Dinding</string>
-    <string name="office_customize_floor">Lantai</string>
-    <string name="office_customize_desk">Meja</string>
-    <string name="office_customize_glow">Cahaya lampu &amp; layar</string>
-    <string name="office_customize_character">Karakter</string>
-    <string name="office_customize_skin">Kulit</string>
-    <string name="office_customize_hair">Rambut</string>
-    <string name="office_customize_shirt">Baju</string>
-    <string name="office_customize_pants">Celana</string>
-    <string name="office_customize_time">Waktu</string>
-    <string name="office_customize_day">Siang</string>
-    <string name="office_customize_night">Malam</string>
-    <string name="office_customize_plant">Tanaman</string>
-    <string name="office_customize_poster">Poster</string>
-    <string name="office_customize_done">Selesai</string>
 </resources>

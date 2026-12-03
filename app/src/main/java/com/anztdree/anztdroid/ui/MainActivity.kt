@@ -956,7 +956,6 @@ private fun AnztdroidRoot(
         })
         Route.Office -> com.anztdree.anztdroid.office.ui.OfficeScreen(
             runs = app.taskState.runs,
-            voice = app.voice,
             memory = app.memory,
             onBack = back,
             onOpenConversation = {
