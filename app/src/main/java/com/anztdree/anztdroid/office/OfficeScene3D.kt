@@ -37,12 +37,16 @@ import kotlin.math.sin
 enum class OfficeMood { Working, Waiting, Idle }
 
 /**
- * Adegan Kantor 3D penuh (GPU, Filament): ruangan berjendela lebar, empat meja kerja
- * bermonitor, meja rapat berkarpit, papan tulis, rak buku, tanaman, jam dinding, dan
- * lampu plafon — dengan karakter "Kita" BERBADAN UTUH yang benar-benar BERJALAN
- * mengelilingi kantor saat diberi tugas (kaki melangkah, tangan berayun, badan
- * naik-turun), lalu berdiri rileks bernapas di mejanya saat senggang/menunggu.
- * Rekan di meja lain tetap mengetik pelan supaya kantor terasa hidup.
+ * Adegan Kantor 3D ELEGAN (GPU, Filament) — direka ulang dari referensi interior
+ * eksekutif mewah: lantai marmer dengan permadani hijau tua bersalu emas, dinding
+ * krem dengan wainscoting walnut + garis emas, jendela tinggi berkusen kuningan
+ * dengan siluet gedung kota, TIGA lampu gantung bola kuningan, pita cove emas
+ * mengelilingi plafon, rak buku walnut penuh lampu hangat, sudut kopi, tanaman
+ * besar berepot kuningan, lukisan abstrak, papan tulis, dan jam dinding.
+ * TIM LENGKAP: karakter "Kita" BERBADAN UTUH berjalan mengelilingi kantor saat
+ * diberi tugas (kaki melangkah, tangan berayun, badan naik-turun) lalu berdiri
+ * rileks di meja eksekutifnya, ditambah 8 REKAN KARYAWAN yang duduk mengetik
+ * di dua baris meja (tiga variasi ritme ketik supaya kantor terasa hidup).
  * Kamera bisa diputar dengan geser jari untuk melihat seluruh kantor.
  * Warna ruangan dan karakter mengikuti OfficeStyle; warna diganti langsung di
  * material model (nama material dipertahankan oleh pemuat glTF).
@@ -159,11 +163,11 @@ private object Office3D {
     private const val CLIP_WALK_S = 11.6f
     private const val CLIP_IDLE_S = 4.4f
     private const val CLIP_KETIK_S = 2.4f
-    private const val RADIUS = 7.6
-    private const val PITCH_MIN = 0.22
-    private const val PITCH_MAX = 1.25
-    private const val YAW_MIN = -1.15
-    private const val YAW_MAX = 1.15
+    private const val RADIUS = 10.5
+    private const val PITCH_MIN = 0.30
+    private const val PITCH_MAX = 1.15
+    private const val YAW_MIN = -1.30
+    private const val YAW_MAX = 1.30
 
     private var ready = false
     private var engine: Engine? = null
@@ -208,12 +212,12 @@ private object Office3D {
         // API Filament 1.81: enum bernama AntiAliasing (huruf A besar di "Aliasing").
         view?.antiAliasing = FilamentView.AntiAliasing.FXAA
 
-        // Cahaya matahari lembut + cahaya sekitar hangat
+        // Cahaya matahari hangat dari arah jendela + cahaya sekitar lembut
         sunEntity = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.SUN)
-            .color(1.0f, 0.97f, 0.90f)
-            .intensity(32_000f)
-            .direction(0.30f, -1.00f, 0.25f)
+            .color(1.0f, 0.95f, 0.85f)
+            .intensity(22_000f)
+            .direction(-0.35f, -1.00f, 0.25f)
             .castShadows(true)
             .build(eng, sunEntity)
         scene?.addEntity(sunEntity)
@@ -368,13 +372,13 @@ private object Office3D {
             v.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
             val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
             // FOV vertikal dihitung supaya LEBAR kantor muat di layar (potret maupun lanskap).
-            val vDeg = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(23.0)) / aspect))
+            val vDeg = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(26.0)) / aspect))
                 .coerceIn(45.0, 100.0)
             cam.setProjection(vDeg, aspect, 0.08, 60.0, Camera.Fov.VERTICAL)
         }
         val cx = 0.0
-        val cy = 0.90
-        val cz = -0.30
+        val cy = 1.05
+        val cz = -0.20
         val cp = cos(pitch)
         val ex = cx + RADIUS * sin(yaw) * cp
         val ey = cy + RADIUS * sin(pitch)
