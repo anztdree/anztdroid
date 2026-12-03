@@ -67,7 +67,6 @@ import com.anztdree.anztdroid.chat.CurrentChat
 import com.anztdree.anztdroid.chat.SharedDraft
 import com.anztdree.anztdroid.chat.SharedDraftImporter
 import com.anztdree.anztdroid.task.ConfirmationNotifier
-import com.anztdree.anztdroid.core.learn.knowledge.FrontMatter
 import com.anztdree.anztdroid.core.learn.knowledge.GuideCatalog
 import com.anztdree.anztdroid.core.device.shell.BuiltinShellStatus
 import com.anztdree.anztdroid.i18n.AppLanguage
@@ -962,15 +961,17 @@ private fun AnztdroidRoot(
                 app.chat.openConversation(it)
                 nav.reset()
             },
-            // Pemicu ulang pekerjaan yang diajari: satu ketukan di Kartu meluncurkan tugas
-            // dengan direktif skill yang sama dengan pola tombol + di obrolan.
+            // Pemicu ulang pekerjaan yang diajari: satu ketukan di Kartu meluncurkan tugas.
+            // Nama skill (slug) yang diberikan ke agent HARUS sama dengan nama di katalog skill
+            // yang dibaca agent (skill_read meresolusi berdasarkan nama, bukan display) —
+            // memakai display membuat agent gagal "skill_not_found" saat mengulang.
+            // Isi lengkap skill ikut sebagai brief (catatan meja) sehingga agent tidak
+            // bergantung pada sinkronisasi katalog untuk memulai.
             // Pekerjaan yang persis sama dan masih berjalan/antre tidak diluncurkan ganda.
             onRunSkill = { skill ->
-                val meta = FrontMatter.parse(skill.markdown).first
-                val display = (meta["display"] as? String)?.takeIf { it.isNotBlank() } ?: skill.name
-                val directive = context.getString(R.string.plus_skill_directive, display) + context.getString(R.string.office_run_request)
+                val directive = context.getString(R.string.plus_skill_directive, skill.name) + context.getString(R.string.office_run_request)
                 if (app.taskState.runs.value.none { it.goal == directive }) {
-                    TaskService.start(context.applicationContext, directive)
+                    TaskService.start(context.applicationContext, directive, brief = skill.markdown)
                 }
             },
         )

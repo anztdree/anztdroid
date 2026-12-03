@@ -1,0 +1,346 @@
+package com.anztdree.anztdroid.office
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.view.Choreographer
+import android.view.MotionEvent
+import android.view.SurfaceHolder
+import android.view.SurfaceView
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.viewinterop.AndroidView
+import com.google.android.filament.Camera
+import com.google.android.filament.Engine
+import com.google.android.filament.EntityManager
+import com.google.android.filament.Filament
+import com.google.android.filament.IndirectLight
+import com.google.android.filament.LightManager
+import com.google.android.filament.MaterialInstance
+import com.google.android.filament.Renderer
+import com.google.android.filament.Scene
+import com.google.android.filament.Skybox
+import com.google.android.filament.SwapChain
+import com.google.android.filament.View as FilamentView
+import com.google.android.filament.Viewport
+import com.google.android.filament.gltfio.Animator
+import com.google.android.filament.gltfio.AssetLoader
+import com.google.android.filament.gltfio.FilamentInstance
+import com.google.android.filament.gltfio.Gltfio
+import com.google.android.filament.gltfio.UbershaderProvider
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.math.cos
+import kotlin.math.sin
+
+/** Kondisi kerja asisten yang tercermin di adegan 3D. */
+enum class OfficeMood { Working, Waiting, Idle }
+
+/**
+ * Adegan Kantor 3D penuh (GPU, Filament): ruangan, meja, monitor menyala, dan karakter
+ * yang BENAR-BENAR bergerak — mengetik saat diberi tugas, bernapas rileks saat senggang
+ * (animasi kerangka dari model glb). Kamera 3D bisa diputar dengan geser jari.
+ * Warna ruangan dan karakter mengikuti OfficeStyle; warna diganti langsung di
+ * material model (nama material dipertahankan oleh pemuat glTF).
+ */
+@Composable
+fun OfficeScene3D(
+    style: OfficeStyle,
+    working: Boolean,
+    waiting: Boolean,
+    reduceMotion: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val mood = when {
+        working -> OfficeMood.Working
+        waiting -> OfficeMood.Waiting
+        else -> OfficeMood.Idle
+    }
+    AndroidView(
+        modifier = modifier,
+        factory = { context -> OfficeFilamentView(context) },
+        update = { view ->
+            view.mood = mood
+            view.reduceMotion = reduceMotion
+            view.style = style
+        },
+        onRelease = { view -> view.stopLoop() },
+    )
+}
+
+@SuppressLint("ClickableViewAccessibility")
+class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
+
+    var mood: OfficeMood = OfficeMood.Idle
+        set(value) {
+            field = value
+            Office3D.setMood(value)
+        }
+    var reduceMotion: Boolean = false
+        set(value) {
+            field = value
+            Office3D.setReduceMotion(value)
+        }
+    var style: OfficeStyle = OfficeStyle()
+        set(value) {
+            field = value
+            Office3D.applyStyle(value)
+        }
+
+    private var lastTouchX = 0f
+    private var lastTouchY = 0f
+    private var dragging = false
+
+    init {
+        holder.addCallback(this)
+        Office3D.ensure(context)
+        setOnTouchListener { _, event ->
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastTouchX = event.x; lastTouchY = event.y; dragging = true; true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    if (dragging) {
+                        Office3D.orbit((event.x - lastTouchX) / width * 2.2f, (event.y - lastTouchY) / height * 1.4f)
+                        lastTouchX = event.x; lastTouchY = event.y
+                    }
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    dragging = false; true
+                }
+                else -> false
+            }
+        }
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        Office3D.applyStyle(style)
+        Office3D.setMood(mood)
+    }
+
+    override fun surfaceCreated(holder: SurfaceHolder) {
+        Office3D.attachSurface(holder)
+        Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+
+    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+        Office3D.resize(width, height)
+    }
+
+    override fun surfaceDestroyed(holder: SurfaceHolder) {
+        Choreographer.getInstance().removeFrameCallback(frameCallback)
+        Office3D.detachSurface()
+    }
+
+    private val frameCallback = Choreographer.FrameCallback { frameTimeNanos ->
+        if (!isAttachedToWindow) return@FrameCallback
+        Office3D.render(frameTimeNanos)
+        Choreographer.getInstance().postFrameCallback(frameCallback)
+    }
+}
+
+/**
+ * Rumah tunggal (process-wide) untuk mesin Filament beserta adegan kantor — dibuat
+ * sekali dan dipakai ulang setiap layar Kantor dibuka; hanya SwapChain yang ikut
+ * siklus hidup Surface. Semua akses dari UI thread (Choreographer) sehingga aman.
+ */
+private object Office3D {
+    const val CLIP_TYPING = 0
+    const val CLIP_IDLE = 1
+    private const val CLIP_TYPING_S = 2.0f
+    private const val CLIP_IDLE_S = 4.0f
+    private const val RADIUS = 2.35
+    private const val PITCH_MIN = 0.12
+    private const val PITCH_MAX = 0.85
+    private const val YAW_MIN = -0.9
+    private const val YAW_MAX = 1.5
+
+    private var ready = false
+    private var engine: Engine? = null
+    private var renderer: Renderer? = null
+    private var scene: Scene? = null
+    private var view: FilamentView? = null
+    private var camera: Camera? = null
+    private var assetLoader: AssetLoader? = null
+    private var instance: FilamentInstance? = null
+    private var animator: Animator? = null
+    private var skybox: Skybox? = null
+    private var indirect: IndirectLight? = null
+    private var sunEntity = 0
+
+    private var swapChain: SwapChain? = null
+    private var lastFrameNs = 0L
+    private var animTime = 0f
+    private var clip = CLIP_IDLE
+    private var reduceMotion = false
+    private var yaw = 0.55
+    private var pitch = 0.32
+    private var viewportWidth = 1
+    private var viewportHeight = 1
+    private var lastStyle: OfficeStyle = OfficeStyle()
+    private var lastMood: OfficeMood = OfficeMood.Idle
+
+    fun ensure(context: Context) {
+        if (ready) return
+        Filament.init()
+        Gltfio.init()
+        val eng = Engine.create()
+        engine = eng
+        renderer = eng.createRenderer()
+        scene = eng.createScene()
+        view = eng.createView()
+        val cam = eng.createCamera()
+        camera = cam
+        view?.scene = scene
+        view?.camera = cam
+        view?.antialiasing = FilamentView.Antialiasing.FXAA
+
+        // Cahaya matahari lembut + cahaya sekitar biru khas tema
+        sunEntity = EntityManager.get().create()
+        LightManager.Builder(LightManager.Type.SUN)
+            .color(1.0f, 0.97f, 0.90f)
+            .intensity(45_000f)
+            .direction(0.30f, -1.00f, 0.25f)
+            .castShadows(true)
+            .build(eng, sunEntity)
+        scene?.addEntity(sunEntity)
+        val sh = FloatArray(27)
+        sh[0] = 1.00f; sh[1] = 1.02f; sh[2] = 1.10f // L0: sekitar netral kebiruan
+        indirect = IndirectLight.Builder().irradiance(3, sh).build(eng)
+        scene?.indirectLight = indirect
+
+        val buffer = context.assets.open("office/office_person.glb").use { it.readBytes() }
+        val byteBuffer = ByteBuffer.allocateDirect(buffer.size).order(ByteOrder.nativeOrder())
+        byteBuffer.put(buffer)
+        byteBuffer.position(0)
+        assetLoader = AssetLoader(eng, UbershaderProvider(eng), EntityManager.get())
+        val inst = assetLoader!!.createInstance(byteBuffer)
+        instance = inst
+        animator = inst.animator
+        scene?.addEntities(inst.entities)
+
+        ready = true
+        applyStyle(lastStyle)
+        setMood(lastMood)
+    }
+
+    fun attachSurface(holder: SurfaceHolder) {
+        val eng = engine ?: return
+        swapChain?.let { eng.destroySwapChain(it) }
+        swapChain = eng.createSwapChain(holder.surface)
+        lastFrameNs = 0L
+    }
+
+    fun detachSurface() {
+        val eng = engine ?: return
+        swapChain?.let { eng.flushAndWait(); eng.destroySwapChain(it) }
+        swapChain = null
+    }
+
+    fun resize(width: Int, height: Int) {
+        if (width > 0 && height > 0) {
+            viewportWidth = width
+            viewportHeight = height
+        }
+    }
+
+    fun orbit(dx: Float, dy: Float) {
+        yaw = (yaw + dx).coerceIn(YAW_MIN, YAW_MAX)
+        pitch = (pitch + dy).coerceIn(PITCH_MIN, PITCH_MAX)
+    }
+
+    fun setReduceMotion(value: Boolean) {
+        reduceMotion = value
+        lastFrameNs = 0L
+        animTime = 0f
+        if (value) {
+            animator?.applyAnimation(clip, 0.5f)
+            animator?.updateBoneMatrices()
+        }
+    }
+
+    fun setMood(mood: OfficeMood) {
+        lastMood = mood
+        clip = if (mood == OfficeMood.Working) CLIP_TYPING else CLIP_IDLE
+        // Layar monitor: menyala saat bekerja, kuning saat menunggu izin, redup saat senggang
+        val emissive = when (mood) {
+            OfficeMood.Working -> toLinear(lastStyle.glow)
+            OfficeMood.Waiting -> floatArrayOf(1.00f, 0.62f, 0.15f)
+            OfficeMood.Idle -> floatArrayOf(0.10f, 0.14f, 0.22f)
+        }
+        setMaterial("screen_mat") { it.setParameter("emissiveFactor", emissive) }
+    }
+
+    fun applyStyle(style: OfficeStyle) {
+        lastStyle = style
+        if (!ready) return
+        setMaterial("wall_mat") { it.setParameter("baseColorFactor", toLinear4(style.wall)) }
+        setMaterial("floor_mat") { it.setParameter("baseColorFactor", toLinear4(style.floor)) }
+        setMaterial("desk_mat") { it.setParameter("baseColorFactor", toLinear4(style.desk)) }
+        setMaterial("skin_mat") { it.setParameter("baseColorFactor", toLinear4(style.skin)) }
+        setMaterial("hair_mat") { it.setParameter("baseColorFactor", toLinear4(style.hair)) }
+        setMaterial("shirt_mat") { it.setParameter("baseColorFactor", toLinear4(style.shirt)) }
+        setMaterial("pants_mat") { it.setParameter("baseColorFactor", toLinear4(style.pants)) }
+        val windowEmissive = if (style.night) floatArrayOf(0.10f, 0.14f, 0.30f) else floatArrayOf(0.55f, 0.78f, 0.92f)
+        setMaterial("window_mat") { it.setParameter("emissiveFactor", windowEmissive) }
+        // Langit: malam lebih gelap
+        val sky = if (style.night) floatArrayOf(0.012f, 0.020f, 0.050f, 1f) else floatArrayOf(0.020f, 0.034f, 0.080f, 1f)
+        if (skybox == null) {
+            val box = Skybox.Builder().color(sky).build(engine!!)
+            skybox = box
+            scene?.skybox = box
+        }
+    }
+
+    private inline fun setMaterial(name: String, block: (MaterialInstance) -> Unit) {
+        instance?.materialInstances?.forEach { mi -> if (mi.name == name) block(mi) }
+    }
+
+    private fun toLinear(argb: Int): FloatArray = floatArrayOf(pow22(((argb shr 16) and 0xFF) / 255f), pow22(((argb shr 8) and 0xFF) / 255f), pow22((argb and 0xFF) / 255f))
+
+    private fun toLinear4(argb: Int): FloatArray {
+        val rgb = toLinear(argb)
+        return floatArrayOf(rgb[0], rgb[1], rgb[2], 1f)
+    }
+
+    private fun pow22(v: Float): Float = Math.pow(v.toDouble(), 2.2).toFloat()
+
+    fun render(frameTimeNanos: Long) {
+        val eng = engine ?: return
+        val sw = swapChain ?: return
+        val r = renderer ?: return
+        val v = view ?: return
+        val cam = camera ?: return
+        if (lastFrameNs != 0L && !reduceMotion) {
+            animTime += (frameTimeNanos - lastFrameNs) / 1e9f
+        }
+        lastFrameNs = frameTimeNanos
+        val duration = if (clip == CLIP_TYPING) CLIP_TYPING_S else CLIP_IDLE_S
+        val t = if (reduceMotion) 0.5f else animTime % duration
+        animator?.applyAnimation(clip, t)
+        animator?.updateBoneMatrices()
+        updateCamera(cam, v)
+        if (r.beginFrame(sw, frameTimeNanos)) {
+            r.render(v)
+            r.endFrame()
+        }
+        eng
+    }
+
+    private fun updateCamera(cam: Camera, v: FilamentView) {
+        if (viewportWidth > 1 && viewportHeight > 1) {
+            v.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
+            val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
+            cam.setProjection(44.0, aspect, 0.05, 40.0, Camera.Fov.VERTICAL)
+        }
+        val cx = 0.0
+        val cy = 1.00
+        val cz = -0.35
+        val cp = cos(pitch)
+        val ex = cx + RADIUS * sin(yaw) * cp
+        val ey = cy + RADIUS * sin(pitch)
+        val ez = cz + RADIUS * cos(yaw) * cp
+        cam.lookAt(ex, ey, ez, cx, cy, cz, 0.0, 1.0, 0.0)
+    }
+}

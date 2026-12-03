@@ -624,7 +624,8 @@ fun ChatScreen(
                 onPickTask = { showPlus = false; pickTask(it) },
                 onPickSkill = { skill ->
                     showPlus = false
-                    val prefix = context.getString(R.string.plus_skill_directive, skill.display)
+                    // Nama skill (slug) — skill_read agent meresolusi berdasarkan nama, bukan display.
+                    val prefix = context.getString(R.string.plus_skill_directive, skill.name)
                     vm.input(prefix + vm.ui.value.input)
                     editRequest++
                 },
