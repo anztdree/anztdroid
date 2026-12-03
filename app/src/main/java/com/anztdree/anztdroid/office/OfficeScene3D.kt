@@ -37,9 +37,13 @@ import kotlin.math.sin
 enum class OfficeMood { Working, Waiting, Idle }
 
 /**
- * Adegan Kantor 3D penuh (GPU, Filament): ruangan, meja, monitor menyala, dan karakter
- * yang BENAR-BENAR bergerak — mengetik saat diberi tugas, bernapas rileks saat senggang
- * (animasi kerangka dari model glb). Kamera 3D bisa diputar dengan geser jari.
+ * Adegan Kantor 3D penuh (GPU, Filament): ruangan berjendela lebar, empat meja kerja
+ * bermonitor, meja rapat berkarpit, papan tulis, rak buku, tanaman, jam dinding, dan
+ * lampu plafon — dengan karakter "Kita" BERBADAN UTUH yang benar-benar BERJALAN
+ * mengelilingi kantor saat diberi tugas (kaki melangkah, tangan berayun, badan
+ * naik-turun), lalu berdiri rileks bernapas di mejanya saat senggang/menunggu.
+ * Rekan di meja lain tetap mengetik pelan supaya kantor terasa hidup.
+ * Kamera bisa diputar dengan geser jari untuk melihat seluruh kantor.
  * Warna ruangan dan karakter mengikuti OfficeStyle; warna diganti langsung di
  * material model (nama material dipertahankan oleh pemuat glTF).
  */
@@ -149,15 +153,17 @@ class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder
  * siklus hidup Surface. Semua akses dari UI thread (Choreographer) sehingga aman.
  */
 private object Office3D {
-    const val CLIP_TYPING = 0
+    const val CLIP_WALK = 0
     const val CLIP_IDLE = 1
-    private const val CLIP_TYPING_S = 2.0f
-    private const val CLIP_IDLE_S = 4.0f
-    private const val RADIUS = 2.35
-    private const val PITCH_MIN = 0.12
-    private const val PITCH_MAX = 0.85
-    private const val YAW_MIN = -0.9
-    private const val YAW_MAX = 1.5
+    const val CLIP_KETIK = 2
+    private const val CLIP_WALK_S = 11.6f
+    private const val CLIP_IDLE_S = 4.4f
+    private const val CLIP_KETIK_S = 2.4f
+    private const val RADIUS = 7.6
+    private const val PITCH_MIN = 0.22
+    private const val PITCH_MAX = 1.25
+    private const val YAW_MIN = -1.15
+    private const val YAW_MAX = 1.15
 
     private var ready = false
     private var engine: Engine? = null
@@ -178,8 +184,8 @@ private object Office3D {
     private var animTime = 0f
     private var clip = CLIP_IDLE
     private var reduceMotion = false
-    private var yaw = 0.55
-    private var pitch = 0.32
+    private var yaw = 0.10
+    private var pitch = 0.52
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var lastStyle: OfficeStyle = OfficeStyle()
@@ -202,11 +208,11 @@ private object Office3D {
         // API Filament 1.81: enum bernama AntiAliasing (huruf A besar di "Aliasing").
         view?.antiAliasing = FilamentView.AntiAliasing.FXAA
 
-        // Cahaya matahari lembut + cahaya sekitar biru khas tema
+        // Cahaya matahari lembut + cahaya sekitar hangat
         sunEntity = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.SUN)
             .color(1.0f, 0.97f, 0.90f)
-            .intensity(45_000f)
+            .intensity(32_000f)
             .direction(0.30f, -1.00f, 0.25f)
             .castShadows(true)
             .build(eng, sunEntity)
@@ -216,7 +222,7 @@ private object Office3D {
         indirect = IndirectLight.Builder().irradiance(3, sh).build(eng)
         scene?.indirectLight = indirect
 
-        val buffer = context.assets.open("office/office_person.glb").use { it.readBytes() }
+        val buffer = context.assets.open("office/office_scene.glb").use { it.readBytes() }
         val byteBuffer = ByteBuffer.allocateDirect(buffer.size).order(ByteOrder.nativeOrder())
         byteBuffer.put(buffer)
         byteBuffer.position(0)
@@ -268,14 +274,18 @@ private object Office3D {
         lastFrameNs = 0L
         animTime = 0f
         if (value) {
-            animator?.applyAnimation(clip, 0.5f)
+            // Mode gerak minim: pose netral di meja, bukan di tengah lintasan.
+            val t = if (clip == CLIP_WALK) 0f else 0.5f
+            animator?.applyAnimation(clip, t)
+            animator?.applyAnimation(CLIP_KETIK, 0f)
             animator?.updateBoneMatrices()
         }
     }
 
     fun setMood(mood: OfficeMood) {
         lastMood = mood
-        clip = if (mood == OfficeMood.Working) CLIP_TYPING else CLIP_IDLE
+        // Diberi tugas: Kita BERJALAN mengelilingi kantor. Senggang/menunggu: berdiri rileks.
+        clip = if (mood == OfficeMood.Working) CLIP_WALK else CLIP_IDLE
         // Layar monitor: menyala saat bekerja, kuning saat menunggu izin, redup saat senggang
         val emissive = when (mood) {
             OfficeMood.Working -> toLinear3(lastStyle.glow)
@@ -296,6 +306,9 @@ private object Office3D {
         setMaterial("hair_mat") { setBaseColor(it, style.hair) }
         setMaterial("shirt_mat") { setBaseColor(it, style.shirt) }
         setMaterial("pants_mat") { setBaseColor(it, style.pants) }
+        // Panel lampu plafon: redup saat malam, hangat menyala saat siang
+        val panel = if (style.night) floatArrayOf(0.20f, 0.17f, 0.13f) else floatArrayOf(1.00f, 0.93f, 0.80f)
+        setMaterial("light_panel_mat") { it.setParameter("emissiveFactor", panel[0], panel[1], panel[2]) }
         val windowEmissive = if (style.night) floatArrayOf(0.10f, 0.14f, 0.30f) else floatArrayOf(0.55f, 0.78f, 0.92f)
         setMaterial("window_mat") { it.setParameter("emissiveFactor", windowEmissive[0], windowEmissive[1], windowEmissive[2]) }
         // Langit: malam lebih gelap
@@ -332,27 +345,36 @@ private object Office3D {
             animTime += (frameTimeNanos - lastFrameNs) / 1e9f
         }
         lastFrameNs = frameTimeNanos
-        val duration = if (clip == CLIP_TYPING) CLIP_TYPING_S else CLIP_IDLE_S
-        val t = if (reduceMotion) 0.5f else animTime % duration
-        animator?.applyAnimation(clip, t)
+        if (reduceMotion) {
+            val t = if (clip == CLIP_WALK) 0f else 0.5f
+            animator?.applyAnimation(clip, t)
+            animator?.applyAnimation(CLIP_KETIK, 0f)
+        } else {
+            val t = if (clip == CLIP_WALK) animTime % CLIP_WALK_S else animTime % CLIP_IDLE_S
+            animator?.applyAnimation(clip, t)
+            // Rekan di meja lain tetap mengetik pelan supaya kantor terasa hidup.
+            animator?.applyAnimation(CLIP_KETIK, animTime % CLIP_KETIK_S)
+        }
         animator?.updateBoneMatrices()
         updateCamera(cam, v)
         if (r.beginFrame(sw, frameTimeNanos)) {
             r.render(v)
             r.endFrame()
         }
-        eng
     }
 
     private fun updateCamera(cam: Camera, v: FilamentView) {
         if (viewportWidth > 1 && viewportHeight > 1) {
             v.viewport = Viewport(0, 0, viewportWidth, viewportHeight)
             val aspect = viewportWidth.toDouble() / viewportHeight.toDouble()
-            cam.setProjection(44.0, aspect, 0.05, 40.0, Camera.Fov.VERTICAL)
+            // FOV vertikal dihitung supaya LEBAR kantor muat di layar (potret maupun lanskap).
+            val vDeg = Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(23.0)) / aspect))
+                .coerceIn(45.0, 100.0)
+            cam.setProjection(vDeg, aspect, 0.08, 60.0, Camera.Fov.VERTICAL)
         }
         val cx = 0.0
-        val cy = 1.00
-        val cz = -0.35
+        val cy = 0.90
+        val cz = -0.30
         val cp = cos(pitch)
         val ex = cx + RADIUS * sin(yaw) * cp
         val ey = cy + RADIUS * sin(pitch)
