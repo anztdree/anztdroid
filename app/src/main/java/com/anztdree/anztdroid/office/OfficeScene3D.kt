@@ -236,7 +236,11 @@ private object Office3D {
         val bloom = FilamentView.BloomOptions()                 // pendar lampu elegan
         bloom.enabled = true
         bloom.strength = 0.30f
-        bloom.threshold = 0.80f
+        // API 1.75.1 (diverifikasi ke AAR Maven): BloomOptions.threshold kini BOOLEAN;
+        // nilai float lama dipindah ke field 'highlight' — assignment float di sini
+        // adalah penyebab gagal kompilasi run P76/P76b/P77.
+        bloom.threshold = true
+        bloom.highlight = 0.80f
         bloom.quality = FilamentView.QualityLevel.MEDIUM
         view?.setBloomOptions(bloom)
 
