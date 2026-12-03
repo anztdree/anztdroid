@@ -64,7 +64,7 @@ fun OfficeScene3D(
             view.reduceMotion = reduceMotion
             view.style = style
         },
-        onRelease = { view -> view.stopLoop() },
+        // Pembersihan penuh ditangani surfaceDestroyed (detachSurface) saat Surface pergi.
     )
 }
 
@@ -134,10 +134,12 @@ class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder
         Office3D.detachSurface()
     }
 
-    private val frameCallback = Choreographer.FrameCallback { frameTimeNanos ->
-        if (!isAttachedToWindow) return@FrameCallback
-        Office3D.render(frameTimeNanos)
-        Choreographer.getInstance().postFrameCallback(frameCallback)
+    private val frameCallback = object : Choreographer.FrameCallback {
+        override fun doFrame(frameTimeNanos: Long) {
+            if (!isAttachedToWindow) return
+            Office3D.render(frameTimeNanos)
+            Choreographer.getInstance().postFrameCallback(this)
+        }
     }
 }
 
@@ -219,10 +221,12 @@ private object Office3D {
         byteBuffer.put(buffer)
         byteBuffer.position(0)
         assetLoader = AssetLoader(eng, UbershaderProvider(eng), EntityManager.get())
-        // API gltfio 1.81: muat aset lewat createAsset + ResourceLoader (createInstance(Buffer)
+        // API gltfio modern: muat aset lewat createAsset + ResourceLoader (createInstance(Buffer)
         // tidak ada; tanpa ResourceLoader data vertex/tekstur tidak masuk sehingga model kosong).
         resourceLoader = ResourceLoader(eng)
-        val asset = assetLoader!!.createAsset(byteBuffer)
+        // gltfio 1.75.1 mendeklarasikan createAsset nullable; jika gagal, 3D tidak dimulai
+        // dan aplikasi tetap hidup (lapisan status kerja biasa tetap berfungsi).
+        val asset = assetLoader!!.createAsset(byteBuffer) ?: return
         resourceLoader!!.loadResources(asset)
         val inst = asset.instance
         instance = inst
@@ -274,25 +278,26 @@ private object Office3D {
         clip = if (mood == OfficeMood.Working) CLIP_TYPING else CLIP_IDLE
         // Layar monitor: menyala saat bekerja, kuning saat menunggu izin, redup saat senggang
         val emissive = when (mood) {
-            OfficeMood.Working -> toLinear(lastStyle.glow)
+            OfficeMood.Working -> toLinear3(lastStyle.glow)
             OfficeMood.Waiting -> floatArrayOf(1.00f, 0.62f, 0.15f)
             OfficeMood.Idle -> floatArrayOf(0.10f, 0.14f, 0.22f)
         }
-        setMaterial("screen_mat") { it.setParameter("emissiveFactor", emissive) }
+        // API MaterialInstance 1.75.1: tidak ada overload float[], pakai float terpisah.
+        setMaterial("screen_mat") { it.setParameter("emissiveFactor", emissive[0], emissive[1], emissive[2]) }
     }
 
     fun applyStyle(style: OfficeStyle) {
         lastStyle = style
         if (!ready) return
-        setMaterial("wall_mat") { it.setParameter("baseColorFactor", toLinear4(style.wall)) }
-        setMaterial("floor_mat") { it.setParameter("baseColorFactor", toLinear4(style.floor)) }
-        setMaterial("desk_mat") { it.setParameter("baseColorFactor", toLinear4(style.desk)) }
-        setMaterial("skin_mat") { it.setParameter("baseColorFactor", toLinear4(style.skin)) }
-        setMaterial("hair_mat") { it.setParameter("baseColorFactor", toLinear4(style.hair)) }
-        setMaterial("shirt_mat") { it.setParameter("baseColorFactor", toLinear4(style.shirt)) }
-        setMaterial("pants_mat") { it.setParameter("baseColorFactor", toLinear4(style.pants)) }
+        setMaterial("wall_mat") { setBaseColor(it, style.wall) }
+        setMaterial("floor_mat") { setBaseColor(it, style.floor) }
+        setMaterial("desk_mat") { setBaseColor(it, style.desk) }
+        setMaterial("skin_mat") { setBaseColor(it, style.skin) }
+        setMaterial("hair_mat") { setBaseColor(it, style.hair) }
+        setMaterial("shirt_mat") { setBaseColor(it, style.shirt) }
+        setMaterial("pants_mat") { setBaseColor(it, style.pants) }
         val windowEmissive = if (style.night) floatArrayOf(0.10f, 0.14f, 0.30f) else floatArrayOf(0.55f, 0.78f, 0.92f)
-        setMaterial("window_mat") { it.setParameter("emissiveFactor", windowEmissive) }
+        setMaterial("window_mat") { it.setParameter("emissiveFactor", windowEmissive[0], windowEmissive[1], windowEmissive[2]) }
         // Langit: malam lebih gelap
         val sky = if (style.night) floatArrayOf(0.012f, 0.020f, 0.050f, 1f) else floatArrayOf(0.020f, 0.034f, 0.080f, 1f)
         if (skybox == null) {
@@ -306,12 +311,14 @@ private object Office3D {
         instance?.materialInstances?.forEach { mi -> if (mi.name == name) block(mi) }
     }
 
-    private fun toLinear(argb: Int): FloatArray = floatArrayOf(pow22(((argb shr 16) and 0xFF) / 255f), pow22(((argb shr 8) and 0xFF) / 255f), pow22((argb and 0xFF) / 255f))
-
-    private fun toLinear4(argb: Int): FloatArray {
-        val rgb = toLinear(argb)
-        return floatArrayOf(rgb[0], rgb[1], rgb[2], 1f)
+    // API MaterialInstance 1.75.1: setParameter hanya menerima 1-4 float, bukan float[].
+    private fun setBaseColor(mi: MaterialInstance, argb: Int) {
+        mi.setParameter("baseColorFactor", lin(argb, 16), lin(argb, 8), lin(argb, 0), 1f)
     }
+
+    private fun toLinear3(argb: Int): FloatArray = floatArrayOf(lin(argb, 16), lin(argb, 8), lin(argb, 0))
+
+    private fun lin(argb: Int, shift: Int): Float = pow22(((argb shr shift) and 0xFF) / 255f)
 
     private fun pow22(v: Float): Float = Math.pow(v.toDouble(), 2.2).toFloat()
 

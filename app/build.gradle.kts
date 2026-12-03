@@ -124,9 +124,11 @@ dependencies {
     implementation(libs.shizuku.provider)
     // Pengenalan suara offline: sherpa-onnx 2.0.3 (static link onnxruntime), tidak di Maven, ditempatkan di app/libs, nilai verifikasi lihat di app/libs/README.md
     implementation(files("libs/sherpa-onnx-2.0.3-static.aar"))
-    // Adegan Kantor 3D penuh (GPU): Filament + pemuat glTF untuk model kantor/orang (versi pasangan harus sama)
-    implementation("com.google.android.filament:filament-android:1.81.0")
-    implementation("com.google.android.filament:gltfio-android:1.81.0")
+    // Adegan Kantor 3D penuh (GPU): Filament + pemuat glTF untuk model kantor/orang (versi pasangan harus sama).
+    // 1.75.1 = versi terbaru yang masih bisa dikompilasi dengan compileSdk 36; mulai 1.76.0 AAR menuntut
+    // minCompileSdk 37 sehingga checkReleaseAarMetadata gagal (penyebab CI merah di P73/P73b).
+    implementation("com.google.android.filament:filament-android:1.75.1")
+    implementation("com.google.android.filament:gltfio-android:1.75.1")
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
