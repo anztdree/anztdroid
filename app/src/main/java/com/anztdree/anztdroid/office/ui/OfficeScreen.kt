@@ -73,11 +73,13 @@ private fun waitingOnYou(s: TaskState): Boolean =
  * muncul di obrolan terlihat sebagai chip kecil di dock bawah, dan pekerjaan yang
  * diajari lewat tombol Ajari anztdroid punya pemicu satu ketukan untuk mengulangnya.
  *
- * PENTING untuk bug layar hitam: SurfaceView GPU TIDAK BOLEH tertutup apa pun yang
- * digambar tidak-transparan di area adegan (latar solid, kartu ber-clips, LazyColumn
- * yang menggulir). Karena itu adegan jadi lapisan paling dasar mengisi seluruh layar,
- * tanpa latar, tanpa klip, tanpa kontainer gulir — semua UI di atasnya hanya kaca
- * semi-transparan kecil sehingga permukaan 3D tetap terlihat jelas.
+ * PENTING untuk bug layar hitam (P84): adegan 3D memakai TextureView — digambar DI
+ * DALAM jendela seperti komponen biasa, sehingga tidak mungkin tersembunyi di balik
+ * latar solid manapun. Adegan menjadi lapisan paling dasar mengisi seluruh layar;
+ * semua UI di atasnya hanya kaca semi-transparan kecil. Akar masalah sebelumnya
+ * (kamera menembus kotak plafon + SurfaceView tertutup latar) dibereskan di
+ * OfficeScene3D (plafon dikeluarkan dari adegan, pitch kamera dinaikkan, skybox
+ * selalu ada — layar tidak pernah hitam).
  */
 @Composable
 fun OfficeScreen(

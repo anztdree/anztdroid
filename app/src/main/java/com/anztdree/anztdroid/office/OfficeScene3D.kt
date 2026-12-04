@@ -2,10 +2,12 @@ package com.anztdree.anztdroid.office
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.SurfaceTexture
+import android.util.Log
 import android.view.Choreographer
 import android.view.MotionEvent
-import android.view.SurfaceHolder
-import android.view.SurfaceView
+import android.view.Surface
+import android.view.TextureView
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
@@ -40,23 +42,36 @@ enum class OfficeMood { Working, Waiting, Idle }
  * Adegan Kantor 3D ELEGAN (GPU, Filament) — direka ulang dari referensi interior
  * eksekutif mewah: lantai marmer dengan permadani hijau tua bersalu emas, dinding
  * krem dengan wainscoting walnut + garis emas, jendela tinggi berkusen kuningan
- * dengan siluet gedung kota + tirai krem, TIGA lampu gantung bola, pita cove emas
- * mengelilingi plafon, rak buku walnut penuh buku + LED hangat, sudut kopi,
- * tanaman besar berepot kuningan, meja samping, lukisan abstrak, papan tulis,
- * jam dinding, dan pintu walnut.
+ * dengan siluet gedung kota + tirai krem, TIGA lampu gantung bola, pita cove emas,
+ * rak buku walnut penuh buku, sudut kopi, tanaman besar berepot kuningan, meja
+ * samping, lukisan abstrak, papan tulis, jam dinding, dan pintu walnut.
  * SATU-SATUNYA KARYAWAN: "Kita" (badan utuh MULUS — kepala bola, sendi bola,
- * lengan/tungkai silinder — BUKAN voxel kotak) berjalan mengelilingi kantor saat
- * diberi tugas lalu berdiri rileks di samping meja eksekutifnya. Sesuai kenyataan:
- * di chat hanya ada SATU agen, jadi kantor ini hanya diisi SATU karyawan.
- * KUALITAS GAMBAR FULL HD: tone mapping ACES ala sinematik, bloom untuk cahaya
- * lampu, MSAA 4x + FXAA, SSAO (bayangan kontak), dithering temporal — di atas
- * geometri mulus (bola/silinder) sehingga tidak tampak "3D pixel".
- * KAMERA FULL PAGE: jarak kamera dihitung ulang dari rasio layar agar KANTOR UTUH
- * (13.0 x 10.0 m) memenuhi tampilan — layar tegak: lebar kantor melebar sampai
- * tepi layar; layar mendatar: kedalaman + tinggi kantor memenuhi layar. Kamera
- * bisa diputar dengan geser jari untuk melihat seluruh kantor.
- * Warna ruangan dan karakter mengikuti OfficeStyle; warna diganti langsung di
- * material model (nama material dipertahankan oleh pemuat glTF).
+ * lengan/tungkai silinder) berjalan mengelilingi kantor saat diberi tugas lalu
+ * berdiri rileks di samping meja eksekutifnya. Sesuai kenyataan: di chat hanya
+ * ada SATU agen, jadi kantor ini hanya diisi SATU karyawan.
+ *
+ * PERBAIKAN LAYAR HITAM P84 — dua akar masalah dibereskan sekalian:
+ *  1) TAMPILAN: semua dinding/plafon di GLB adalah KOTAK SOLID dengan material
+ *     doubleSided. Kamera "dollhouse" berada DI LUAR ruangan (jarak ~20 m) dan
+ *     garis pandangnya MENEMBUS KOTAK PLAFON — yang tergambar hanyalah muka LUAR
+ *     plafon + dinding depan: ruangan (dan "Kita") tak terlihat sama sekali, yang
+ *     tampak permukaan redup layaknya layar hitam. Sekarang node "Plafon"
+ *     DIKELUARKAN dari adegan sehingga kamera melihat ke DALAM ruangan dari atas
+ *     (diorama), dan pitch bawaan dinaikkan agar garis pandang lewat di ATAS
+ *     dinding depan (tepi dinding hanya mengisi pita tipis di dasar layar).
+ *  2) KOMPOSISI: SurfaceView bergantung pada "lubang transparan" jendela — satu
+ *     saja lapisan Compose yang menutupi area adegan membuat permukaannya tak
+ *     pernah tampak (yang terlihat latar biru gelap = "hitam"). Diganti
+ *     TextureView yang digambar DI DALAM jendela seperti komponen biasa — tak
+ *     mungkin tertutup latar manapun, tanpa risiko lubang transparan.
+ *
+ * JARING PENGAMAN: skybox biru-dalam dibuat SEBELUM model dimuat dan pemuatan GLB
+ * dibungkus try/catch — sekalipun model gagal, layar tetap berwarna (tidak pernah
+ * hitam) dan aplikasi tetap hidup.
+ *
+ * KUALITAS FULL HD: tone mapping ACES, bloom lampu, MSAA 4x + FXAA, SSAO,
+ * dithering temporal di atas geometri mulus (bola/silinder) — bukan "3D pixel".
+ * Kamera bisa diputar dengan geser jari untuk melihat seluruh kantor.
  */
 @Composable
 fun OfficeScene3D(
@@ -79,12 +94,12 @@ fun OfficeScene3D(
             view.reduceMotion = reduceMotion
             view.style = style
         },
-        // Pembersihan penuh ditangani surfaceDestroyed (detachSurface) saat Surface pergi.
+        // Pembersihan penuh ditangani onSurfaceTextureDestroyed (detachSurface).
     )
 }
 
 @SuppressLint("ClickableViewAccessibility")
-class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder.Callback {
+class OfficeFilamentView(context: Context) : TextureView(context), TextureView.SurfaceTextureListener {
 
     var mood: OfficeMood = OfficeMood.Idle
         set(value) {
@@ -107,8 +122,9 @@ class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder
     private var dragging = false
 
     init {
-        holder.addCallback(this)
+        isOpaque = true
         Office3D.ensure(context)
+        surfaceTextureListener = this
         setOnTouchListener { _, event ->
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -135,19 +151,27 @@ class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder
         Office3D.setMood(mood)
     }
 
-    override fun surfaceCreated(holder: SurfaceHolder) {
-        Office3D.attachSurface(holder)
+    override fun onSurfaceTextureAvailable(st: SurfaceTexture, width: Int, height: Int) {
+        st.setDefaultBufferSize(width, height)
+        Office3D.resize(width, height)
+        Office3D.attachSurface(Surface(st))
         Choreographer.getInstance().postFrameCallback(frameCallback)
     }
 
-    override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
+    override fun onSurfaceTextureSizeChanged(st: SurfaceTexture, width: Int, height: Int) {
+        st.setDefaultBufferSize(width, height)
         Office3D.resize(width, height)
+        // SwapChain baru untuk dimensi baru — engine dan adegan dipakai ulang.
+        Office3D.attachSurface(Surface(st))
     }
 
-    override fun surfaceDestroyed(holder: SurfaceHolder) {
+    override fun onSurfaceTextureDestroyed(st: SurfaceTexture): Boolean {
         Choreographer.getInstance().removeFrameCallback(frameCallback)
         Office3D.detachSurface()
+        return true
     }
+
+    override fun onSurfaceTextureUpdated(st: SurfaceTexture) = Unit
 
     private val frameCallback = object : Choreographer.FrameCallback {
         override fun doFrame(frameTimeNanos: Long) {
@@ -161,21 +185,24 @@ class OfficeFilamentView(context: Context) : SurfaceView(context), SurfaceHolder
 /**
  * Rumah tunggal (process-wide) untuk mesin Filament beserta adegan kantor — dibuat
  * sekali dan dipakai ulang setiap layar Kantor dibuka; hanya SwapChain yang ikut
- * siklus hidup Surface. Semua akses dari UI thread (Choreographer) sehingga aman.
+ * siklus hidup TextureView. Semua akses dari UI thread (Choreographer) sehingga aman.
  */
 private object Office3D {
     const val CLIP_WALK = 0
     const val CLIP_IDLE = 1
     private const val CLIP_WALK_S = 11.6f
     private const val CLIP_IDLE_S = 4.4f
-    // Ukuran kantor (dinding X ±6.5, Z ±5.0, tinggi 3.6) + margin kecil.
+    // Ukuran kantor (dinding X ±4.3, Z ±3.7, tinggi 3.2) + margin kecil.
     private const val ROOM_HALF_W = 7.0
     private const val ROOM_HALF_D = 5.6
     private const val ROOM_H = 3.6
     private const val FOV_DEG = 68.0
     private const val DIST_MIN = 6.0
     private const val DIST_MAX = 26.0
-    private const val PITCH_MIN = 0.30
+    // Pitch bawaan 0.62 rad: kamera melihat dari atas-utara melewati ATAS dinding
+    // depan (tinggi 3.2 m) sehingga interior penuh terlihat; 0.55 = batas bawah
+    // agar garis pandang tengah dijamin tidak menabrak dinding depan.
+    private const val PITCH_MIN = 0.55
     private const val PITCH_MAX = 1.15
     private const val YAW_MIN = -1.30
     private const val YAW_MAX = 1.30
@@ -200,7 +227,7 @@ private object Office3D {
     private var clip = CLIP_IDLE
     private var reduceMotion = false
     private var yaw = 0.10
-    private var pitch = 0.52
+    private var pitch = 0.62
     private var viewportWidth = 1
     private var viewportHeight = 1
     private var cameraDist = 14.0
@@ -216,19 +243,16 @@ private object Office3D {
         renderer = eng.createRenderer()
         scene = eng.createScene()
         view = eng.createView()
-        // API Filament 1.81: createCamera wajib membawa entity (tidak ada overload tanpa arg).
+        // API Filament 1.75.1: createCamera wajib membawa entity.
         val cam = eng.createCamera(EntityManager.get().create())
         camera = cam
         view?.scene = scene
         view?.camera = cam
         // KUALITAS FULL HD (API Filament 1.75.1, semua sudah diverifikasi di AAR):
-        // enum bernama AntiAliasing (huruf A besar di "Aliasing").
         view?.antiAliasing = FilamentView.AntiAliasing.FXAA
         view?.setSampleCount(4)                                 // MSAA 4x: tepi halus
         view?.setDithering(FilamentView.Dithering.TEMPORAL)     // gradasi mulus
         view?.setToneMapping(FilamentView.ToneMapping.ACES)     // warna sinematik
-        // API 1.75.1: tidak ada setAmbientOcclusion(enum) — pakai
-        // setAmbientOcclusionOptions (verifikasi AAR: hanya nama 26 huruf ada).
         val ao = FilamentView.AmbientOcclusionOptions()          // kontak bayangan
         ao.enabled = true
         ao.radius = 0.35f
@@ -236,15 +260,14 @@ private object Office3D {
         val bloom = FilamentView.BloomOptions()                 // pendar lampu elegan
         bloom.enabled = true
         bloom.strength = 0.30f
-        // API 1.75.1 (diverifikasi ke AAR Maven): BloomOptions.threshold kini BOOLEAN;
-        // nilai float lama dipindah ke field 'highlight' — assignment float di sini
-        // adalah penyebab gagal kompilasi run P76/P76b/P77.
         bloom.threshold = true
         bloom.highlight = 0.80f
         bloom.quality = FilamentView.QualityLevel.MEDIUM
         view?.setBloomOptions(bloom)
 
-        // Cahaya matahari hangat masuk dari arah jendela + cahaya sekitar lembut
+        // Cahaya matahari hangat masuk dari arah jendela + cahaya sekitar lembut.
+        // Plafon dikeluarkan dari adegan (lihat bawah) sehingga matahari menerangi
+        // seluruh interior secara langsung.
         sunEntity = EntityManager.get().create()
         LightManager.Builder(LightManager.Type.SUN)
             .color(1.0f, 0.95f, 0.85f)
@@ -254,33 +277,56 @@ private object Office3D {
             .build(eng, sunEntity)
         scene?.addEntity(sunEntity)
         val sh = FloatArray(27)
-        sh[0] = 1.06f; sh[1] = 1.00f; sh[2] = 0.92f // sekitar hangat elegan
+        sh[0] = 2.00f; sh[1] = 1.90f; sh[2] = 1.70f // sekitar hangat elegan — ditingkatkan agar interior tak gelap
         indirect = IndirectLight.Builder().irradiance(3, sh).build(eng)
         scene?.indirectLight = indirect
 
-        val buffer = context.assets.open("office/office_scene.glb").use { it.readBytes() }
-        val byteBuffer = ByteBuffer.allocateDirect(buffer.size).order(ByteOrder.nativeOrder())
-        byteBuffer.put(buffer)
-        byteBuffer.position(0)
-        assetLoader = AssetLoader(eng, UbershaderProvider(eng), EntityManager.get())
-        // API gltfio modern: muat aset lewat createAsset + ResourceLoader (createInstance(Buffer)
-        // tidak ada; tanpa ResourceLoader data vertex/tekstur tidak masuk sehingga model kosong).
-        resourceLoader = ResourceLoader(eng)
-        // gltfio 1.75.1 mendeklarasikan createAsset nullable; jika gagal, 3D tidak dimulai
-        // dan aplikasi tetap hidup (lapisan status kerja biasa tetap berfungsi).
-        val asset = assetLoader!!.createAsset(byteBuffer) ?: return
-        resourceLoader!!.loadResources(asset)
-        val inst = asset.instance
-        instance = inst
-        animator = inst.animator
-        scene?.addEntities(asset.entities)
+        // JARING PENGAMAN #1: skybox biru-dalam dibuat SEBELUM model — sekalipun
+        // model gagal dimuat, layar tetap berwarna tema (tidak pernah hitam).
+        val sky = floatArrayOf(0.030f, 0.048f, 0.115f, 1f)
+        val box = Skybox.Builder().color(sky).build(eng)
+        skybox = box
+        scene?.skybox = box
 
-        // Plafon/kaca/kota/tirai tidak boleh memblokir matahari (ruangan tetap
-        // terang dengan bayangan lembut dari perabot dan Kita).
-        val rm = eng.renderableManager
-        for (nm in arrayOf("Plafon", "Jendela", "Kota", "Tirai")) {
-            val e = asset.getFirstEntityByName(nm)
-            if (e != 0) rm.setCastShadows(e, false)
+        // JARING PENGAMAN #2: kegagalan pemuatan model tidak boleh mengganggu
+        // aplikasi — adegan tetap hidup dengan skybox + cahaya di atas.
+        try {
+            val buffer = context.assets.open("office/office_scene.glb").use { it.readBytes() }
+            val byteBuffer = ByteBuffer.allocateDirect(buffer.size).order(ByteOrder.nativeOrder())
+            byteBuffer.put(buffer)
+            byteBuffer.position(0)
+            assetLoader = AssetLoader(eng, UbershaderProvider(eng), EntityManager.get())
+            // API gltfio modern: muat aset lewat createAsset + ResourceLoader.
+            resourceLoader = ResourceLoader(eng)
+            val asset = assetLoader!!.createAsset(byteBuffer)
+            if (asset != null) {
+                resourceLoader!!.loadResources(asset)
+                val inst = asset.instance
+                instance = inst
+                animator = inst?.animator
+                scene?.addEntities(asset.entities)
+
+                // AKAR LAYAR HITAM (1): plafon adalah kotak solid doubleSided yang
+                // menutupi pandangan kamera dari atas. Keluarkan dari adegan agar
+                // kamera melihat ke DALAM ruangan (view diorama). Lampu gantung,
+                // dinding berjendela, dan perabot tetap utuh.
+                val plafon = asset.getFirstEntityByName("Plafon")
+                if (plafon != 0) scene?.remove(plafon)
+
+                // Panel lampu plafon ikut plafon; jendela/kota/tirai tetap tak
+                // memblokir matahari agar ruangan terang dengan bayangan lembut.
+                val rm = eng.renderableManager
+                for (nm in arrayOf("Jendela", "Kota", "Tirai")) {
+                    val e = asset.getFirstEntityByName(nm)
+                    if (e != 0) rm.setCastShadows(e, false)
+                }
+            } else {
+                Log.e("Office3D", "office_scene.glb gagal diurai — adegan lanjut tanpa model")
+            }
+        } catch (t: Throwable) {
+            Log.e("Office3D", "GLB gagal dimuat — adegan tetap hidup", t)
+            instance = null
+            animator = null
         }
 
         // Empat lampu titik hangat: tiga bola gantung + rak buku — kantor terasa
@@ -295,9 +341,9 @@ private object Office3D {
             val e = EntityManager.get().create()
             LightManager.Builder(LightManager.Type.POINT)
                 .color(1.0f, 0.72f, 0.42f)
-                .intensity(2_200f)
+                .intensity(3_000f)
                 .position(p[0], p[1], p[2])
-                .falloff(7.0f)
+                .falloff(8.0f)
                 .castShadows(false)
                 .build(eng, e)
             scene?.addEntity(e)
@@ -308,10 +354,13 @@ private object Office3D {
         setMood(lastMood)
     }
 
-    fun attachSurface(holder: SurfaceHolder) {
+    fun attachSurface(surface: Surface) {
         val eng = engine ?: return
-        swapChain?.let { eng.destroySwapChain(it) }
-        swapChain = eng.createSwapChain(holder.surface)
+        swapChain?.let {
+            eng.flushAndWait()
+            eng.destroySwapChain(it)
+        }
+        swapChain = eng.createSwapChain(surface)
         lastFrameNs = 0L
     }
 
@@ -369,18 +418,10 @@ private object Office3D {
         setMaterial("hair_mat") { setBaseColor(it, style.hair) }
         setMaterial("shirt_mat") { setBaseColor(it, style.shirt) }
         setMaterial("pants_mat") { setBaseColor(it, style.pants) }
-        // Panel lampu plafon: redup saat malam, hangat menyala saat siang
-        val panel = if (style.night) floatArrayOf(0.20f, 0.17f, 0.13f) else floatArrayOf(1.00f, 0.93f, 0.80f)
-        setMaterial("light_panel_mat") { it.setParameter("emissiveFactor", panel[0], panel[1], panel[2]) }
+        // Panel lampu plafon sudah ikut keluar bersama plafon; kaca jendela tetap
+        // mengikuti siang/malam.
         val windowEmissive = if (style.night) floatArrayOf(0.10f, 0.14f, 0.30f) else floatArrayOf(0.55f, 0.78f, 0.92f)
         setMaterial("window_mat") { it.setParameter("emissiveFactor", windowEmissive[0], windowEmissive[1], windowEmissive[2]) }
-        // Langit: malam lebih gelap
-        val sky = if (style.night) floatArrayOf(0.012f, 0.020f, 0.050f, 1f) else floatArrayOf(0.020f, 0.034f, 0.080f, 1f)
-        if (skybox == null) {
-            val box = Skybox.Builder().color(sky).build(engine!!)
-            skybox = box
-            scene?.skybox = box
-        }
     }
 
     private inline fun setMaterial(name: String, block: (MaterialInstance) -> Unit) {
